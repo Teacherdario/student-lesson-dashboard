@@ -1267,7 +1267,7 @@ $id("gate-form").addEventListener("submit",async e=>{
     try{if(rem){localStorage.setItem("td-user",asTeacher?"":name);localStorage.setItem("td-who",asTeacher?"t":"s");localStorage.setItem("td-rem","1");}else{localStorage.removeItem("td-user");localStorage.setItem("td-rem","0");}}catch(e){}
     try{if(rem&&window.PasswordCredential&&navigator.credentials){await navigator.credentials.store(new PasswordCredential({id:name,password:pass,name:asTeacher?"Teacher Dario":name}));}}catch(e){}
     $id("g-pass").value="";}
-  catch(err){const c=err&&err.code||"";$id("g-err").textContent=c.includes("network")?"No connection. Check your internet and try again.":c.includes("too-many")?"Too many tries. Wait a few minutes and try again.":asTeacher?"That password is not correct.":"That username or password is not correct.";}
+  catch(err){const c=err&&err.code||"";$id("g-err").textContent=c.includes("network")?"No connection. Check your internet and try again.":c.includes("too-many")?"Too many tries. Wait a few minutes and try again.":asTeacher?"That password is not correct. Are you a student? Tap Student first.":"That username or password is not correct.";}
   $id("g-btn").disabled=false;
 });
 $id("acct-out").addEventListener("click",async()=>{clearTimeout(timer);await push();try{sessionStorage.setItem("td-out","1");if(navigator.credentials&&navigator.credentials.preventSilentAccess)navigator.credentials.preventSilentAccess();}catch(e){}if(uid&&!window.TD_TEACHER&&!window.TD_DEMO){try{await setDoc(doc(db,"presence",uid),{on:false,act:null},{merge:true});}catch(e){}}ready=false;uid=null;try{localStorage.removeItem(KEY);}catch(e){}await signOut(auth);});
@@ -1477,7 +1477,7 @@ const presOn=p=>!!(p&&p.on!==false&&isOn(p.seen));
 const VNM={library:"Library",reader:"Reader",writing:"Writing",progress:"Progress",book:"Student Book",starter:"Level 0",speak:"Speaking",vocab:"Vocabulary",verbs:"Verbs",dict:"Dictionary",pet:"B1 Preliminary",fce:"B2 First",live:"Live game",tools:"Tools",idle:"Idle"};
 /* gate: remember me + saved password */
 let triedCred=false;
-function gateFill(){try{const r=localStorage.getItem("td-rem");$id("g-rem").checked=r!=="0";const w=localStorage.getItem("td-who");if(w==="t")who(true);const n=localStorage.getItem("td-user");if(n&&!$id("g-user").value)$id("g-user").value=n;}catch(e){}
+function gateFill(){try{const r=localStorage.getItem("td-rem");$id("g-rem").checked=r!=="0";const w=localStorage.getItem("td-who");const n=localStorage.getItem("td-user");if(n&&!$id("g-user").value)$id("g-user").value=n;}catch(e){}
   if(triedCred)return;triedCred=true;let out=false;try{out=sessionStorage.getItem("td-out")==="1";}catch(e){}
   if(out||!window.PasswordCredential||!navigator.credentials)return;
   navigator.credentials.get({password:true,mediation:"optional"}).then(c=>{if(!c||!c.password||!$id("gate")||$id("gate").hidden)return;const t=c.id==="teacher";who(t);if(!t)$id("g-user").value=c.id;$id("g-pass").value=c.password;$id("gate-form").requestSubmit?$id("gate-form").requestSubmit():$id("g-btn").click();}).catch(()=>{});}
