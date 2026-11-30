@@ -274,7 +274,7 @@
         on: document.visibilityState === "visible", since, idle: Date.now() - lastIn > IDLE,
         act: cur ? { v: cur.v, l: cur.l, at: cur.at } : null,
         d: D.d, sec: D.sec, by: D.by, log: D.log.slice(-40).map(e => ({ v: e.v, l: e.l, t0: e.t0, t1: e.t1 || 0 })),
-        ch: r ? { got: r.got, tot: r.tot, pc: r.pc, rk: r.rank[1] + " " + r.rank[2].split(" · ")[0], g: r.groups.map(x => [x.ic, x.name.split(" · ")[0], x.got, x.tot]) } : null,
+        ch: r ? { got: r.got, tot: r.tot, pc: r.pc, rk: r.rank[1] + " " + r.rank[2].split(" · ")[0], g: r.groups.map(x => ({ i: x.ic, n: x.name.split(" · ")[0], got: x.got, tot: x.tot })) } : null,
         snd: SOUND.status(), dev: d.os + " · " + d.br + " · " + d.app
       };
     }

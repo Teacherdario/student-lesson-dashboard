@@ -1497,8 +1497,8 @@ async function phoneAlert(name,text){try{const c=await alertCfg();if(!c.topic||c
 let pT=0,pTimer=null;
 function pushPres(force){if(!uid||!ready||window.TD_TEACHER||window.TD_DEMO||!window.TRACK)return;const now=Date.now();
   if(!force&&now-pT<8000){clearTimeout(pTimer);pTimer=setTimeout(()=>pushPres(true),8000-(now-pT));return;}pT=now;
-  const s=TRACK.snap();s.by=Object.entries(s.by||{});
-  setDoc(doc(db,"presence",uid),Object.assign(s,{name:auth.currentUser.email.split("@")[0],lv:window.TD_LVRAW||"",seen:now}),{merge:true}).catch(()=>{});}
+  try{const s=TRACK.snap();s.by=Object.entries(s.by||{}).map(([k,v])=>({k,s:v}));
+  setDoc(doc(db,"presence",uid),Object.assign(s,{name:auth.currentUser.email.split("@")[0],lv:window.TD_LVRAW||"",seen:now}),{merge:true}).catch(()=>{});}catch(e){console.warn("presence",e);}}
 if(window.TRACK)TRACK.on(now=>pushPres(now));
 function newFromTeacher(){const tm=RO.tmsgs||[];if(!tm.length){FIRST_S=false;return;}const last=tm.reduce((a,m)=>m.at>a.at?m:a,tm[0]);const seen=S.msgSeen||0;
   if(FIRST_S){FIRST_S=false;lastTeacherAt=last.at;const un=tm.filter(m=>m.at>seen).length;if(un&&window.TD_UI)TD_UI.toast(`<span class="tbig">💬</span><span>${un} new message${un>1?"s":""} from your teacher · Mensajes nuevos</span><button type="button">Open · Abrir</button>`,8000,()=>openPop("me","","msg"));if(un&&window.TD_FAB)TD_FAB.pulse();return;}
@@ -1550,7 +1550,7 @@ async function alertsAct(a,b){const st=$id("al-st");try{
 }catch(e){if(st)st.textContent="Could not do that: "+(e&&e.message||"check your connection");}}
 /* live class monitor */
 function card(id){const r=ROST[id],p=PRES[id]||{},on=presOn(p),now=Date.now();const ch=p.ch;const snd=p.snd||{};
-  const today=p.d===todayK();const by=today?(p.by||[]).slice().sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v,s])=>(VNM[v]||v)+" "+fmtD(s)).join(" · "):"";
+  const today=p.d===todayK();const by=today?(p.by||[]).map(x=>Array.isArray(x)?x:[x.k,x.s]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v,s])=>(VNM[v]||v)+" "+fmtD(s)).join(" · "):"";
   const act=on&&p.act?(p.idle||p.act.v==="idle"?`💤 <b>Idle</b> · inactive for a while`:`▶ <b>${esc(p.act.l)}</b> · ${fmtD((now-p.act.at)/1000)}`):"";
   const sndBad=snd.user===false||(snd.api===false)||(snd.ok===false&&snd.user!==true);
   return`<div class="mcard ${on?"on":""}"><h3><span class="st-dot ${on?"on":""}"></span>${esc(r.name)} <span class="rbadge">${esc(lvLabel(parseLv(r.level)).slice(0,40))}</span></h3>
@@ -1576,7 +1576,7 @@ $id("mon").addEventListener("click",e=>{const b=e.target.closest("[data-mon],[da
 async function renderProg(){const id=POP.id,r=ROST[id];if(!r)return;const p=PRES[id]||{};$id("pop-body").innerHTML='<p class="sub">Loading progress… · Cargando…</p>';
   let st={},v={};try{const d=await getDoc(doc(db,"students",id));if(d.exists()){v=d.data();st=JSON.parse(v.state||"{}");}}catch(e){}
   if(POP.k!=="prog"||POP.id!==id)return;const codes=parseLv(r.level);let ch=null;try{ch=CHARMS.calc(st,codes,r.tasks||[]);}catch(e){}
-  const today=p.d===todayK();const log=today?(p.log||[]):[];const by=today?(p.by||[]).slice().sort((a,b)=>b[1]-a[1]):[];
+  const today=p.d===todayK();const log=today?(p.log||[]):[];const by=today?(p.by||[]).map(x=>Array.isArray(x)?x:[x.k,x.s]).sort((a,b)=>b[1]-a[1]):[];
   const P=st.p||{};const done=ALL.filter(l=>{const x=P[l.id]||{};return x.read&&x.listen&&x.practice&&x.write;}).length,started=ALL.filter(l=>P[l.id]&&Object.keys(P[l.id]).length).length,subs=Object.keys(st.subs||{}).length;
   const D=st.taskDone||{};const tk=(r.tasks||[]);
   $id("pop-body").innerHTML=`<h2><span class="st-dot ${presOn(p)?"on":""}"></span>${esc(r.name)} · Progress</h2><p class="sub">${presOn(p)?"🟢 Online now"+(p.act?" · "+esc(p.act.l):""):seenTxt(p.seen)}${p.dev?" · 📱 "+esc(p.dev):""}</p>
