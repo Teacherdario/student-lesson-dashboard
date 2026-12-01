@@ -226,5 +226,5 @@
     const M = (st && st.mini) || {}; return LIST.filter(l => M[l.id]).map(l => { const m = M[l.id]; const n = l.sets.filter(s => m.r[s.n]).length;
       return `<h3 style="margin-top:14px">${l.em} ${esc(l.title.split(":")[0])}: ${n}/${l.sets.length} sets${m.doneAt ? " · ✅ completed" : ""}</h3><div class="tl">${l.sets.map(s => { const r = m.r[s.n]; return `<div><span>Set ${s.n}</span><span>${esc(s.t)}</span><span>${r ? `best ${r.best}% · last ${r.score}/${r.total} · ${r.tries} ${r.tries === 1 ? "try" : "tries"}` : "not done"}</span></div>`; }).join("")}</div>${m.w ? `<p class="sub" style="margin-top:8px">✍️ <b>Writing:</b></p><p style="white-space:pre-wrap;background:#fff8dd;border-radius:10px;padding:10px">${esc(m.w)}</p>` : ""}`; }).join("");
   }
-  window.MINI = { list: LIST.map(l => [l.id, l.level + " · " + l.title]), open, close, summary };
+  window.MINI = { data: LIST, list: LIST.map(l => [l.id, l.level + " · " + l.title]), open, close, summary };
 })();

@@ -7,13 +7,19 @@ window.TOOLS = window.TOOLS || {};
   const T = () => { if (!S.tools) S.tools = {}; const t = S.tools; t.lv = t.lv || "A1"; t.type = t.type || "ws"; t.units = t.units || {}; t.key = t.key !== false; t.school = t.school == null ? "Teacher Dario · English" : t.school; return t; };
   const store = () => { try { save(); } catch (x) { } };
   const isEx = lv => !!(window.TOOLS && TOOLS.EX && TOOLS.EX.isEx(lv));
-  const lessons = lv => { if (isEx(lv)) return TOOLS.EX.units(lv); try { return (window.ALL_LESSONS || LESSONS).filter(l => l.level === lv); } catch (x) { return []; } };
+  const M = lv => { const r = TOOLS.moreReady ? TOOLS.moreReady() : (TOOLS.MORE || {}); return r[lv] || null; };
+  const lessons = lv => { if (M(lv)) return M(lv).units(); if (isEx(lv)) return TOOLS.EX.units(lv); try { return (window.ALL_LESSONS || LESSONS).filter(l => l.level === lv); } catch (x) { return []; } };
   const allLessons = () => { try { return window.ALL_LESSONS || LESSONS; } catch (x) { return []; } };
   const BU = id => (window.BOOK && BOOK.units[id]) || {};
   let seed = 1; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const L = i => "abcdefgh"[i];
-  const TYPES = [["ws", "Worksheet", "Hoja de trabajo"], ["lp", "Lesson plan", "Plan de clase"], ["ue", "Unit exam", "Examen de unidad"], ["le", "Level exam", "Examen de nivel"], ["pt", "Placement test", "Examen de ubicación"], ["bk", "Student Book PDF", "Libro en PDF"]];
+  const L = i => "abcdefghijklmnopqrstuvwxyz"[i];
+  const TYPES = [["ws", "Worksheet", "Hoja de trabajo"], ["lp", "Lesson plan", "Plan de clase"], ["ue", "Unit exam", "Examen de unidad"], ["le", "Level exam", "Examen de nivel"], ["pt", "Placement test", "Examen de ubicación"], ["bk", "Student Book PDF", "Libro en PDF"], ["xp", "Extra practice", "Práctica adicional"]];
+  const BASE_T = { gen: ["ws", "lp", "ue", "le", "bk", "xp"], ex: ["ws", "lp", "ue", "le", "bk", "xp"], whole: ["bk"] };
+  const valid = (lv, type) => type === "pt" ? true : M(lv) ? M(lv).types.includes(type) : LV.includes(lv) ? BASE_T.gen.includes(type) : isEx(lv) ? BASE_T.ex.includes(type) : (lv === "VOC" || lv === "VERB") ? type === "bk" : false;
+  const groups = () => [["📚 General English · Inglés general", LV], ["🎓 Exams · Exámenes", ["PET", "FCE"]], ["📕 Complete books · Libros completos", ["VOC", "VERB"]], ...((TOOLS.moreReady && TOOLS.moreReady(), TOOLS.MORE_GROUPS) || []).slice().sort((x, y) => GORD.findIndex(p => x[0].startsWith(p)) - GORD.findIndex(p => y[0].startsWith(p)))];
+  const GORD = ["📐", "🔤", "🧠", "🔗", "🧬", "🏷️", "🎤", "🌱", "💼"];
+  const chipName = l => M(l) ? M(l).short : l === "VOC" ? "Vocabulary (all levels)" : l === "VERB" ? "Verbs (all levels)" : l;
 
   /* ---------- document pieces ---------- */
   const docHead = (title, sub) => { const t = T(); return `<header class="pd-head"><div><div class="pd-school">${e(t.school)}</div><h1>${e(title)}</h1><div class="pd-sub">${e(sub || "")}</div></div><div class="pd-lines"><span>Name · Nombre: ____________________________</span><span>Date · Fecha: ______________</span><span>Score · Calificación: _______</span></div></header>`; };
@@ -105,20 +111,25 @@ window.TOOLS = window.TOOLS || {};
   /* ---------- view ---------- */
   function html() {
     const t = T(); const ls = lessons(t.lv); const sel = ls.filter(l => t.units[l.id]);
-    const needUnits = ["ws", "lp", "ue"].includes(t.type) || (t.type === "le" && isEx(t.lv)), needLv = t.type !== "pt";
-    let h = `<div class="head"><div><h1>Teacher tools</h1><p class="sub">Herramientas del maestro · Worksheets, lesson plans, exams and placement tests · Teachers only</p></div></div>
+    if (!valid(t.lv, t.type)) t.lv = "A1";
+    const m = M(t.lv); const needUnits = m ? t.type !== "le" : (["ws", "lp", "ue", "xp"].includes(t.type) || (t.type === "le" && isEx(t.lv))), needLv = t.type !== "pt";
+    let h = `<div class="head"><div><h1>Teacher tools</h1><p class="sub">Herramientas del maestro · Worksheets, lesson plans, exams, extra practice and books for every course · Teachers only</p></div></div>
     <div class="card"><h2>1 · What do you want to create? <span class="sub">¿Qué quieres crear?</span></h2><div class="seg" role="group">${TYPES.map(x => `<button class="chip" type="button" data-tools="type" data-v="${x[0]}" aria-pressed="${t.type === x[0]}">${isEx(t.lv) && x[0] === "ue" ? "Exam paper (Reading)" : isEx(t.lv) && x[0] === "le" ? "Full mock exam" : x[1]}</button>`).join("")}</div></div>`;
-    if (needLv) h += `<div class="card"><h2>2 · Level or course <span class="sub">Nivel o curso</span></h2><div class="seg" role="group">${(t.type === "bk" ? [...LV, "VOC", "VERB", "PET", "FCE"] : [...LV, "PET", "FCE"]).map(l => `<button class="chip" type="button" data-tools="lv" data-v="${l}" aria-pressed="${t.lv === l}">${l === "VOC" ? "Vocabulary" : l === "VERB" ? "Verbs" : l}</button>`).join("")}</div></div>`;
-    if (needUnits && (LV.includes(t.lv) || isEx(t.lv))) h += `<div class="card"><div class="row" style="justify-content:space-between"><h2>3 · ${isEx(t.lv) ? "Practice tests" : "Units"} <span class="sub">${isEx(t.lv) ? "Exámenes de práctica" : "Unidades"}</span></h2><span class="row"><button class="btn" type="button" data-tools="all">Select all</button><button class="btn ghost" type="button" data-tools="none">Clear</button></span></div><div class="tl-units">${ls.map((l, i) => `<label class="tl-u"><input type="checkbox" data-tools-u="${l.id}" ${t.units[l.id] ? "checked" : ""}> <span><b>${isEx(t.lv) ? e(l.title) : `Unit ${i + 1} · ${e(l.title)}`}</b><br><span class="sub">${e((l.gr && l.gr.t) || "")}</span></span></label>`).join("")}</div>${isEx(t.lv) ? `<p class="sub">${{ ws: "Worksheet per test: Use of English / vocabulary, phrasal verbs, expressions and speaking.", lp: "60-minute exam-skills lesson plan per test.", ue: (t.lv === "PET" ? "Reading paper" : "Reading and Use of English paper") + " per test, with answer key.", le: "Full mock exam per test: Reading, Writing, Listening (with transcripts) and Speaking examiner's card." }[t.type] || ""}</p>` : t.type !== "ue" ? `<p class="sub">One document per selected unit. · Un documento por cada unidad seleccionada.</p>` : ""}</div>`;
+    if (needLv) h += `<div class="card"><h2>2 · Course and level <span class="sub">Curso y nivel</span></h2>${groups().map(g => { const ks = g[1].filter(k => valid(k, t.type)); return ks.length ? `<div class="tl-grp">${e(g[0])}</div><div class="seg" role="group">${ks.map(l => `<button class="chip" type="button" data-tools="lv" data-v="${e(l)}" aria-pressed="${t.lv === l}">${e(chipName(l))}</button>`).join("")}</div>` : ""; }).join("")}</div>`;
+    if (needUnits && (m || LV.includes(t.lv) || isEx(t.lv))) h += `<div class="card"><div class="row" style="justify-content:space-between"><h2>3 · ${m ? e(m.name) + " · units" : isEx(t.lv) ? "Practice tests" : "Units"} <span class="sub">${isEx(t.lv) ? "Exámenes de práctica" : "Unidades"}</span></h2><span class="row"><button class="btn" type="button" data-tools="all">Select all</button><button class="btn ghost" type="button" data-tools="none">Clear</button></span></div><div class="tl-units">${ls.map((l, i) => `<label class="tl-u"><input type="checkbox" data-tools-u="${l.id}" ${t.units[l.id] ? "checked" : ""}> <span><b>${m || isEx(t.lv) ? e(l.title) : `Unit ${i + 1} · ${e(l.title)}`}</b><br><span class="sub">${e((l.gr && l.gr.t) || "")}</span></span></label>`).join("")}</div>${m ? `<p class="sub">${e((m.desc || {})[t.type] || "")} · One document per selected unit.</p>` : isEx(t.lv) ? `<p class="sub">${{ ws: "Worksheet per test: Use of English / vocabulary, phrasal verbs, expressions and speaking.", lp: "60-minute exam-skills lesson plan per test.", ue: (t.lv === "PET" ? "Reading paper" : "Reading and Use of English paper") + " per test, with answer key.", le: "Full mock exam per test: Reading, Writing, Listening (with transcripts) and Speaking examiner's card.", xp: "Extra practice per test: phrasal verbs, expressions, " + (t.lv === "PET" ? "linking words" : "key word transformations") + " and Speaking Part 4." }[t.type] || ""}</p>` : t.type === "xp" ? `<p class="sub">Extra practice per unit: definitions, sentences without a word box, all the grammar questions, word order, speaking and writing.</p>` : t.type !== "ue" ? `<p class="sub">One document per selected unit. · Un documento por cada unidad seleccionada.</p>` : ""}</div>`;
+    if (m && t.type === "le") h += `<div class="card"><p class="sub">${e((m.desc || {}).le || "")}</p></div>`;
     h += `<div class="card"><h2>${needLv ? (needUnits ? 4 : 3) : 2} · Options <span class="sub">Opciones</span></h2><div class="row"><label class="row" style="gap:6px"><input type="checkbox" data-tools="key" ${t.key ? "checked" : ""}> Include answer key · Incluir respuestas</label><label class="sub" for="tl-school">Header</label><input id="tl-school" class="search" value="${e(t.school)}" style="max-width:280px"></div>
       <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-tools="go" ${needUnits && !sel.length ? "disabled" : ""}>✨ Create and open PDF · Crear PDF</button>${needUnits && !sel.length ? `<span class="sub">Select at least one unit.</span>` : ""}</div></div>
-      <p class="tip">Every document is built from the dashboard's lessons and Student Book, so it matches what your students study. Each time you create an exam, the questions are mixed in a new order.</p>`;
+      <p class="tip">Every document is built from the dashboard's courses (General English, exams, Grammar, Job English, Level 0, Vocabulary, Verbs, Speaking and special lessons), so it matches what your students study. Each time you create an exam or extra practice, the questions are mixed in a new order.</p>`;
     return h;
   }
   function draw() { const v = document.getElementById("v-tools"); if (v) v.innerHTML = html(); }
   TOOLS.draw = draw;
   function generate() {
     const t = T(); seed = (Date.now() % 233280) || 7; const ls = lessons(t.lv).filter(l => t.units[l.id]); let out = "", title = "";
+    if (M(t.lv)) { const r = M(t.lv).gen(t.type, t.type === "le" ? [] : ls.map(l => l.id)); printHTML(r[0], r[1] + " · Teacher Dario"); return; }
+    if (isEx(t.lv) && t.type === "xp") { const T2 = ((t.lv === "PET" ? window.PET : window.FCE) || {}).tests || []; printHTML(TOOLS.xpExam(t.lv, ls.map(l => T2.find(x => t.lv + "-t" + x.n === l.id)).filter(Boolean)), `${t.lv} extra practice · Teacher Dario`); return; }
+    if (t.type === "xp") { out = ls.map(TOOLS.xpGeneral).join('<div class="pd-break"></div>'); title = `Extra practice ${t.lv}`; }
     if (isEx(t.lv) && ["ws", "lp", "ue", "le"].includes(t.type)) { const r = TOOLS.EX.generate(t.type, t.lv, ls.map(l => l.id)); printHTML(r[0], r[1] + " · Teacher Dario"); return; }
     if (t.type === "ws") { out = ls.map(worksheet).join('<div class="pd-break"></div>'); title = `Worksheet ${t.lv}`; }
     if (t.type === "lp") { out = ls.map(lessonPlan).join('<div class="pd-break"></div>'); title = `Lesson plan ${t.lv}`; }
@@ -134,7 +145,7 @@ window.TOOLS = window.TOOLS || {};
     if (a === "close") { document.body.classList.remove("pd-open"); const r = document.getElementById("pd-root"); if (r) r.innerHTML = ""; return; }
     if (a === "bookpdf") { printHTML(bookDoc(b.dataset.v), "Student Book " + b.dataset.v + " · Teacher Dario"); return; }
     if (!b.closest("#v-tools")) return;
-    if (a === "type") { t.type = b.dataset.v; if (t.type === "pt" || (t.type !== "bk" && !LV.includes(t.lv) && !isEx(t.lv))) t.lv = "A1"; }
+    if (a === "type") { t.type = b.dataset.v; if (t.type === "pt" || !valid(t.lv, t.type)) t.lv = "A1"; }
     if (a === "lv") { t.lv = b.dataset.v; }
     if (a === "all") lessons(t.lv).forEach(l => t.units[l.id] = true);
     if (a === "none") lessons(t.lv).forEach(l => delete t.units[l.id]);
