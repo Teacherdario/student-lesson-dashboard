@@ -43,6 +43,7 @@ window.TOOLS = window.TOOLS || {};
     (X.PET_PV || []).forEach(p => push("B1", [p[0], p[1], p[2], p[3], p[4] || ""]));
     (X.FCE_PV2 || []).forEach(p => push("B2", [p[0], p[1], p[2], p[3], p[4] || ""]));
     ((window.DICT_DATA || {}).entries || []).filter(r => r[1] === "phrasal verb").forEach(r => { const b = H.blank(r[7] || "", r[0]); const ex = b ? (r[7] || "").replace(b[1], "**" + b[1] + "**") : (r[7] || ""); push(r[2], [r[0], r[6] || "", r[4] || "", ex, r[11] || ""]); });
+    TOOLS.LEX.pvList = pvList;
     const pvUnits = l => { const a = pvList[l], out = []; for (let i = 0; i < a.length; i += 10) out.push(a.slice(i, i + 10)); if (out.length > 1 && out[out.length - 1].length < 5) out[out.length - 2] = out[out.length - 2].concat(out.pop()); return out; };
     const verbOf = pv => pv.split(" ")[0], partOf = pv => pv.split(" ").slice(1).join(" ");
     function pvBox(U) { return `<section class="pd-sec pd-gbox"><h2><span>🔗</span> Phrasal verbs = verb + particle · verbo + partícula</h2><p>The meaning is often new: <b>give up</b> = stop trying. Some are separable: <i>Turn off the light / Turn the light off / Turn <b>it</b> off</i> (never <s>turn off it</s>). · El significado suele ser nuevo. Con pronombre, va en medio.</p>${tbl(["Phrasal verb", "Meaning", "Español", "Example"], U.map(r => [`<b>${e(r[0])}</b>`, e(r[1]), e(r[2]), bold(r[3])]))}</section>`; }
@@ -92,6 +93,7 @@ window.TOOLS = window.TOOLS || {};
     const famUnits = l => { const a = FAM[l] || []; return [a.slice(0, 8), a.slice(8)]; };
     const famBox = () => `<section class="pd-sec pd-gbox"><h2><span>🧬</span> Word families · Familias de palabras</h2><p>One root makes many words: <b>success</b> (noun) → <b>succeed</b> (verb) → <b>successful</b> (adjective) → <b>successfully</b> (adverb) → <b>unsuccessful</b> (opposite). In a gap, first decide the <b>type of word</b> you need, then check <b>plural</b> and <b>negative</b>. · Primero decide qué tipo de palabra necesitas.</p>${tbl(["Suffix · Sufijo", "Makes a…"], SUFF.slice(0, 13).map(s => [`<b>${e(s[0])}</b>`, e(s[1])]))}<p>Negative prefixes · Prefijos negativos: <b>un-</b> (unhappy) · <b>in-</b> (incorrect) · <b>im-</b> (impossible) · <b>ir-</b> (irresponsible) · <b>il-</b> (illegal) · <b>dis-</b> (disagree) · <b>mis-</b> (misunderstand)</p></section>`;
     const rootOf = r => r[1] || r[2] || r[4];
+    const rootQ = r => { const v = r[1] && /en$/.test(r[1]) && r[4] && !/en$/.test(r[4]) ? r[4] : r[1]; return [v, r[2], r[4], r[5]].find(x => x && x.toLowerCase() !== String(r[8]).toLowerCase()) || rootOf(r); };
     function famTable(rows, blankIt) {
       const K = [];
       const html = tbl(["Español", ...COLS], rows.map((r, j) => { const cells = r.slice(1, 7); const filled = cells.map((c, k) => c ? k : -1).filter(k => k >= 0); const keep = blankIt ? pick(filled, Math.min(2, filled.length)) : filled; K.push(`${j + 1}: ${cells.map((c, k) => c && !keep.includes(k) ? c : null).filter(Boolean).join(", ")}`); return [e(r[0]), ...cells.map((c, k) => !c ? "–" : keep.includes(k) ? `<b>${e(c)}</b>` : "______________")]; }));
@@ -102,7 +104,7 @@ window.TOOLS = window.TOOLS || {};
       if (!extra) {
         h += famBox();
         let t = famTable(U, true); h += sec("A", "Complete the word families", "Completa la familia de cada palabra. (– = no existe)", t.html); K.push(["A:", t.key]);
-        h += sec("B", "Complete the sentences", "Usa la palabra en MAYÚSCULAS para formar la palabra correcta.", `<ol class="pd-q">${U.map(r => `<li>${e(r[7]).replace("___", "_______________")} <b>(${e(rootOf(r).toUpperCase())})</b></li>`).join("")}</ol>`, U.length); K.push(["B:", U.map((r, j) => `${j + 1}-${r[8]}`).join(" · ")]);
+        h += sec("B", "Complete the sentences", "Usa la palabra en MAYÚSCULAS para formar la palabra correcta.", `<ol class="pd-q">${U.map(r => `<li>${e(r[7]).replace("___", "_______________")} <b>(${e(rootQ(r).toUpperCase())})</b></li>`).join("")}</ol>`, U.length); K.push(["B:", U.map((r, j) => `${j + 1}-${r[8]}`).join(" · ")]);
         const wb = pick(((window.DICT_DATA || {}).wb || []).filter(r => r[0] === l), 5); if (wb.length) { h += sec("C", "More word formation", "Forma la palabra correcta.", `<ol class="pd-q">${wb.map(r => `<li>${e(r[1]).replace(/_{3,}/g, "_______________")} <b>(${e(r[2])})</b></li>`).join("")}</ol>`, wb.length); K.push(["C:", wb.map((r, j) => `${j + 1}-${r[3]}`).join(" · ")]); }
       } else {
         const neg = U.filter(r => r[6] && /^(un|in|im|ir|il|dis|mis)/.test(r[6])); h += sec("A", "Make the opposite", "Escribe el contrario con un prefijo (un-, in-, im-, ir-, il-, dis-).", `<ol class="pd-q">${neg.map(r => `<li>${e(r[6].replace(/^(un|in|im|ir|il|dis|mis)/, ""))} → ______________</li>`).join("")}</ol>`, neg.length); K.push(["A:", neg.map((r, j) => `${j + 1}-${r[6]}`).join(" · ")]);
@@ -117,7 +119,7 @@ window.TOOLS = window.TOOLS || {};
     }
     function famExam(l, rows, title, sub) {
       let h = head(title, sub), K = [], n = 1;
-      const g = pick(rows, Math.min(12, rows.length)); h += sec("1", "Word formation", "Usa la palabra en MAYÚSCULAS para formar la palabra correcta.", `<ol class="pd-q">${g.map(r => `<li>${e(r[7]).replace("___", "_______________")} <b>(${e(rootOf(r).toUpperCase())})</b></li>`).join("")}</ol>`, g.length); K.push(["1:", g.map((r, j) => `${j + 1}-${r[8]}`).join(" · ")]); n += g.length;
+      const g = pick(rows, Math.min(12, rows.length)); h += sec("1", "Word formation", "Usa la palabra en MAYÚSCULAS para formar la palabra correcta.", `<ol class="pd-q">${g.map(r => `<li>${e(r[7]).replace("___", "_______________")} <b>(${e(rootQ(r).toUpperCase())})</b></li>`).join("")}</ol>`, g.length); K.push(["1:", g.map((r, j) => `${j + 1}-${r[8]}`).join(" · ")]); n += g.length;
       let t = famTable(pick(rows, 5), true); h += sec("2", "Complete the word families", "Completa las familias.", t.html, 15); K.push(["2:", t.key]);
       const wb = pick(((window.DICT_DATA || {}).wb || []).filter(r => r[0] === l), 8); h += sec("3", "More word formation", "Forma la palabra correcta.", `<ol class="pd-q" start="${n}">${wb.map(r => `<li>${e(r[1]).replace(/_{3,}/g, "_______________")} <b>(${e(r[2])})</b></li>`).join("")}</ol>`, wb.length); K.push(["3:", wb.map((r, j) => `${n + j}-${r[3]}`).join(" · ")]); n += wb.length;
       return h + total(n - 1 + 15) + keyBlock(K);
@@ -162,7 +164,7 @@ window.TOOLS = window.TOOLS || {};
       const a = pick(words, 15).map(r => { const o = ["noun", "verb", "adjective", "adverb"]; return { k: "mc", q: caps(r[7], r[0]), o, a: o.indexOf(POSN[r[1]]) }; });
       let h = head(title, sub), K = [], n = 1, q = qList(a, n); h += sec("1", "What part of speech is the word in CAPITALS?", "Elige el tipo de palabra.", q.html, a.length); K.push(["1:", q.key]); n += a.length;
       const s = pick(SUFF, 8); h += sec("2", "Endings", "¿Qué tipo de palabra forma cada terminación?", `<ol class="pd-q" start="${n}">${s.map(x => `<li><b>${e(x[0])}</b> → ______________</li>`).join("")}</ol>`, s.length); K.push(["2:", s.map((x, j) => `${n + j}-${x[1]}`).join(" · ")]); n += s.length;
-      const f = pick(FAM[l] || [], 7); h += sec("3", "Word formation", "Forma la palabra correcta.", `<ol class="pd-q" start="${n}">${f.map(r => `<li>${e(r[7]).replace("___", "_______________")} <b>(${e(rootOf(r).toUpperCase())})</b></li>`).join("")}</ol>`, f.length); K.push(["3:", f.map((r, j) => `${n + j}-${r[8]}`).join(" · ")]); n += f.length;
+      const f = pick(FAM[l] || [], 7); h += sec("3", "Word formation", "Forma la palabra correcta.", `<ol class="pd-q" start="${n}">${f.map(r => `<li>${e(r[7]).replace("___", "_______________")} <b>(${e(rootQ(r).toUpperCase())})</b></li>`).join("")}</ol>`, f.length); K.push(["3:", f.map((r, j) => `${n + j}-${r[8]}`).join(" · ")]); n += f.length;
       return h + total(n - 1) + keyBlock(K);
     }
     LV.forEach(l => add("POS:" + l, {
@@ -179,5 +181,5 @@ window.TOOLS = window.TOOLS || {};
       }
     }));
   };
-  TOOLS.LEX = { PV, FAM };
+  TOOLS.LEX = { PV, FAM, pvList: null };
 })();

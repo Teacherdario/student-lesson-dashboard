@@ -48,16 +48,92 @@
     const P = window.PICDICT && PICDICT.data || {};
     LV.forEach((L, li) => (P[L] || []).forEach(t => out.push({ id: `pd:${L}:${t.ti}`, src: `Picture dictionary ${L}`, name: `${t.em} ${t.en} (${L})`, words: () => t.items.map(x => ({ w: x.w, es: x.es, m: x.m, e: x.e, k: x.key, l: li + 1 })) })));
     (window.WORK ? WORK.courses : []).forEach(c => c.list.forEach(u => out.push({ id: (c.cid === "farm" ? "fm:" : c.cfg.px + ":") + u.id, src: c.cfg.en, name: `${u.em} ${u.ui + 1}. ${u.en}`, words: () => u.w.map(x => ({ w: x.w, es: x.es, m: x.m, e: x.e, k: x.key, l: 1 })) })));
+    return qSources().concat(out);
+  }
+  /* ---------- ready-made question sources: B2 First parts, phrasal verbs, word formation ---------- */
+  const QG_FCE = "🎓 B2 First (FCE) · exam parts", QG_PV = "🔗 Phrasal verbs", QG_WF = "🧬 Word formation";
+  const LET = x => "ABCDEFGH".indexOf(String(x).trim().toUpperCase());
+  const firstNum = x => { const m = /\[(\d+)\]/.exec(x || ""); return m ? +m[1] : 1; };
+  function around(text, n) {
+    const t = String(text).replace(/\n+/g, " "); const i = t.indexOf("[" + n + "]"); if (i < 0) return "";
+    let a = i; while (a > 0 && !/[.!?]/.test(t[a - 1])) a--; let b = i; while (b < t.length && !/[.!?]/.test(t[b])) b++;
+    return t.slice(a, b + 1).trim().replace("[" + n + "]", "_____").replace(/\[\d+\]/g, "…");
+  }
+  const uniq = a => a.filter((x, i) => x && a.findIndex(y => String(y).toLowerCase() === String(x).toLowerCase()) === i);
+  const mc = (q, right, wrong, extra) => { const o = shuf(uniq([right, ...shuf(uniq(wrong).filter(w => String(w).toLowerCase() !== String(right).toLowerCase())).slice(0, 3)])); return Object.assign({ t: "x", q, k: "", o, a: o.indexOf(right) }, extra || {}); };
+  function wfVariants(ans, root) {
+    const a = String(ans).toLowerCase(), r = String(root || "").toLowerCase();
+    const ADJ = w => /(ful|ous|ive|al|able|ible|ic|less|ary|ing|ed|ent|ant)$/.test(w) || /[^tcr]y$/.test(w), NEG = /^(un|in|im|ir|il|dis)/;
+    const ly = w => w.endsWith("y") ? w.slice(0, -1) + "ily" : w.endsWith("ic") ? w + "ally" : w.endsWith("le") ? w.slice(0, -1) + "y" : w + "ly";
+    const c = [r];
+    if (/ily$/.test(a)) c.push(a.replace(/ily$/, "y")); else if (/ly$/.test(a)) c.push(a.slice(0, -2));
+    if (ADJ(a) && !/(ly|ing|ed)$/.test(a)) c.push(ly(a));
+    if (NEG.test(a) && ADJ(a)) c.push(a.replace(NEG, "")); else if (ADJ(a) && !/(ly|ing|ed|y)$/.test(a)) c.push("un" + a);
+    if (/ent$/.test(a)) c.push(a.replace(/ent$/, "ence")); if (/ence$/.test(a)) c.push(a.replace(/ence$/, "ent")); if (/ant$/.test(a)) c.push(a.replace(/ant$/, "ance"));
+    if (/(ful|ous|ive|al|able|ible|ic|less|ing)$/.test(r) || /[^tcr]y$/.test(r)) c.push(ly(r));
+    if (/s$/.test(a) && !/ss$/.test(a)) c.push(a.replace(/s$/, ""));
+    if (!ADJ(r) && !/(ion|ment|ness|ity|ence|ance|er|or|ism)$/.test(r) && r.length > 3 && !/(e|ng)$/.test(r)) c.push(r + "ing");
+    let out = uniq(c).filter(x => x.length > 2 && x !== a);
+    if (out.length < 3) { const base = r.replace(/e$/, ""); [r.endsWith("e") ? r + "d" : r + "ed", base + "ing", /s$/.test(a) ? a.replace(/s$/, "") : a + "s", r + "s", /ly$/.test(a) ? a.replace(/ly$/, "") : a + "ly"].forEach(x => { if (out.length < 4 && x.length > 2 && x !== a && !out.includes(x)) out.push(x); }); }
+    return out;
+  }
+  const mcOrd = (q, right, list, extra) => { const o = shuf(uniq([right, ...uniq(list).filter(w => String(w).toLowerCase() !== String(right).toLowerCase()).slice(0, 3)])); return Object.assign({ t: "x", q, k: "", o, a: o.indexOf(right) }, extra || {}); };
+  const mcPref = (q, right, primary, secondary, extra) => { const P = shuf(uniq(primary).filter(w => String(w).toLowerCase() !== String(right).toLowerCase())); const S2 = uniq(secondary).filter(w => String(w).toLowerCase() !== String(right).toLowerCase() && !P.some(p => p.toLowerCase() === String(w).toLowerCase())); return mcOrd(q, right, P.concat(S2), extra); };
+  const famRoot = r => { const v = r[1] && /en$/.test(r[1]) && r[4] && !/en$/.test(r[4]) ? r[4] : r[1]; return [v, r[2], r[4], r[5]].find(x => x && x.toLowerCase() !== String(r[8]).toLowerCase()) || r[2]; };
+  const T = () => (window.FCE && FCE.tests) || [];
+  const fceParts = [
+    ["uoe1", "Use of English 1 · Multiple-choice cloze", () => T().flatMap(t => { const p = t.r1; if (!p) return []; const n0 = firstNum(p.x); return p.o.map((o, i) => { const q = around(p.x, n0 + i); return q ? Object.assign({ t: "x", q, k: "", o: o.slice(), a: LET(p.a[i]) }) : null; }).filter(Boolean); })],
+    ["uoe2", "Use of English 2 · Open cloze", () => T().flatMap(t => { const p = t.r2; if (!p) return []; const n0 = firstNum(p.x), all = p.a.map(a => a[0]); return p.a.map((a, i) => { const q = around(p.x, n0 + i); return q ? mc(q, a[0], all.concat(["the", "it", "of", "which", "so", "as"]), {}) : null; }).filter(Boolean); })],
+    ["uoe3", "Use of English 3 · Word formation", () => T().flatMap(t => { const p = t.r3; if (!p) return []; const n0 = firstNum(p.x); return p.a.map((a, i) => { const q = around(p.x, n0 + i); return q ? mcOrd(q + "  (" + p.w[i] + ")", a[0], wfVariants(a[0], p.w[i]), {}) : null; }).filter(Boolean); })],
+    ["uoe4", "Use of English 4 · Key word transformations", () => T().flatMap(t => (t.r4 || []).map(r => { const right = r[3][0] + " " + r[4][0]; return mc(`${r[0]}\n→ ${r[2].replace("____", "_____")}  (${r[1]})`, right, [r[4][0] + " " + r[3][0], r[4][0], r[3][0], (r[3][1] || r[3][0]) + " " + r[4][0].split(" ").reverse().join(" ")], {}); }))],
+    ["r5", "Reading 5 · Multiple choice", () => T().flatMap(t => { const p = t.r5; if (!p) return []; const x = p.t + "\n\n" + p.x.join("\n\n"); return p.q.map(q => ({ t: "x", q: q[0], k: "", o: q[1].slice(), a: LET(q[2]), x })); })],
+    ["r6", "Reading 6 · Gapped text", () => T().flatMap(t => { const p = t.r6; if (!p) return []; const n0 = firstNum(p.x.join(" ")); return p.a.split("").map((L2, i) => { const n = n0 + i; const para = p.x.find(x => x.includes("[" + n + "]")) || ""; return mc(`Which sentence fits gap (${n})?`, p.o[LET(L2)], p.o, { x: para.replace("[" + n + "]", "(" + n + ") ________").replace(/\[\d+\]/g, "…") }); }); })],
+    ["r7", "Reading 7 · Multiple matching", () => T().flatMap(t => { const p = t.r7; if (!p) return []; const nm = p.s.map(s => s[0].split(" · ")[0]); const x = p.s.map(s => s[0] + "\n" + s[1]).join("\n\n"); return p.q.map(q => mc("Which person… " + q[0], nm[LET(q[1])], nm, { x })); })],
+    ["l1", "Listening 1 · Short extracts", () => T().flatMap(t => (t.l1 || []).map(q => ({ t: "x", q: q[0], k: "", o: q[2].slice(), a: LET(q[3]), au: q[1] })))],
+    ["l2", "Listening 2 · Sentence completion", () => T().flatMap(t => { const p = t.l2; if (!p) return []; const all = p.q.map(q => q[1][0]); return p.q.map(q => mc(q[0], q[1][0], all, { au: p.s })); })],
+    ["l3", "Listening 3 · Multiple matching", () => T().flatMap(t => { const p = t.l3; if (!p) return []; return p.a.split("").map((L2, i) => mc(`Speaker ${i + 1}: ${p.w}`, p.o[LET(L2)], p.o, { au: p.s[i] })); })],
+    ["l4", "Listening 4 · Interview", () => T().flatMap(t => { const p = t.l4; if (!p) return []; return p.q.map(q => ({ t: "x", q: q[0], k: "", o: q[1].slice(), a: LET(q[2]), au: p.s })); })]
+  ];
+  function pvQs(l) {
+    try { if (window.TOOLS && TOOLS.moreReady) TOOLS.moreReady(); } catch (e) { }
+    const list = (window.TOOLS && TOOLS.LEX && TOOLS.LEX.pvList && TOOLS.LEX.pvList[l]) || []; const names = list.map(r => r[0]);
+    const PARTS = ["up", "down", "out", "off", "on", "in", "over", "away", "back", "through", "across", "about"];
+    return list.map((r, i) => { const k = i % 4, plain = String(r[3]).replace(/\*\*/g, "");
+      if (k === 0) return mc(`How do you say “${r[2]}” in English?`, r[0], names, { es: r[2] });
+      if (k === 1) return mc(`Which phrasal verb means: “${r[1]}”?`, r[0], names, { es: r[2] });
+      if (k === 2 && /\*\*/.test(r[3])) return mc(String(r[3]).replace(/\*\*(.+?)\*\*/g, "_____"), r[0], names, { es: r[2] });
+      const p = r[0].split(" "); return mc(`${p[0]} _____ ${p.slice(2).join(" ")}  =  ${r[1]}`, p[1], PARTS, { es: plain }); });
+  }
+  function wfQs(l) {
+    const F = ((window.TOOLS && TOOLS.LEX && TOOLS.LEX.FAM) || {})[l] || [];
+    const a = F.map(r => mcPref(`${r[7]}  (${String(famRoot(r)).toUpperCase()})`, r[8], [r[1], r[2], r[3], r[4], r[5], r[6]], wfVariants(r[8], famRoot(r)), { es: r[0] }));
+    const b = ((window.DICT_DATA || {}).wb || []).filter(r => r[0] === l).map(r => mcOrd(`${String(r[1]).replace(/_{3,}/g, "_____")}  (${r[2]})`, r[3], wfVariants(r[3], r[2]), {}));
+    return a.concat(b).filter(q => q.o.length >= 2);
+  }
+  function qSources() {
+    const out = [];
+    if (T().length) fceParts.forEach(p => out.push({ id: "fce:" + p[0], src: QG_FCE, name: p[1], qs: p[2] }));
+    LV.forEach(l => out.push({ id: "pv:" + l, src: QG_PV, name: "Phrasal verbs " + l, qs: () => pvQs(l) }));
+    LV.forEach(l => out.push({ id: "wf:" + l, src: QG_WF, name: "Word formation " + l, qs: () => wfQs(l) }));
     return out;
   }
   const TYPES = [["mix", "🔀 Mixed"], ["pic", "🖼️ Picture → word"], ["es", "🇲🇽 Spanish → English"], ["def", "📖 Meaning → word"], ["gap", "✏️ Complete the sentence"]];
+  let TX = [];
   function buildQuestions(cfg) {
     const S = sources().filter(s => cfg.src.includes(s.id)); const lv = LV.indexOf(cfg.lv) + 1;
+    let ready = []; S.filter(s => s.qs).forEach(s => { try { ready.push(...s.qs().filter(q => q && q.o && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length)); } catch (e) { } });
+    const wq = buildWordQs(cfg, S.filter(s => s.words), lv);
+    const all = shuf(wq.concat(shuf(ready).slice(0, cfg.n))).slice(0, cfg.n);
+    TX = []; const idx = v => { const k = JSON.stringify(v); let i = TX.findIndex(x => JSON.stringify(x) === k); if (i < 0) { TX.push(v); i = TX.length - 1; } return i; };
+    return all.map(q => { const o = Object.assign({}, q); if (o.x) { o.xi = idx(o.x); delete o.x; } if (o.au) { o.ai = idx(o.au); delete o.au; } return o; });
+  }
+  function buildWordQs(cfg, S, lv) {
     let pool = []; S.forEach(s => pool.push(...s.words(lv))); const seen = new Set(); pool = pool.filter(x => !seen.has(x.w.toLowerCase()) && seen.add(x.w.toLowerCase()));
     if (pool.length < 4) return [];
     const picks = shuf(pool).slice(0, Math.min(cfg.n, pool.length));
     return picks.map((x, i) => {
       let type = cfg.type === "mix" ? ["pic", "es", "def", "gap"][i % 4] : cfg.type;
+      if (type === "pic" && !x.k) type = "es";
       const re = new RegExp("\\b" + x.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*", "i");
       if (type === "gap" && !re.test(x.e)) type = "def";
       const opts = shuf([x.w, ...shuf(pool.filter(y => y.w !== x.w)).slice(0, 3).map(y => y.w)]);
@@ -77,19 +153,19 @@
   /* ---------- host ---------- */
   async function create() {
     const fb = F(), c = cfg(); const qs = buildQuestions(c);
-    if (!qs.length) { L.err = "Choose at least one theme with 4+ words at this level. · Elige al menos un tema."; draw(); return; }
+    if (!qs.length) { L.err = "Choose at least one theme with 4+ words at this level, or an exam / phrasal verb / word formation set. · Elige al menos un tema."; draw(); return; }
     L.busy = true; draw();
     const pin = String(100000 + Math.floor(Math.random() * 900000));
     const title = sources().filter(s => c.src.includes(s.id)).map(s => s.name).slice(0, 3).join(", ") + (c.src.length > 3 ? "…" : "");
     try {
-      await fb.setDoc(fb.doc(fb.db, "live", pin), { host: fb.auth.currentUser.uid, state: "lobby", qi: -1, qAt: 0, secs: c.secs, lv: c.lv, title, allow: c.allow || [], qs: JSON.stringify(qs), created: now() });
+      await fb.setDoc(fb.doc(fb.db, "live", pin), { host: fb.auth.currentUser.uid, state: "lobby", qi: -1, qAt: 0, secs: c.secs, lv: c.lv, title, allow: c.allow || [], qs: JSON.stringify(qs), tx: JSON.stringify(TX), created: now() });
       L.pin = pin; L.host = true; L.err = ""; watchHost();
     } catch (e) { L.err = "Could not create the game. Check the database rules. · No se pudo crear el juego. " + (e.code || ""); }
     L.busy = false; draw();
   }
   function watchHost() {
     const fb = F(); stop();
-    L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", L.pin), d => { L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]") }) : null; draw(); }));
+    L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", L.pin), d => { L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]"), TXT: JSON.parse(d.data().tx || "[]") }) : null; draw(); }));
     L.uns.push(fb.onSnapshot(fb.collection(fb.db, "live", L.pin, "players"), qs => { L.players = []; qs.forEach(d => L.players.push(Object.assign({ id: d.id }, d.data()))); hostAuto(); draw(); }));
     L.tick = setInterval(() => { hostAuto(); const t = document.getElementById("lv-time"); if (t && L.game && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.game.qAt + L.game.secs * 1000 - now()) / 1000)); const b = document.querySelector(".lv-tbar i"); if (b && L.game && L.game.state === "q") b.style.width = Math.max(0, 100 - (now() - L.game.qAt) / (L.game.secs * 10)) + "%"; }, 250);
   }
@@ -111,7 +187,7 @@
       const uid = fb.auth.currentUser.uid; const ref = fb.doc(fb.db, "live", pin, "players", uid);
       const old = await fb.getDoc(ref); if (!old.exists()) await fb.setDoc(ref, { name: me, score: 0, ans: {}, joined: now() });
       L.pin = pin; L.host = false; L.err = ""; stop();
-      L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", pin), d => { const pv = L.game; L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]") }) : null; if (L.game && (!pv || pv.qi !== L.game.qi || pv.state !== L.game.state) && L.game.state === "q") L.qRecv = now(); if (L.game && L.game.Q[L.game.qi]) loadFor(L.game.Q[L.game.qi].k); draw(); }));
+      L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", pin), d => { const pv = L.game; L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]"), TXT: JSON.parse(d.data().tx || "[]") }) : null; if (L.game && (!pv || pv.qi !== L.game.qi || pv.state !== L.game.state) && L.game.state === "q") L.qRecv = now(); if (L.game && L.game.Q[L.game.qi]) loadFor(L.game.Q[L.game.qi].k); draw(); }));
       L.uns.push(fb.onSnapshot(ref, d => { L.me = d.exists() ? d.data() : null; draw(); }));
       L.uns.push(fb.onSnapshot(fb.collection(fb.db, "live", pin, "players"), qs => { L.players = []; qs.forEach(d => L.players.push(Object.assign({ id: d.id }, d.data()))); draw(); }));
       L.tick = setInterval(() => { const t = document.getElementById("lv-time"); if (t && L.game && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.qRecv + L.game.secs * 1000 - now()) / 1000)); }, 300);
@@ -131,25 +207,37 @@
   const rank = () => L.players.slice().sort((a, b) => (b.score || 0) - (a.score || 0));
   const board = (n, meName) => `<ol class="lv-board">${rank().slice(0, n).map((p, i) => `<li class="${p.name === meName ? "me" : ""}"><span>${i + 1}</span><b>${esc(p.name)}</b><em>${p.score || 0}</em></li>`).join("")}</ol>`;
   function qBlock(q, big) {
-    if (q.k) loadFor(q.k); const im = imgOf(q.k);
-    return `${q.t === "pic" ? `<div class="lv-img">${im ? `<img src="${im}" alt="">` : '<span>🖼️</span>'}</div>` : ""}<h2 class="lv-q${big ? " big" : ""}">${esc(q.q)}</h2>`;
+    if (q.k) loadFor(q.k); const im = imgOf(q.k); const tx = (L.game && L.game.TXT) || [];
+    const ctx = q.xi != null && tx[q.xi] ? `<details class="lv-ctx" open><summary>📖 Text · Texto</summary><div>${esc(tx[q.xi]).replace(/\n/g, "<br>")}</div></details>` : "";
+    const au = q.ai != null && tx[q.ai] ? `<div class="lv-au"><button type="button" class="btn" data-lv="play" data-v="${q.ai}">🔊 Play the audio · Escuchar</button><button type="button" class="btn ghost" data-lv="stopau">⏹</button><span class="sub">${big ? "Play it for the class, twice. · Ponlo dos veces." : "Listen to the teacher's screen or tap to play. · Escucha o toca para reproducir."}</span></div>` : "";
+    return `${q.t === "pic" ? `<div class="lv-img">${im ? `<img src="${im}" alt="">` : '<span>🖼️</span>'}</div>` : ""}${au}${ctx}<h2 class="lv-q${big ? " big" : ""}">${esc(q.q).replace(/\n/g, "<br>")}</h2>`;
   }
+  function playAudio(lines) {
+    try {
+      const sy = window.speechSynthesis; if (!sy) return; sy.cancel();
+      const vs = sy.getVoices().filter(v => /^en/i.test(v.lang)); const pick = (sp, i) => vs.length ? vs[(sp === "F" ? 1 : 0) % vs.length] || vs[0] : null;
+      const arr = Array.isArray(lines) ? lines : [["M", String(lines)]];
+      (Array.isArray(arr[0]) && Array.isArray(arr[0][0]) ? arr.flat() : arr).forEach((ln, i) => { const sp = Array.isArray(ln) ? ln[0] : "M", t = Array.isArray(ln) ? ln[1] : String(ln); const u = new SpeechSynthesisUtterance(t); u.lang = "en-GB"; u.rate = 0.95; u.pitch = sp === "F" ? 1.15 : 0.9; const v = pick(sp, i); if (v) u.voice = v; sy.speak(u); });
+    } catch (e) { }
+  }
+  const OPENG = new Set();
+  document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("lv-src")) { if (d.open) OPENG.add(d.dataset.g); else OPENG.delete(d.dataset.g); } }, true);
   function setupHTML() {
     const c = cfg(), S = sources(); loadRoster();
     const groups = {}; S.forEach(s => (groups[s.src] = groups[s.src] || []).push(s));
     const count = buildCount(c);
     return `<div class="card"><h2>1 · Themes · Temas</h2><p class="sub">Pick one or more. · Elige uno o varios.</p>
-      ${Object.keys(groups).map(g => `<details class="lv-src" ${g === "Places" ? "open" : ""}><summary>${esc(g)} <span class="sub">(${groups[g].filter(s => c.src.includes(s.id)).length}/${groups[g].length})</span></summary><div class="lv-chips">${groups[g].map(s => `<button type="button" class="chip" data-lv="src" data-v="${s.id}" aria-pressed="${c.src.includes(s.id)}">${esc(s.name)}</button>`).join("")}</div></details>`).join("")}</div>
-      <div class="card"><h2>2 · Level · Nivel</h2><div class="seg">${LV.map(l => `<button type="button" class="chip" data-lv="lv" data-v="${l}" aria-pressed="${c.lv === l}"><span class="lvl ${l}">${l}</span></button>`).join("")}</div><p class="sub">${count} words available · palabras disponibles</p></div>
-      <div class="card"><h2>3 · Game · Juego</h2><div class="seg">${TYPES.map(([k, l]) => `<button type="button" class="chip" data-lv="type" data-v="${k}" aria-pressed="${c.type === k}">${l}</button>`).join("")}</div>
+      ${Object.keys(groups).map(g => `<details class="lv-src" data-g="${esc(g)}" ${OPENG.has(g) || groups[g].some(s => c.src.includes(s.id)) || (g === "Places" && !OPENG.size) ? "open" : ""}><summary>${esc(g)} <span class="sub">(${groups[g].filter(s => c.src.includes(s.id)).length}/${groups[g].length})</span></summary><div class="lv-chips">${groups[g].map(s => `<button type="button" class="chip" data-lv="src" data-v="${s.id}" aria-pressed="${c.src.includes(s.id)}">${esc(s.name)}</button>`).join("")}</div></details>`).join("")}</div>
+      <div class="card"><h2>2 · Level · Nivel</h2><div class="seg">${LV.map(l => `<button type="button" class="chip" data-lv="lv" data-v="${l}" aria-pressed="${c.lv === l}"><span class="lvl ${l}">${l}</span></button>`).join("")}</div><p class="sub">${count} available · disponibles. The level applies to word themes only.</p></div>
+      <div class="card"><h2>3 · Game · Juego</h2><p class="sub">The game type is for word themes. B2 First, phrasal verb and word formation questions keep their own format. For B2 First Reading and Listening, choose 60–90 seconds. · El tipo de juego aplica a los temas de palabras. Para Reading y Listening elige 60–90 segundos.</p><div class="seg">${TYPES.map(([k, l]) => `<button type="button" class="chip" data-lv="type" data-v="${k}" aria-pressed="${c.type === k}">${l}</button>`).join("")}</div>
         <div class="row lv-row"><span>Questions · Preguntas</span>${[5, 10, 15, 20].map(n => `<button type="button" class="chip sm" data-lv="n" data-v="${n}" aria-pressed="${c.n === n}">${n}</button>`).join("")}</div>
-        <div class="row lv-row"><span>Seconds · Segundos</span>${[10, 20, 30, 45].map(n => `<button type="button" class="chip sm" data-lv="secs" data-v="${n}" aria-pressed="${c.secs === n}">${n}</button>`).join("")}</div></div>
+        <div class="row lv-row"><span>Seconds · Segundos</span>${[10, 20, 30, 45, 60, 90].map(n => `<button type="button" class="chip sm" data-lv="secs" data-v="${n}" aria-pressed="${c.secs === n}">${n}</button>`).join("")}</div></div>
       <div class="card"><h2>4 · Players · Jugadores</h2><p class="sub">Leave all unselected to let any of your students join. · Si no eliges, entra cualquier alumno.</p>
         <div class="lv-chips">${roster == null ? "Loading…" : roster.length ? roster.map(n => `<button type="button" class="chip sm" data-lv="allow" data-v="${esc(n)}" aria-pressed="${(c.allow || []).includes(n)}">${esc(n)}</button>`).join("") : '<span class="sub">No students yet.</span>'}</div></div>
       ${L.err ? `<p class="lv-err">${esc(L.err)}</p>` : ""}
       <button type="button" class="btn primary lv-big" data-lv="create" ${L.busy || !c.src.length ? "disabled" : ""}>🎮 Create game · Crear juego</button>`;
   }
-  function buildCount(c) { const lv = LV.indexOf(c.lv) + 1; const s = new Set(); sources().filter(x => c.src.includes(x.id)).forEach(x => x.words(lv).forEach(w => s.add(w.w.toLowerCase()))); return s.size; }
+  function buildCount(c) { const lv = LV.indexOf(c.lv) + 1; const s = new Set(); let q = 0; sources().filter(x => c.src.includes(x.id)).forEach(x => { if (x.words) x.words(lv).forEach(w => s.add(w.w.toLowerCase())); else { try { q += x.qs().length; } catch (e) { } } }); return s.size + " words" + (q ? ` + ${q} exam / phrasal verb / word formation questions` : ""); }
   function hostHTML() {
     const g = L.game; if (!g) return `<p>Loading… · Cargando…</p>`;
     const head = `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span class="sub">${esc(g.title)} · ${g.lv}</span><button type="button" class="btn ghost" data-lv="close">✕ End game</button></div>`;
@@ -199,7 +287,7 @@
     s.innerHTML = html();
     if (keep != null) { const i = document.getElementById("lv-pin"); if (i) { i.value = keep; i.focus(); } }
   }
-  window.LIVE = { draw };
+  window.LIVE = { draw, build: c => ({ qs: buildQuestions(c), tx: TX }), sources };
 
   document.addEventListener("click", ev => {
     const b = ev.target.closest && ev.target.closest("[data-lv]"); if (!b) return; const a = b.dataset.lv, c = cfg();
@@ -209,7 +297,7 @@
     else if (a === "n" || a === "secs") { c[a] = +b.dataset.v; store(); draw(); }
     else if (a === "allow") { c.allow = c.allow || []; const i = c.allow.indexOf(b.dataset.v); if (i < 0) c.allow.push(b.dataset.v); else c.allow.splice(i, 1); store(); draw(); }
     else if (a === "create") create();
-    else if (a === "start" || a === "next") { const g = L.game; if (!g) return; if (g.qi + 1 >= g.Q.length) setState({ state: "end" }); else { const nq = g.Q[g.qi + 1]; if (nq.k) loadFor(nq.k); setState({ state: "q", qi: g.qi + 1, qAt: now() }); } }
+    else if (a === "start" || a === "next") { try { speechSynthesis.cancel(); } catch (e) { } const g = L.game; if (!g) return; if (g.qi + 1 >= g.Q.length) setState({ state: "end" }); else { const nq = g.Q[g.qi + 1]; if (nq.k) loadFor(nq.k); setState({ state: "q", qi: g.qi + 1, qAt: now() }); } }
     else if (a === "close") { if (L.host) closeGame(); }
     else if (a === "again") { closeGame(); }
     else if (a === "copy") { const u = joinURL(L.pin); (navigator.clipboard ? navigator.clipboard.writeText(shareText(L.pin)) : Promise.reject()).then(() => { b.textContent = "✓ Copied · Copiado"; }).catch(() => { prompt("Copy this link:", u); }); }
@@ -217,6 +305,8 @@
     else if (a === "join") { const i = document.getElementById("lv-pin"); join(i && i.value); }
     else if (a === "ans") answer(+b.dataset.v);
     else if (a === "leave") leave();
+    else if (a === "play") { const tx = (L.game && L.game.TXT) || []; playAudio(tx[+b.dataset.v]); }
+    else if (a === "stopau") { try { speechSynthesis.cancel(); } catch (e) { } }
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target && ev.target.id === "lv-pin") join(ev.target.value); });
 
@@ -244,6 +334,8 @@
 .lv-wait,.lv-join{text-align:center}.lv-spin{font-size:3rem;animation:lvb 1s infinite alternate}@keyframes lvb{to{transform:translateY(-8px)}}
 .lv-pinin{width:100%;max-width:320px;font:900 2.2rem system-ui;letter-spacing:.2em;text-align:center;padding:10px;border:2px solid var(--line);border-radius:14px;background:var(--surface,var(--bg));color:inherit;margin:10px auto;display:block}
 .lv-res.ok{border-color:#26890c}.lv-res.no{border-color:#e21b3c}.lv-res{text-align:center;border-width:2px}
+.lv-ctx{border:1px solid var(--line);border-radius:12px;background:var(--surface,var(--bg));margin:8px 0;padding:6px 12px}.lv-ctx summary{cursor:pointer;font-weight:800}.lv-ctx div{max-height:34vh;overflow:auto;line-height:1.55;font-size:.95rem;margin-top:6px}
+.lv-au{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:8px 0}
 @media(max-width:600px){.lv-opts{grid-template-columns:1fr}.lv-bars{height:170px}}`;
   document.head.appendChild(css);
 
