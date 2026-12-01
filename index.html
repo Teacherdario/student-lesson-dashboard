@@ -1132,7 +1132,7 @@ render();
 <script src="weld-1.js"></script>
 <script src="weld-2.js"></script>
 <script src="weld-3.js"></script>
-<script src="weld-4.js"></script><script src="work.js"></script><script src="track.js"></script>
+<script src="weld-4.js"></script><script src="work.js"></script><script src="track.js"></script><script src="minis.js"></script>
 
 <!-- Sign-in and cloud saving (Firebase). Added for the GitHub Pages copy. -->
 <style>
@@ -1379,6 +1379,7 @@ function renderMe(){
 }
 function openTask(t){
   closePop();const v=t.v;
+  if(t.k==="mini"){if(window.MINI)MINI.open(v);return;}
   if(t.k==="lesson"){if(typeof openLesson==="function")openLesson(v);return;}
   if(t.k==="book"){const [c,u]=v.split("|");S.book=S.book||{};S.book.c=c;S.book.u=u||"";location.hash="book";setTimeout(()=>{try{BOOK.draw();}catch(e){}},50);return;}
   if(t.k==="core"){const [l,w]=v.split("|");S.book=S.book||{};S.book.c=l;S.book.u="core:"+l+(w==="project"?":project":"");location.hash="book";setTimeout(()=>{try{BOOK.draw();}catch(e){}},50);return;}
@@ -1400,8 +1401,9 @@ function renderMsg(){
   setDoc(doc(db,"roster",r.id),{tread:Date.now()},{merge:true}).then(()=>{r.tread=Date.now();const b=$id("ub-"+r.id);if(b)b.textContent="";}).catch(()=>{});
 }
 /* teacher: tasks */
-const KINDS=[["lesson","Lesson (Library) · Lección"],["book","Student Book unit · Libro"],["vocab","Vocabulary course level"],["verbs","Verbs course level"],["pet","B1 Preliminary test"],["fce","B2 First test"],["starter","Level 0 · Starter unit"],["core","Core Curriculum (Student Book) · Plan de estudios"],["speak","Speaking practice · Práctica oral"],["farm","Field & Machine English unit · Inglés para el campo"],...(window.WORK?WORK.courses.filter(c=>c.cid!=="farm"&&c.list.length).map(c=>["wk:"+c.cid,c.cfg.em+" "+c.cfg.en+" unit · "+c.cfg.es]):[])];
+const KINDS=[["mini","⭐ Special lesson + 5 practice sets · Lección especial"],["lesson","Lesson (Library) · Lección"],["book","Student Book unit · Libro"],["vocab","Vocabulary course level"],["verbs","Verbs course level"],["pet","B1 Preliminary test"],["fce","B2 First test"],["starter","Level 0 · Starter unit"],["core","Core Curriculum (Student Book) · Plan de estudios"],["speak","Speaking practice · Práctica oral"],["farm","Field & Machine English unit · Inglés para el campo"],...(window.WORK?WORK.courses.filter(c=>c.cid!=="farm"&&c.list.length).map(c=>["wk:"+c.cid,c.cfg.em+" "+c.cfg.en+" unit · "+c.cfg.es]):[])];
 function kindItems(k){
+  if(k==="mini")return(window.MINI?MINI.list:[]);
   if(k==="lesson")return ALL.map(l=>[l.id,l.level+" · "+l.title]);
   if(k==="book"){const o=[];LV.forEach(lv=>{o.push([lv+"|","Book "+lv+" · whole level (syllabus)"]);ALL.filter(l=>l.level===lv).forEach((l,i)=>o.push([lv+"|"+l.id,"Book "+lv+" · Unit "+(i+1)+" · "+((l.gr&&l.gr.t)||l.title)]));});["VOC","VERB","PET","FCE"].forEach(c=>o.push([c+"|","Book · "+BKN(c)+" course"]));return o;}
   if(k==="vocab"||k==="verbs")return LVS.map(l=>[l,(k==="vocab"?"Vocabulary ":"Verbs ")+l]);
@@ -1422,7 +1424,7 @@ function renderTaskForm(){
   <div class="field"><label for="tk-v">What · Qué</label><select id="tk-v">${items.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("")}</select></div>
   <div class="field"><label for="tk-note">Instructions (optional) · Instrucciones</label><input id="tk-note" maxlength="300" placeholder="e.g. Read the unit and do the quick check"></div>
   <div class="field"><label for="tk-d">Due date (optional) · Fecha de entrega</label><input id="tk-d" type="date"></div>
-  <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-pop="assign">Assign · Asignar</button><span class="sub" id="tk-st"></span></div>`;
+  <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-pop="assign">Assign · Asignar</button>${k==="mini"?`<button class="btn" type="button" data-pop="tk-prev">👀 Preview · Ver</button>`:""}<span class="sub" id="tk-st"></span></div>`;
 }
 async function assign(){
   const to=$id("tk-to").value,k=$id("tk-k").value,v=$id("tk-v").value,lab=$id("tk-v").selectedOptions[0].textContent;
@@ -1466,7 +1468,7 @@ $id("pop").addEventListener("click",async e=>{
   if(a==="tab"){POP.tab=b.dataset.v;renderMe();}
   if(a==="open"){const t=(RO.tasks||[]).find(x=>x.id===b.dataset.id);if(t)openTask(t);}
   if(a==="done"){S.taskDone=S.taskDone||{};if(S.taskDone[b.dataset.id])delete S.taskDone[b.dataset.id];else S.taskDone[b.dataset.id]=Date.now();save();badges();renderMe();}
-  if(a==="assign")assign();
+  if(a==="assign")assign();if(a==="tk-prev"&&window.MINI)MINI.open($id("tk-v").value,{preview:true});
   if(a==="send-s"||a==="send-t"){const t=$id("msg-t").value.trim();if(!t)return;b.disabled=true;$id("msg-st").textContent="Sending…";
     try{if(a==="send-s"){const at=Date.now();await setDoc(doc(db,"students",uid),{msgs:arrayUnion({t,at,from:"s"})},{merge:true});MINE.msgs=(MINE.msgs||[]).concat([{t,at,from:"s"}]);$id("msg-t").value="";renderMe();$id("msg-st")&&($id("msg-st").textContent="✓ Sent · Enviado");setDoc(doc(db,"presence",uid),{name:auth.currentUser.email.split("@")[0],lm:{t:t.slice(0,140),at},mu:arrayUnion(at)},{merge:true}).catch(()=>{});phoneAlert(auth.currentUser.email.split("@")[0],t);}
       else{const at=Date.now();const m={t,at,from:"t",by:window.TD_ME||"Teacher"};await setDoc(doc(db,"roster",POP.id),{tmsgs:arrayUnion(m),tread:at},{merge:true});const r=(window.__rows||[]).find(x=>x.id===POP.id);if(r){r.tmsgs=(r.tmsgs||[]).concat([m]);r.tread=at;}renderMsg();}}
@@ -1480,7 +1482,7 @@ const fmtD=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.
 const tShort=t=>new Date(t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 const todayK=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const presOn=p=>!!(p&&p.on!==false&&isOn(p.seen));
-const VNM={library:"Library",reader:"Reader",writing:"Writing",progress:"Progress",book:"Student Book",starter:"Level 0",speak:"Speaking",vocab:"Vocabulary",verbs:"Verbs",dict:"Dictionary",pet:"B1 Preliminary",fce:"B2 First",live:"Live game",tools:"Tools",idle:"Idle"};
+const VNM={library:"Library",reader:"Reader",writing:"Writing",progress:"Progress",book:"Student Book",starter:"Level 0",speak:"Speaking",vocab:"Vocabulary",verbs:"Verbs",dict:"Dictionary",pet:"B1 Preliminary",fce:"B2 First",live:"Live game",tools:"Tools",mini:"Special lesson",idle:"Idle"};
 /* gate: remember me + saved password */
 let triedCred=false;
 function gateFill(){try{const r=localStorage.getItem("td-rem");$id("g-rem").checked=r!=="0";const w=localStorage.getItem("td-who");const n=localStorage.getItem("td-user");if(n&&!$id("g-user").value)$id("g-user").value=n;}catch(e){}
@@ -1629,7 +1631,7 @@ async function renderProg(){const id=POP.id,r=ROST[id];if(!r)return;const p=PRES
   <h3 style="margin-top:14px">⏱ Today · Hoy: ${today?fmtD(p.sec):"no activity yet"}</h3>${by.length?`<p class="sub">${by.map(([k,s])=>esc(VNM[k]||k)+" "+fmtD(s)).join(" · ")}</p>`:""}
   ${log.length?`<div class="tl">${log.slice().reverse().map(e=>`<div><span>${tShort(e.t0)}${e.t1?"–"+tShort(e.t1):" → now"}</span><span>${esc(e.l)}</span><span>${fmtD(((e.t1||Date.now())-e.t0)/1000)}</span></div>`).join("")}</div>`:""}
   <h3 style="margin-top:14px">📚 Work · Trabajo</h3><p class="sub">${done} lessons completed · ${started} started · ${subs} writing submitted · last saved ${v.updated?fmtT(v.updated):"never"}</p>
-  ${stSum(st)}${spSum(st)}${farmSum(st)}${coreSum(st)}${petSum(st)}${fceSum(st)}${vocSum(st)}${verbSum(st)}
+  ${window.MINI?MINI.summary(st):""}${stSum(st)}${spSum(st)}${farmSum(st)}${coreSum(st)}${petSum(st)}${fceSum(st)}${vocSum(st)}${verbSum(st)}
   ${tk.length?`<h3 style="margin-top:14px">📋 Tasks: ${tk.filter(t=>D[t.id]).length}/${tk.length} done</h3><div class="tlist">${tk.map(t=>`<div class="titem ${D[t.id]?"done":""}"><div><b>${esc(t.title)}</b><br><small>${D[t.id]?"✓ done "+fmtT(D[t.id]):"not done yet"}${t.due?" · due "+esc(t.due):""}</small></div></div>`).join("")}</div>`:""}
   ${p.snd?`<p class="sub" style="margin-top:12px">🔊 Sound: ${p.snd.api===false?"this browser has no speech":(p.snd.en||0)+" English voices"}${p.snd.user===true?" · student says they can hear it":p.snd.user===false?" · <b>student says they hear nothing</b>":""}${p.snd.ok===false?" · audio failed to start":""}</p>`:""}
   <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-pop="tt" data-id="${id}">💬 Message ${esc(r.name)}</button><button class="btn" type="button" data-pop="acth" data-id="${id}">🕒 Activity history</button></div>`;}
