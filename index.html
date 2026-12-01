@@ -1277,6 +1277,7 @@ onAuthStateChanged(auth,async u=>{
   if(!main){
     let entry=null,failed=false;
     try{const r=await getDoc(doc(db,"roster",u.uid));if(r.exists())entry=r.data();}catch(e){failed=true;}
+    if(entry&&entry.b1hub){await signOut(auth);$id("g-err").textContent="This account is for B1 English Hub: teacherdario.github.io/teacherdarioenglish";return;}
     if(!entry){await signOut(auth);$id("g-err").textContent=failed?"Could not check the class list. Try again in a moment.":"This account is not on the class list. Ask your teacher.";return;}
     level=entry.level||"";role=entry.role||"student";if(role==="teacher"){isT=true;level=null;}
   }
@@ -1297,7 +1298,7 @@ async function loadClass(){
   try{
     const [ros,sts]=await Promise.all([getDocs(collection(db,"roster")),getDocs(collection(db,"students"))]);
     const work={};sts.forEach(d=>{const v=d.data();let s={};try{s=JSON.parse(v.state||"{}");}catch(e){}work[d.id]={updated:v.updated,s,seen:Math.max(v.seen||0,(PRES[d.id]||{}).seen||0),msgs:v.msgs||[]};});window.__work=work;
-    const rows=[];ros.forEach(d=>{const v=d.data();rows.push({id:d.id,name:v.name||d.id,level:v.level||"",pw:v.pw||"",role:v.role||"student",tmsgs:v.tmsgs||[],tasks:v.tasks||[],tread:v.tread||0,w:work[d.id]||{s:{},msgs:[]}});});
+    const rows=[];ros.forEach(d=>{const v=d.data();if(v.b1hub)return;rows.push({id:d.id,name:v.name||d.id,level:v.level||"",pw:v.pw||"",role:v.role||"student",tmsgs:v.tmsgs||[],tasks:v.tasks||[],tread:v.tread||0,w:work[d.id]||{s:{},msgs:[]}});});
     rows.sort((a,b)=>a.name.localeCompare(b.name));
     const tbl=rows.length?`<div class="card" id="cred-card"><div class="srow"><h2>Usernames and passwords</h2><span class="row"><button class="btn" type="button" id="cred-eye">${SHOWPW?"Hide passwords":"Show passwords"}</button><button class="btn" type="button" id="cred-copy">Copy list</button></span></div>
       <div class="ctbl" role="table"><div class="ctr ch" role="row"><span role="columnheader">Username</span><span role="columnheader">Password</span><span role="columnheader">Levels and courses</span></div>${rows.map(r=>`<div class="ctr" role="row"><span role="cell"><b>${esc(r.name)}</b></span><span role="cell">${r.pw?`<code class="pw">${SHOWPW?esc(r.pw):"••••••"}</code>`:'<span class="sub">not saved</span>'}</span><span role="cell" class="sub">${esc(lvLabel(parseLv(r.level)))}</span></div>`).join("")}</div>
@@ -1508,7 +1509,7 @@ function newFromTeacher(){const tm=RO.tmsgs||[];if(!tm.length){FIRST_S=false;ret
 /* teacher side */
 const unreadOf=id=>((PRES[id]||{}).mu||[]).filter(a=>a>((ROST[id]||{}).tread||0)).length;
 function tBadge(){const n=Object.keys(ROST).reduce((a,id)=>a+unreadOf(id),0);$id("ib-n").textContent=n?n:"";document.title=(n?"("+n+") ":"")+"Teacher Dario · English Lessons";}
-async function loadRost(){try{const qs=await getDocs(collection(db,"roster"));const R={};qs.forEach(d=>{const v=d.data();R[d.id]={name:v.name||d.id,level:v.level||"",role:v.role||"student",tread:v.tread||0,tasks:v.tasks||[]};});ROST=R;}catch(e){}tBadge();}
+async function loadRost(){try{const qs=await getDocs(collection(db,"roster"));const R={};qs.forEach(d=>{const v=d.data();if(v.b1hub)return;R[d.id]={name:v.name||d.id,level:v.level||"",role:v.role||"student",tread:v.tread||0,tasks:v.tasks||[]};});ROST=R;}catch(e){}tBadge();}
 async function startTeacher(){await loadRost();if(presUn)return;
   presUn=onSnapshot(collection(db,"presence"),qs=>{const fresh=[];qs.docChanges().forEach(ch=>{const v=ch.doc.data();const id=ch.doc.id;const old=PRES[id];PRES[id]=v;
       const lm=v.lm;if(lm&&lm.at&&(!old||!old.lm||old.lm.at!==lm.at))fresh.push([id,lm]);});
