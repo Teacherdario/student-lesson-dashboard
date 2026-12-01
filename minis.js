@@ -108,7 +108,7 @@
   const LIST = [PS];
 
   /* ---------------- styles ---------------- */
-  const css = `#mn{position:fixed;inset:0;z-index:2147481000;background:var(--bg,#f5f7fb);overflow:auto;-webkit-overflow-scrolling:touch}
+  const css = `#mn{position:fixed;inset:0;z-index:55;background:var(--bg,#f5f7fb);overflow:auto;-webkit-overflow-scrolling:touch}
 #mn .mn-in{max-width:880px;margin:0 auto;padding:14px 14px 90px}
 #mn .mn-top{position:sticky;top:0;z-index:2;background:var(--bg,#f5f7fb);display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#e3e7ee);margin-bottom:12px}
 #mn .mn-top b{margin-right:auto;font-size:1rem}
@@ -146,7 +146,7 @@
     root = document.getElementById("mn"); if (!root) { root = document.createElement("div"); root.id = "mn"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); document.body.appendChild(root); root.addEventListener("click", onClick); }
     document.body.style.overflow = "hidden"; draw(); setAct(L.title.split(":")[0] + " · Lesson");
   }
-  function close() { if (root) root.remove(); root = null; document.body.style.overflow = ""; setAct(null); }
+  function close() { if (root) root.remove(); root = null; document.body.style.overflow = ""; if (window.__prevPop) { window.__prevPop = false; const pp = document.getElementById("pop"); if (pp) pp.hidden = false; } setAct(null); }
   function draw() {
     const R = (store() || { r: {} }).r;
     const tabs = [["learn", "📖 Lesson · Lección"]].concat(L.sets.map(s => ["s" + s.n, (R[s.n] ? "✅ " : "✏️ ") + "Set " + s.n]));
