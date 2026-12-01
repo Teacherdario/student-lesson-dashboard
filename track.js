@@ -202,6 +202,7 @@
       const before = rankOf(r.tot ? Math.floor(100 * (r.got - n) / r.tot) : 0);
       toast(`<span class="tbig">${won ? won.ic : "🔮"}</span><span>✨ New charm${n > 1 ? "s" : ""}! · ¡Nuevo amuleto! <br><small>${won ? esc(won.name.split(" · ")[0]) : ""} · ${r.got}/${r.tot}${before !== r.rank ? " · " + r.rank[1] + " " + esc(r.rank[2]) : ""}</small></span>`, 5000, () => openModal(shelf(r)));
       try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) { }
+      try { TRACK.done(won ? won.ic : "🔮", won ? won.name.split(" · ")[0] : ""); } catch (e) { }
       TRACK.bump();
     } else if (r.got < S.chN) { S.chN = r.got; S.chG = Object.fromEntries(r.groups.map(x => [x.k, x.got])); }
   }
@@ -234,9 +235,13 @@
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const SK = () => "td-track-" + (window.TD_ME || "me");
   let D = null;
-  function loadD() { const k = SK(); let x = null; try { x = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { } if (!x || x.d !== today()) x = { d: today(), sec: 0, by: {}, log: [] }; D = x; D._k = k; }
+  const HK = () => "td-hist-" + (window.TD_ME || "me");
+  function loadH() { let h = null; try { h = JSON.parse(localStorage.getItem(HK()) || "null"); } catch (e) { } return h && h.days ? h : { days: {} }; }
+  const packDay = x => ({ sec: x.sec || 0, by: x.by || {}, log: (x.log || []).slice(-80).map(e => [e.v, e.l, e.t0, e.t1 || 0]), done: (x.done || []).slice(-60).map(e => [e.at, e.ic, e.g, e.l]) });
+  function archive(x) { if (!x || !x.d || !(x.sec || (x.done || []).length)) return; const h = loadH(); h.days[x.d] = packDay(x); const keep = Object.keys(h.days).sort().slice(-14); h.days = Object.fromEntries(keep.map(k => [k, h.days[k]])); try { localStorage.setItem(HK(), JSON.stringify(h)); } catch (e) { } }
+  function loadD() { const k = SK(); let x = null; try { x = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { } if (x && x.d !== today()) archive(x); if (!x || x.d !== today()) x = { d: today(), sec: 0, by: {}, log: [], done: [] }; if (!x.done) x.done = []; D = x; D._k = k; }
   function storeD() { try { const c = Object.assign({}, D); delete c._k; localStorage.setItem(D._k, JSON.stringify(c)); } catch (e) { } }
-  let cur = null, since = Date.now(), lastIn = Date.now(), lastTick = Date.now(), hiddenAt = 0, listeners = [];
+  let cur = null, since = Date.now(), lastIn = Date.now(), lastTick = Date.now(), hiddenAt = 0, listeners = [], doneL = [];
   const IDLE = 5 * 60000;
   ["pointerdown", "keydown", "scroll", "touchstart", "input"].forEach(ev => window.addEventListener(ev, () => { lastIn = Date.now(); }, { passive: true, capture: true }));
   document.addEventListener("visibilitychange", () => {
@@ -257,13 +262,16 @@
     if (!cur || cur.k !== k) {
       const prev = D.log[D.log.length - 1]; if (prev && !prev.t1) prev.t1 = now;
       cur = { k, v: idle ? "idle" : id, l: idle ? "Idle · Inactivo" : lab, at: now };
-      if (!idle) { D.log.push({ k, v: id, l: lab, t0: now }); if (D.log.length > 60) D.log = D.log.slice(-60); }
+      if (!idle) { D.log.push({ k, v: id, l: lab, t0: now }); if (D.log.length > 80) D.log = D.log.slice(-80); }
       storeD(); emit(false);
     } else if (Math.random() < .2) storeD();
   }
   function emit(now) { listeners.forEach(f => { try { f(now); } catch (e) { } }); }
   const TRACK = {
     bump() { emit(false); },
+    hist() { if (!D) loadD(); const h = loadH(); const days = Object.assign({}, h.days); days[D.d] = packDay(D); const keep = Object.keys(days).sort().slice(-14); return { u: Date.now(), days: Object.fromEntries(keep.map(k => [k, days[k]])) }; },
+    done(ic, g) { if (!D) loadD(); const ev = { at: Date.now(), ic: ic || "✅", g: g || "", l: cur && cur.v !== "idle" ? cur.l : (D.log.length ? D.log[D.log.length - 1].l : "") }; D.done.push(ev); if (D.done.length > 60) D.done = D.done.slice(-60); storeD(); doneL.forEach(f => { try { f(ev); } catch (e) { } }); },
+    onDone(f) { doneL.push(f); },
     on(f) { listeners.push(f); },
     reset() { D = null; cur = null; since = Date.now(); tick(); },
     snap() {

@@ -1188,6 +1188,11 @@ body.onelevel .fl[aria-label="Filter by CEFR level"]{display:none}
 .topic{font-family:ui-monospace,monospace;font-size:1.1rem;background:var(--sunken);padding:8px 12px;border-radius:8px;word-break:break-all;display:inline-block}
 .gate-opts{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.pwrap{position:relative}.pwrap input{padding-right:52px!important}.pwrap button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:1.2rem;cursor:pointer;padding:6px 10px}
 .ovw{display:flex;flex-wrap:wrap;gap:10px}.ovw .tile{flex:1 1 140px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}.ovw .tile b{font-size:1.6rem;display:block}
+.actt{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}.actt th,.actt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.actt th{font-size:.78rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.wk{display:inline-flex;gap:3px;align-items:flex-end;height:30px}.wk i{display:block;width:9px;border-radius:3px;background:#7b8cff;min-height:2px}.wk i.z{background:var(--line)}.wk i.t{background:#2f5bea}
+.feed{display:flex;flex-direction:column;gap:6px;margin-top:8px}.feed div{display:grid;grid-template-columns:4.6rem 1fr auto;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;align-items:center}.feed div.dn{background:#eefaf2;border-color:#bfe6cc}.feed small{color:var(--muted)}
+.dchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.dchips button{border:1px solid var(--line);background:var(--surface,#fff);border-radius:999px;padding:5px 10px;font:inherit;font-size:.85rem;cursor:pointer}.dchips button[aria-pressed=true]{background:#2f5bea;color:#fff;border-color:#2f5bea}
+.secb{display:grid;grid-template-columns:9rem 1fr 4.5rem;gap:8px;align-items:center;margin:4px 0;font-size:.9rem}.secb .mbar{margin:0}
 </style>
 <div id="gate"><form id="gate-form" class="card" novalidate>
   <h1>Sign in</h1>
@@ -1277,7 +1282,7 @@ onAuthStateChanged(auth,async u=>{
   if(!main){
     let entry=null,failed=false;
     try{const r=await getDoc(doc(db,"roster",u.uid));if(r.exists())entry=r.data();}catch(e){failed=true;}
-    if(entry&&entry.b1hub){await signOut(auth);$id("g-err").textContent="This account is for B1 English Hub: teacherdario.github.io/teacherdarioenglish";return;}
+    if(entry&&entry.b1hub){await signOut(auth);$id("g-err").textContent="This account is not on the class list. Ask your teacher.";return;}
     if(!entry){await signOut(auth);$id("g-err").textContent=failed?"Could not check the class list. Try again in a moment.":"This account is not on the class list. Ask your teacher.";return;}
     level=entry.level||"";role=entry.role||"student";if(role==="teacher"){isT=true;level=null;}
   }
@@ -1286,7 +1291,7 @@ onAuthStateChanged(auth,async u=>{
   try{const snap=await getDoc(doc(db,"students",uid));if(snap.exists())next=Object.assign(blank(),JSON.parse(snap.data().state));}catch(e){console.warn("Could not load saved work",e);}
   setLevel(level);S=next;S.f=Object.assign({level:"",topic:"",q:""},S.f,{level:""});if(!TOPICS.includes(S.f.topic))S.f.topic="";
   ready=true;if(ONLY&&!ONLY.includes(location.hash.slice(1)))location.hash=ONLY[0];localSave();render();
-  const nm=main?"Teacher Dario":u.email.split("@")[0]+(role==="demo"?" · Demo":role==="teacher"?" · Teacher":"");startLive(isT);if(window.TRACK)TRACK.reset();$id("acct-mon").hidden=!isT;$id("acct-name").textContent=nm;$id("acct").hidden=false;$id("acct-class").hidden=!isT;$id("viewas").hidden=!isT;if(isT)fillViewAs();
+  const nm=main?"Teacher Dario":u.email.split("@")[0]+(role==="demo"?" · Demo":role==="teacher"?" · Teacher":"");startLive(isT);if(!isT)setTimeout(()=>actAlert("start"),1500);if(window.TRACK)TRACK.reset();$id("acct-mon").hidden=!isT;$id("acct-name").textContent=nm;$id("acct").hidden=false;$id("acct-class").hidden=!isT;$id("viewas").hidden=!isT;if(isT)fillViewAs();
   const w=document.querySelector(".rail .who");if(w){w.innerHTML="<b></b><span></span>";w.firstChild.textContent=nm;w.lastChild.textContent=isT?"Teacher":role==="demo"?"Demo account · nothing is saved":lvLabel(parseLv(level));}
   $id("gate").hidden=true;
 });
@@ -1361,7 +1366,7 @@ function badges(){
   const open=(RO.tasks||[]).filter(t=>!(S.taskDone||{})[t.id]).length;$id("tk-n").textContent=open?open:"";
 }
 const POP={k:"",id:"",tab:"msg"};
-function openPop(k,id,tab){POP.k=k;POP.id=id||"";POP.tab=tab||"msg";$id("pop").hidden=false;if(k==="me")renderMe();if(k==="msg")renderMsg();if(k==="task")renderTaskForm();if(k==="tin")renderTin();if(k==="tt")renderTT();if(k==="prog")renderProg();if(k==="alerts")renderAlerts();}
+function openPop(k,id,tab){POP.k=k;POP.id=id||"";POP.tab=tab||"msg";$id("pop").hidden=false;if(k==="me")renderMe();if(k==="msg")renderMsg();if(k==="task")renderTaskForm();if(k==="tin")renderTin();if(k==="tt")renderTT();if(k==="prog")renderProg();if(k==="alerts")renderAlerts();if(k==="act")renderAct();if(k==="acth")renderActH();}
 function closePop(){$id("pop").hidden=true;POP.k="";if(window.__klassOpen)refreshLive();}
 const thread=(a,mineFrom)=>{const all=a.slice().sort((x,y)=>x.at-y.at);return`<div class="thread" id="thr">${all.length?all.map(m=>`<div class="bub ${m.from===mineFrom?"me":""}">${esc(m.t)}<small>${m.from==="t"?esc(m.by||"Teacher"):"Student"} · ${fmtT(m.at)}</small></div>`).join(""):'<p class="sub">No messages yet. · Aún no hay mensajes.</p>'}</div>`;};
 /* student panel */
@@ -1500,7 +1505,18 @@ function pushPres(force){if(!uid||!ready||window.TD_TEACHER||window.TD_DEMO||!wi
   if(!force&&now-pT<8000){clearTimeout(pTimer);pTimer=setTimeout(()=>pushPres(true),8000-(now-pT));return;}pT=now;
   try{const s=TRACK.snap();s.by=Object.entries(s.by||{}).map(([k,v])=>({k,s:v}));
   setDoc(doc(db,"presence",uid),Object.assign(s,{name:auth.currentUser.email.split("@")[0],lv:window.TD_LVRAW||"",seen:now}),{merge:true}).catch(()=>{});}catch(e){console.warn("presence",e);}}
-if(window.TRACK)TRACK.on(now=>pushPres(now));
+const DEV=(()=>{try{let d=localStorage.getItem("td-dev");if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem("td-dev",d);}return d;}catch(e){return "x";}})();
+let hT=0,hTimer=null;
+function pushHist(force){if(!uid||!ready||window.TD_TEACHER||window.TD_DEMO||!window.TRACK||!TRACK.hist)return;const now=Date.now();
+  if(!force&&now-hT<60000){clearTimeout(hTimer);hTimer=setTimeout(()=>pushHist(true),60000-(now-hT));return;}hT=now;
+  try{setDoc(doc(db,"students",uid),{hist:{[DEV]:JSON.stringify(TRACK.hist())}},{merge:true}).catch(()=>{});}catch(e){console.warn("hist",e);}}
+async function ntfyA(c,title,msg,tag){return fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:c.topic,title,message:msg,tags:[tag],priority:3,click:SITE})});}
+async function actAlert(kind,ev){try{if(!uid||!ready||window.TD_TEACHER||window.TD_DEMO)return;const c=await alertCfg();if(!c.topic||c.off)return;const nm=auth.currentUser.email.split("@")[0];
+  if(kind==="start"){if(c.aStart===false)return;const k="td-astart-"+nm,last=+(localStorage.getItem(k)||0);if(Date.now()-last<30*60000)return;localStorage.setItem(k,String(Date.now()));await ntfyA(c,"▶ "+nm+" started studying",nm+" just opened the dashboard"+(window.TD_LVRAW?" · "+lvLabel(parseLv(window.TD_LVRAW)).slice(0,70):"")+".","arrow_forward");}
+  if(kind==="done"){if(c.aDone===false)return;const r=window.CHARMS&&CHARMS.last&&CHARMS.last();await ntfyA(c,"✅ "+nm+" finished "+(ev.g||"an activity"),(ev.l?ev.l:"")+(r?"\n🔮 "+r.got+"/"+r.tot+" charms ("+r.pc+"%)":""),"white_check_mark");}
+}catch(e){}}
+if(window.TRACK){TRACK.on(now=>{pushPres(now);pushHist(now);});if(TRACK.onDone)TRACK.onDone(ev=>{pushHist(true);actAlert("done",ev);});}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")actAlert("start");});
 function newFromTeacher(){const tm=RO.tmsgs||[];if(!tm.length){FIRST_S=false;return;}const last=tm.reduce((a,m)=>m.at>a.at?m:a,tm[0]);const seen=S.msgSeen||0;
   if(FIRST_S){FIRST_S=false;lastTeacherAt=last.at;const un=tm.filter(m=>m.at>seen).length;if(un&&window.TD_UI)TD_UI.toast(`<span class="tbig">💬</span><span>${un} new message${un>1?"s":""} from your teacher · Mensajes nuevos</span><button type="button">Open · Abrir</button>`,8000,()=>openPop("me","","msg"));if(un&&window.TD_FAB)TD_FAB.pulse();return;}
   if(last.at>lastTeacherAt){lastTeacherAt=last.at;if(!$id("pop").hidden&&POP.k==="me"&&POP.tab==="msg")return;ding();if(window.TD_FAB)TD_FAB.pulse();
@@ -1539,13 +1555,13 @@ async function renderAlerts(){const c=await alertCfg(true);if(POP.k!=="alerts")r
   <p class="sub">Get an alarm-style notification on your phone every time a student sends you a message, even when the dashboard is closed. It uses the free <b>ntfy</b> app.</p>
   ${c.topic?`<p style="margin-top:10px">Your private alert channel:</p><p><span class="topic" id="al-topic">${esc(c.topic)}</span> <button class="btn" type="button" data-pop="al-copy">Copy</button></p>
   <ol style="margin:10px 0 0 18px;display:flex;flex-direction:column;gap:6px"><li>Install <b>ntfy</b> on your phone: <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android (Play Store)</a> · <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone (App Store)</a>.</li><li>Open ntfy, tap <b>+</b>, type the channel name above exactly, leave the server as <b>ntfy.sh</b>, and tap <b>Subscribe</b>.</li><li>Tap <b>Send test alert</b> below. Your phone should ring.</li><li>Android: in ntfy, open the channel › ⚙ › turn on <b>Instant delivery</b> and pick a loud sound.</li></ol>
-  <div class="field"><label class="lvc"><input type="checkbox" id="al-text" ${c.text===false?"":"checked"}><span>Show the message text in the alert</span></label><label class="lvc"><input type="checkbox" id="al-urg" ${c.urgent?"checked":""}><span>Urgent (alarm-style, long vibration)</span></label><label class="lvc"><input type="checkbox" id="al-on" ${c.off?"":"checked"}><span>Alerts on</span></label></div>
+  <div class="field"><label class="lvc"><input type="checkbox" id="al-text" ${c.text===false?"":"checked"}><span>Show the message text in the alert</span></label><label class="lvc"><input type="checkbox" id="al-urg" ${c.urgent?"checked":""}><span>Urgent (alarm-style, long vibration)</span></label><label class="lvc"><input type="checkbox" id="al-astart" ${c.aStart===false?"":"checked"}><span>Alert when a student starts studying (once every 30 min)</span></label><label class="lvc"><input type="checkbox" id="al-adone" ${c.aDone===false?"":"checked"}><span>Alert when a student finishes a lesson, unit, quiz or task</span></label><label class="lvc"><input type="checkbox" id="al-on" ${c.off?"":"checked"}><span>Alerts on</span></label></div>
   <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" type="button" data-pop="al-save">Save</button><button class="btn" type="button" data-pop="al-test">🔔 Send test alert</button><button class="btn ghost" type="button" data-pop="al-new">New channel name</button><span class="sub" id="al-st"></span></div>
   <p class="tip" style="margin-top:12px">Keep the channel name private: anyone who knows it can read the alerts. With "Show the message text" ticked, the text goes through ntfy.sh. Untick it to get only "New message from (name)".</p>`
   :`<p style="margin-top:12px">Tap the button to create your private alert channel.</p><button class="btn primary" type="button" data-pop="al-new" style="margin-top:8px">Create my alert channel</button><span class="sub" id="al-st"></span>`}`;}
 async function alertsAct(a,b){const st=$id("al-st");try{
   if(a==="al-new"){const r=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("");await setDoc(doc(db,"config","alerts"),{topic:"teacherdario-"+r,text:true,urgent:false,off:false},{merge:true});await renderAlerts();return;}
-  if(a==="al-save"){await setDoc(doc(db,"config","alerts"),{text:$id("al-text").checked,urgent:$id("al-urg").checked,off:!$id("al-on").checked},{merge:true});CFG=null;st.textContent="✓ Saved";return;}
+  if(a==="al-save"){await setDoc(doc(db,"config","alerts"),{text:$id("al-text").checked,urgent:$id("al-urg").checked,aStart:$id("al-astart").checked,aDone:$id("al-adone").checked,off:!$id("al-on").checked},{merge:true});CFG=null;st.textContent="✓ Saved";return;}
   if(a==="al-test"){const c=await alertCfg(true);await ntfy(c,"🔔 Teacher Dario test","Phone alerts work! Students' messages will arrive like this.");st.textContent="✓ Sent. Check your phone.";return;}
   if(a==="al-copy"){await navigator.clipboard.writeText($id("al-topic").textContent);b.textContent="Copied";return;}
 }catch(e){if(st)st.textContent="Could not do that: "+(e&&e.message||"check your connection");}}
@@ -1565,14 +1581,42 @@ function renderMon(){const box=$id("mon-in");if(!box)return;const all=Object.key
   const on=all.filter(id=>presOn(PRES[id])),work=on.filter(id=>!(PRES[id].idle)),un=all.reduce((a,id)=>a+unreadOf(id),0);
   const chs=all.map(id=>(PRES[id]||{}).ch).filter(Boolean),avg=chs.length?Math.round(chs.reduce((a,c)=>a+c.pc,0)/chs.length):0;
   const ids=all.filter(id=>MONF==="all"||(MONF==="on")===presOn(PRES[id])).sort((a,b)=>(presOn(PRES[b])-presOn(PRES[a]))||(((PRES[b]||{}).seen||0)-((PRES[a]||{}).seen||0))||ROST[a].name.localeCompare(ROST[b].name));
-  const sy=window.scrollY;box.innerHTML=`<div class="head"><div><h1>📡 Live class · Clase en vivo</h1><p class="sub">Updates by itself every few seconds · Se actualiza solo</p></div><span class="row" style="flex-wrap:wrap;gap:8px">${noteBtn().replace('data-pop="notes"','data-mon="notes"')}<button class="btn" type="button" data-mon="alerts">📱 Phone alerts</button><button class="btn" type="button" data-mon="inbox">💬 Messages${un?` <span class="nb">${un}</span>`:""}</button><button class="btn" type="button" data-mon="close">Close</button></span></div>
+  const sy=window.scrollY;box.innerHTML=`<div class="head"><div><h1>📡 Live class · Clase en vivo</h1><p class="sub">Updates by itself every few seconds · Se actualiza solo</p></div><span class="row" style="flex-wrap:wrap;gap:8px">${noteBtn().replace('data-pop="notes"','data-mon="notes"')}<button class="btn primary" type="button" data-mon="act">🕒 Activity</button><button class="btn" type="button" data-mon="alerts">📱 Phone alerts</button><button class="btn" type="button" data-mon="inbox">💬 Messages${un?` <span class="nb">${un}</span>`:""}</button><button class="btn" type="button" data-mon="close">Close</button></span></div>
   <div class="card"><div class="ovw"><div class="tile"><span class="sub">Students</span><b>${all.length}</b></div><div class="tile"><span class="sub">🟢 Online now</span><b>${on.length}</b></div><div class="tile"><span class="sub">▶ Working now</span><b>${work.length}</b></div><div class="tile"><span class="sub">💬 Unread</span><b>${un}</b></div><div class="tile"><span class="sub">🔮 Average charms</span><b>${avg}%</b></div></div></div>
   <div class="seg sm" role="group" aria-label="Show">${[["all","All · Todos"],["on","Online · En línea"],["off","Offline · Desconectados"]].map(([k,l])=>`<button class="chip" type="button" data-mon="f" data-v="${k}" aria-pressed="${MONF===k}">${l}</button>`).join("")}</div>
   <div class="mgrid">${ids.map(card).join("")||'<p class="sub">Nobody here.</p>'}</div>`;window.scrollTo(0,sy);}
 $id("acct-mon").addEventListener("click",async()=>{$id("mon").hidden=false;$id("mon-in").innerHTML='<p class="sub">Loading…</p>';await loadRost();startTeacher();renderMon();clearInterval(monTimer);monTimer=setInterval(()=>{if(!$id("mon").hidden&&$id("pop").hidden)renderMon();},15000);});
 $id("mon").addEventListener("click",e=>{const b=e.target.closest("[data-mon],[data-pop]");if(!b)return;
   if(b.dataset.pop==="tt"){POP.id=b.dataset.id;openPop("tt",b.dataset.id);return;}if(b.dataset.pop==="prog"){openPop("prog",b.dataset.id);return;}
-  const a=b.dataset.mon;if(a==="close"){$id("mon").hidden=true;clearInterval(monTimer);}if(a==="f"){MONF=b.dataset.v;renderMon();}if(a==="inbox")openPop("tin");if(a==="alerts")openPop("alerts");if(a==="notes")askNotes(b);});
+  const a=b.dataset.mon;if(a==="close"){$id("mon").hidden=true;clearInterval(monTimer);}if(a==="f"){MONF=b.dataset.v;renderMon();}if(a==="inbox")openPop("tin");if(a==="alerts")openPop("alerts");if(a==="act")openPop("act");if(a==="notes")askNotes(b);});
+/* activity history (teacher) */
+let HIST={},HISTAT=0,ACTD="";
+const VN=v=>VNM[v]||(window.WORK&&WORK.byView&&WORK.byView(v)?WORK.byView(v).cfg.en:v);
+function mergeHist(h){const out={};Object.values(h||{}).forEach(str=>{let x;try{x=JSON.parse(str);}catch(e){return;}Object.entries(x.days||{}).forEach(([d,y])=>{const o=out[d]=out[d]||{sec:0,by:{},log:[],done:[]};o.sec+=y.sec||0;Object.entries(y.by||{}).forEach(([k,v])=>o.by[k]=(o.by[k]||0)+v);o.log.push(...(y.log||[]));o.done.push(...(y.done||[]));});});Object.values(out).forEach(o=>{o.log.sort((a,b)=>a[2]-b[2]);o.done.sort((a,b)=>a[0]-b[0]);});return out;}
+async function loadHist(){if(Date.now()-HISTAT<20000)return;try{const qs=await getDocs(collection(db,"students"));const H={};qs.forEach(d=>{const v=d.data();if(v.hist)H[d.id]=mergeHist(v.hist);});HIST=H;HISTAT=Date.now();}catch(e){console.warn("hist load",e);}}
+const dKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const lastDays=n=>Array.from({length:n},(_,i)=>dKey(Date.now()-(n-1-i)*86400000));
+const dLabel=k=>{if(k===todayK())return"Today";if(k===dKey(Date.now()-86400000))return"Yesterday";const [y,m,d]=k.split("-");return new Date(+y,+m-1,+d).toLocaleDateString([], {weekday:"short",day:"numeric",month:"short"});};
+function dayOf(id,k){const h=HIST[id]||{};let x=h[k];const p=PRES[id];if(k===todayK()&&p&&p.d===k&&(!x||(p.sec||0)>x.sec)){const by={};(p.by||[]).forEach(e=>{const [a,b]=Array.isArray(e)?e:[e.k,e.s];by[a]=b;});x={sec:p.sec||0,by,log:(p.log||[]).map(e=>[e.v,e.l,e.t0,e.t1||0]),done:x?x.done:[]};}return x||{sec:0,by:{},log:[],done:[]};}
+async function renderAct(){const body=$id("pop-body");if(!HISTAT)body.innerHTML='<p class="sub">Loading activity… · Cargando…</p>';await loadHist();if(POP.k!=="act")return;
+  const ids=Object.keys(ROST).filter(id=>ROST[id].role!=="teacher");const T=todayK(),W=lastDays(7);
+  const rows=ids.map(id=>{const t=dayOf(id,T);const wk=W.map(k=>dayOf(id,k).sec);const last=[];Object.keys(HIST[id]||{}).forEach(k=>{const x=HIST[id][k];if(x.log.length)last.push(x.log[x.log.length-1]);});const p=PRES[id]||{};let la=last.sort((a,b)=>b[2]-a[2])[0];if(p.act&&p.act.v!=="idle"&&(!la||p.act.at>la[2]))la=[p.act.v,p.act.l,p.act.at,0];return{id,name:ROST[id].name,t,wk,tot:wk.reduce((a,b)=>a+b,0),la,on:presOn(p)};}).sort((a,b)=>(b.on-a.on)||(b.t.sec-a.t.sec)||(b.tot-a.tot)||a.name.localeCompare(b.name));
+  const mx=Math.max(60,...rows.flatMap(r=>r.wk));const studied=rows.filter(r=>r.t.sec>0).length,tsec=rows.reduce((a,r)=>a+r.t.sec,0),tdone=rows.reduce((a,r)=>a+r.t.done.length,0);
+  const feed=[];rows.forEach(r=>W.slice(-2).forEach(k=>{const x=dayOf(r.id,k);x.done.forEach(e=>feed.push({at:e[0],dn:1,name:r.name,id:r.id,txt:(e[1]||"✅")+" Finished "+(e[2]||"")+(e[3]?" — "+e[3]:"")}));x.log.forEach(e=>feed.push({at:e[2],name:r.name,id:r.id,txt:"▶ "+e[1],dur:(e[3]||(k===T?0:e[2]))-e[2],open:!e[3]&&k===T}));}));feed.sort((a,b)=>b.at-a.at);
+  body.innerHTML=`<h2>🕒 Activity · Actividad</h2><p class="sub">Time counts only while the student is active on the page (5 minutes without touching = idle, not counted). History is kept for 14 days and started on Nov 30, 2026.</p>
+  <div class="ovw" style="margin-top:10px"><div class="tile"><span class="sub">Studied today</span><b>${studied}/${rows.length}</b></div><div class="tile"><span class="sub">Total time today</span><b>${fmtD(tsec)}</b></div><div class="tile"><span class="sub">✅ Finished today</span><b>${tdone}</b></div></div>
+  <div style="overflow-x:auto"><table class="actt"><thead><tr><th>Student</th><th>Today</th><th>Last 7 days</th><th>✅ Today</th><th>Last activity</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="st-dot ${r.on?"on":""}"></span><b>${esc(r.name)}</b></td><td><b>${fmtD(r.t.sec)}</b></td><td><span class="wk" title="${W.map((k,i)=>dLabel(k)+": "+fmtD(r.wk[i])).join(" · ")}">${r.wk.map((s,i)=>`<i class="${s?"":"z"} ${i===6?"t":""}" style="height:${s?Math.max(4,Math.round(30*s/mx)):2}px"></i>`).join("")}</span><br><small class="sub">${fmtD(r.tot)}</small></td><td>${r.t.done.length||"–"}</td><td>${r.la?`${esc(r.la[1]).slice(0,60)}<br><small class="sub">${r.on&&r.la[3]===0?"now":fmtT(r.la[2])}</small>`:'<span class="sub">no activity yet</span>'}</td><td><button class="btn" type="button" data-pop="acth" data-id="${r.id}">View</button></td></tr>`).join("")}</tbody></table></div>
+  <h3 style="margin-top:16px">📜 Latest activity (today and yesterday)</h3><div class="feed">${feed.slice(0,80).map(f=>`<div class="${f.dn?"dn":""}"><small>${dKey(f.at)===T?tShort(f.at):dLabel(dKey(f.at)).slice(0,9)+" "+tShort(f.at)}</small><span><b>${esc(f.name)}</b> · ${esc(f.txt)}</span><small>${f.dn?"":f.open?"now":fmtD(f.dur/1000)}</small></div>`).join("")||'<p class="sub">Nothing yet. Activity appears here as soon as students use the dashboard.</p>'}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" type="button" data-pop="act-r">↻ Refresh</button></div>`;}
+async function renderActH(){const id=POP.id,r=ROST[id];if(!r)return;const body=$id("pop-body");if(!HISTAT)body.innerHTML='<p class="sub">Loading…</p>';await loadHist();if(POP.k!=="acth"||POP.id!==id)return;
+  const ks=[...new Set([...Object.keys(HIST[id]||{}),todayK()])].sort().reverse().slice(0,14);const k=ACTD&&ks.includes(ACTD)?ACTD:ks[0];const x=dayOf(id,k);
+  const by=Object.entries(x.by).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...by.map(e=>e[1]));
+  body.innerHTML=`<button class="btn ghost" type="button" data-pop="act">← All students</button><h2 style="margin-top:8px"><span class="st-dot ${presOn(PRES[id])?"on":""}"></span>${esc(r.name)} · Activity</h2>
+  <div class="dchips">${ks.map(d=>`<button type="button" data-pop="acthd" data-d="${d}" aria-pressed="${d===k}">${dLabel(d)} · ${fmtD(dayOf(id,d).sec)}</button>`).join("")}</div>
+  <div class="ovw"><div class="tile"><span class="sub">⏱ Time on ${dLabel(k).toLowerCase()==="today"?"today":dLabel(k)}</span><b>${fmtD(x.sec)}</b></div><div class="tile"><span class="sub">✅ Finished</span><b>${x.done.length}</b></div><div class="tile"><span class="sub">▶ Activities</span><b>${x.log.length}</b></div></div>
+  ${by.length?`<h3 style="margin-top:14px">Time by section</h3>${by.map(([v,s])=>`<div class="secb"><span>${esc(VN(v))}</span><div class="mbar"><i style="width:${Math.round(100*s/mx)}%"></i></div><b>${fmtD(s)}</b></div>`).join("")}`:""}
+  <h3 style="margin-top:14px">✅ Finished</h3>${x.done.length?`<div class="feed">${x.done.slice().reverse().map(e=>`<div class="dn"><small>${tShort(e[0])}</small><span>${e[1]||"✅"} <b>${esc(e[2]||"")}</b>${e[3]?" — "+esc(e[3]):""}</span><small></small></div>`).join("")}</div>`:'<p class="sub">Nothing finished this day.</p>'}
+  <h3 style="margin-top:14px">▶ Everything they did</h3>${x.log.length?`<div class="feed">${x.log.slice().reverse().map(e=>`<div><small>${tShort(e[2])}${e[3]?"–"+tShort(e[3]):""}</small><span>${esc(e[1])}</span><small>${e[3]?fmtD((e[3]-e[2])/1000):k===todayK()?"now":""}</small></div>`).join("")}</div>`:'<p class="sub">No activity this day.</p>'}`;}
 /* progress detail */
 async function renderProg(){const id=POP.id,r=ROST[id];if(!r)return;const p=PRES[id]||{};$id("pop-body").innerHTML='<p class="sub">Loading progress… · Cargando…</p>';
   let st={},v={};try{const d=await getDoc(doc(db,"students",id));if(d.exists()){v=d.data();st=JSON.parse(v.state||"{}");}}catch(e){}
@@ -1588,11 +1632,12 @@ async function renderProg(){const id=POP.id,r=ROST[id];if(!r)return;const p=PRES
   ${stSum(st)}${spSum(st)}${farmSum(st)}${coreSum(st)}${petSum(st)}${fceSum(st)}${vocSum(st)}${verbSum(st)}
   ${tk.length?`<h3 style="margin-top:14px">📋 Tasks: ${tk.filter(t=>D[t.id]).length}/${tk.length} done</h3><div class="tlist">${tk.map(t=>`<div class="titem ${D[t.id]?"done":""}"><div><b>${esc(t.title)}</b><br><small>${D[t.id]?"✓ done "+fmtT(D[t.id]):"not done yet"}${t.due?" · due "+esc(t.due):""}</small></div></div>`).join("")}</div>`:""}
   ${p.snd?`<p class="sub" style="margin-top:12px">🔊 Sound: ${p.snd.api===false?"this browser has no speech":(p.snd.en||0)+" English voices"}${p.snd.user===true?" · student says they can hear it":p.snd.user===false?" · <b>student says they hear nothing</b>":""}${p.snd.ok===false?" · audio failed to start":""}</p>`:""}
-  <div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-pop="tt" data-id="${id}">💬 Message ${esc(r.name)}</button></div>`;}
+  <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-pop="tt" data-id="${id}">💬 Message ${esc(r.name)}</button><button class="btn" type="button" data-pop="acth" data-id="${id}">🕒 Activity history</button></div>`;}
 /* pop actions for v2 */
 $id("pop").addEventListener("click",e=>{const b=e.target.closest("[data-pop]");if(!b)return;const a=b.dataset.pop;
   if(a==="tt"){POP.k="tt";POP.id=b.dataset.id;renderTT();}if(a==="tin-back"){POP.k="tin";renderTin();}if(a==="send-tt")sendTT(b);if(a==="alerts"){POP.k="alerts";renderAlerts();}if(a==="notes")askNotes(b);
-  if(a.startsWith("al-"))alertsAct(a,b);if(a==="prog"){POP.k="prog";POP.id=b.dataset.id;renderProg();}});
+  if(a.startsWith("al-"))alertsAct(a,b);if(a==="prog"){POP.k="prog";POP.id=b.dataset.id;renderProg();}
+  if(a==="act"){POP.k="act";renderAct();}if(a==="act-r"){HISTAT=0;renderAct();}if(a==="acth"){POP.k="acth";POP.id=b.dataset.id;ACTD="";renderActH();}if(a==="acthd"){ACTD=b.dataset.d;renderActH();}});
 $id("pop").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id==="msg-t"){const s=$id("pop").querySelector('[data-pop="send-s"],[data-pop="send-t"],[data-pop="send-tt"]');if(s)s.click();}});
 </script>
 
