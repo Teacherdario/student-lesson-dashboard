@@ -17,7 +17,8 @@ window.TOOLS = window.TOOLS || {};
   const TYPES = [["ws", "Worksheet", "Hoja de trabajo"], ["lp", "Lesson plan", "Plan de clase"], ["ue", "Unit exam", "Examen de unidad"], ["le", "Level exam", "Examen de nivel"], ["pt", "Placement test", "Examen de ubicación"], ["bk", "Student Book PDF", "Libro en PDF"], ["xp", "Extra practice", "Práctica adicional"]];
   const BASE_T = { gen: ["ws", "lp", "ue", "le", "bk", "xp"], ex: ["ws", "lp", "ue", "le", "bk", "xp"], whole: ["bk"] };
   const valid = (lv, type) => type === "pt" ? true : M(lv) ? M(lv).types.includes(type) : LV.includes(lv) ? BASE_T.gen.includes(type) : isEx(lv) ? BASE_T.ex.includes(type) : (lv === "VOC" || lv === "VERB") ? type === "bk" : false;
-  const groups = () => [["📚 General English · Inglés general", LV], ["🎓 Exams · Exámenes", ["PET", "FCE"]], ["📕 Complete books · Libros completos", ["VOC", "VERB"]], ...((TOOLS.moreReady && TOOLS.moreReady(), TOOLS.MORE_GROUPS) || [])];
+  const groups = () => [["📚 General English · Inglés general", LV], ["🎓 Exams · Exámenes", ["PET", "FCE"]], ["📕 Complete books · Libros completos", ["VOC", "VERB"]], ...((TOOLS.moreReady && TOOLS.moreReady(), TOOLS.MORE_GROUPS) || []).slice().sort((x, y) => GORD.findIndex(p => x[0].startsWith(p)) - GORD.findIndex(p => y[0].startsWith(p)))];
+  const GORD = ["📐", "🔤", "🧠", "🔗", "🧬", "🏷️", "🎤", "🌱", "💼"];
   const chipName = l => M(l) ? M(l).short : l === "VOC" ? "Vocabulary (all levels)" : l === "VERB" ? "Verbs (all levels)" : l;
 
   /* ---------- document pieces ---------- */

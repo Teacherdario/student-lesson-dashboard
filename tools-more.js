@@ -440,7 +440,8 @@ window.TOOLS = window.TOOLS || {};
     }).join(BR);
   };
 
-  TOOLS.moreReady = () => { addWork(); return reg; };
+  TOOLS.H = { e, L, shuffle, pick, head, headT, sec, keyBlock, lines, tbl, bank, total, match, blank, scramble, wordsOrder, qList, add, lpRows, many, strip, BR, LV };
+  TOOLS.moreReady = () => { addWork(); if (TOOLS.lexReady) TOOLS.lexReady(); return reg; };
   const css = document.createElement("style");
   css.textContent = `.tl-grp{margin:8px 0 2px;font-weight:700;font-size:.9rem}.tl-grp:first-child{margin-top:0}.pd-mini table{width:100%;border-collapse:collapse;font:13px Arial,sans-serif}.pd-mini td,.pd-mini th{border:1px solid #bbb;padding:5px 7px;text-align:left}.pd-mini button{display:none}`;
   document.head.appendChild(css);
