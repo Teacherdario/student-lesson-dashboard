@@ -255,8 +255,9 @@
     const now = Date.now(), visible = document.visibilityState === "visible", idle = now - lastIn > IDLE;
     const dt = Math.min(30000, now - lastTick); lastTick = now;
     if (!visible) return;
-    const id = location.hash.slice(1) || "library";
-    const lab = vname(id) + (detail(id) ? " · " + detail(id) : "");
+    const A = window.TD_ACT;
+    const id = A ? A.v : (location.hash.slice(1) || "library");
+    const lab = A ? A.l : vname(id) + (detail(id) ? " · " + detail(id) : "");
     const k = idle ? "idle" : id + "|" + lab;
     if (cur && !idle) { const s = Math.round(dt / 1000); D.sec += s; D.by[cur.v] = (D.by[cur.v] || 0) + s; }
     if (!cur || cur.k !== k) {
