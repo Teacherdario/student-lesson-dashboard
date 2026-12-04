@@ -165,7 +165,7 @@ BOOK.words = list => list.forEach(r => { BOOK.extra[r[0].toLowerCase()] = { w: r
 .bk-cover .es{font-style:italic}
 .bk-kicker{text-transform:uppercase;letter-spacing:.08em;font-size:.75rem;font-weight:700;opacity:.9}
 .bk-badge{font-family:var(--display);font-weight:900;font-size:clamp(2.4rem,9vw,4rem);opacity:.9;background:#ffffff26;border-radius:16px;padding:6px 16px}
-.lv-A1{--bkc:#d49a00}.lv-A2{--bkc:#d0661c}.lv-B1{--bkc:#c23a5a}.lv-B2{--bkc:#7a3fb5}.lv-C1{--bkc:#2f62c9}.lv-C2{--bkc:#0f8a74}.lv-VOC{--bkc:#1c8f5a}.lv-VERB{--bkc:#b8452a}.lv-PET{--bkc:#0e7c86}.lv-FCE{--bkc:#7b2cbf}
+.lv-A1{--bkc:#1E9E4B}.lv-A2{--bkc:#157A39}.lv-B1{--bkc:#3557D8}.lv-B2{--bkc:#2440B0}.lv-C1{--bkc:#D93636}.lv-C2{--bkc:#A81E24}.lv-VOC{--bkc:#1c8f5a}.lv-VERB{--bkc:#b8452a}.lv-PET{--bkc:#B88A00}.lv-FCE{--bkc:#8F6B00}
 .bk-sec{display:flex;flex-direction:column;gap:12px}
 .bk-h{display:flex;gap:12px;align-items:center;font-family:var(--display);font-size:1.3rem;margin:0}
 .bk-h small{display:block;font-family:var(--body);font-size:.85rem;font-weight:500;color:var(--muted);font-style:italic}
