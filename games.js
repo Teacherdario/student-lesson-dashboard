@@ -71,7 +71,7 @@
     ["mem", "🃏", "Memory", "Memorama", "Match each English word with its Spanish meaning."],
     ["tet", "🧱", "Word Blocks", "Bloques de palabras", "Stack the falling word-blocks. Every line you clear opens a word challenge!"],
     ["mun", "🐝", "Word Muncher", "Come-palabras", "Eat the right English word in the maze — and escape the 👾!"],
-    ["cross", "🐔", "Verb Crossing", "Cruza con verbos", "Help the chicken cross the road and grab the simple past of the verb. Watch out for cars!"]
+    ["cross", "🐔", "Word Crossing", "Cruza la calle", "Help the chicken cross the road: grab the simple past of the verb or the English word for the Spanish one. Watch out for cars!"]
   ];
   const gName = id => (GAMES.find(g => g[0] === id) || [])[2] || id;
 
@@ -440,21 +440,43 @@
     if (p.length < 6) { p = []; ["A1", "A2", "B1"].forEach(l => bank(l, "verbs").filter(ok).forEach(x => p.push(x))); }
     return p;
   }
-  function crossQ(s) {
-    const x = pickR(s.pool.filter(v => v.w !== (s.q && s.q.w))) || pickR(s.pool); const right = x.pa.split("/")[0];
-    const bad = new Set([right]); const d = [];
-    const add = v => { if (v && !bad.has(v)) { bad.add(v); d.push(v); } };
-    if (x.irr || right !== x.w + "ed") add(x.w + (x.w.endsWith("e") ? "d" : "ed"));
-    if (x.pp && x.pp.split("/")[0] !== right) add(x.pp.split("/")[0]);
-    shuf(s.pool.filter(v => v.w !== x.w)).forEach(v => { if (d.length < 5) add(v.pa.split("/")[0]); });
-    const opts = shuf([right, ...shuf(d).slice(0, 4)]);
-    s.q = { w: x.w, es: x.es || "", ans: right, o: opts };
-    const lanes = s.lanes.map((l, i) => i).filter(i => !s.lanes[i].safe); const rows = shuf(lanes);
-    s.tokens = opts.map((t, i) => ({ txt: t, ok: t === right, y: s.lanes[rows[i % rows.length]].y, x: 1 + Math.floor(Math.random() * (s.cols - 2)) }));
-    s.tokens.forEach((t, i) => { while (s.tokens.some((o, j) => j < i && o.y === t.y && Math.abs(o.x - t.x) < 3)) t.x = 1 + Math.floor(Math.random() * (s.cols - 2)); });
-    say(x.w); setTxt("gm-clue", crossClue(s));
+  function crossVocab() {
+    const ok = x => x && x.w && x.es && x.t !== "verb" && /^[a-z][a-z' -]*[a-z]$/i.test(x.w) && x.w.length <= 14 && x.es.length <= 40;
+    let p = gb().filter(ok); if (p.length < 6) p = bank(G.lv, "vocab").filter(ok); if (p.length < 6) p = bank("A2", "vocab").filter(ok); return p;
   }
-  const crossClue = s => `Present · Presente: <b class="gm-big2">${esc(s.q.w)}</b> ${s.q.es ? `<small>(${esc(s.q.es)})</small>` : ""} → grab the <b>simple past</b> · toma el <b>pasado simple</b>`;
+  function crossKind(s) {
+    const src = G.live && G.live.words ? (s.vocab.length >= 6 ? "vocab" : "verbs") : G.src;
+    if (src === "verbs" || s.vocab.length < 6) return "past"; if (src === "vocab" || s.pool.length < 6) return "tr";
+    return s.q && s.q.kind === "past" ? "tr" : s.q && s.q.kind === "tr" ? "past" : (Math.random() < .5 ? "past" : "tr");
+  }
+  function crossQ(s) {
+    const kind = crossKind(s), prev = s.q && s.q.w; let right, opts, x;
+    if (kind === "past") {
+      x = pickR(s.pool.filter(v => v.w !== prev)) || pickR(s.pool); right = x.pa.split("/")[0];
+      const bad = new Set([right, ...x.pa.split("/")]); const d = [];
+      const add = v => { if (v && !bad.has(v)) { bad.add(v); d.push(v); } };
+      const BOTH = ["hang", "light", "dream", "learn", "burn", "spell", "smell", "spill", "spoil", "dive", "wake", "speed", "fit", "quit", "shine", "leap", "lean", "kneel", "knit", "wet", "bet", "broadcast", "forecast", "plead", "prove", "sew", "show", "swell", "mow", "strive", "weave", "dwell"];
+      if ((x.irr || right !== x.w + "ed") && !BOTH.includes(x.w)) add(x.w + (x.w.endsWith("e") ? "d" : "ed"));
+      if (x.pp && x.pp.split("/")[0] !== right) add(x.pp.split("/")[0]);
+      shuf(s.pool.filter(v => v.w !== x.w)).forEach(v => { if (d.length < 6) add(v.pa.split("/")[0]); });
+      opts = shuf([right, ...shuf(d).slice(0, 4)]);
+    } else {
+      x = pickR(s.vocab.filter(v => v.w !== prev)) || pickR(s.vocab); right = x.w;
+      const d = shuf(s.vocab.filter(v => v.w.toLowerCase() !== x.w.toLowerCase() && v.es !== x.es)).sort((a, b) => Math.abs(a.w.length - x.w.length) - Math.abs(b.w.length - x.w.length)).map(v => v.w).filter((v, i, a) => a.indexOf(v) === i).slice(0, 8);
+      opts = shuf([right, ...shuf(d).slice(0, 4)]);
+    }
+    s.q = { kind, w: x.w, es: x.es || "", ans: right, o: opts };
+    const rows = shuf(s.lanes.filter(l => !l.safe).map(l => l.y)), rx = () => 1 + Math.floor(Math.random() * (s.cols - 2));
+    s.tokens = [];
+    opts.forEach((t, i) => { const y = rows[i % rows.length]; let xx = rx(), k = 0;
+      while (k++ < 40 && ((y === s.cy && Math.abs(xx - s.cx) < 2) || s.tokens.some(o => o.y === y && Math.abs(o.x - xx) < 3))) xx = rx();
+      s.tokens.push({ txt: t, ok: t === right, y, x: xx }); });
+    if (kind === "past") say(x.w);
+    setTxt("gm-clue", crossClue(s));
+  }
+  const crossClue = s => s.q.kind === "tr"
+    ? `🇲🇽 Spanish · Español: <b class="gm-big2">${esc(s.q.es)}</b> → grab the <b>English word</b> · toma la palabra en <b>inglés</b>`
+    : `Present · Presente: <b class="gm-big2">${esc(s.q.w)}</b> ${s.q.es ? `<small>(${esc(s.q.es)})</small>` : ""} → grab the <b>simple past</b> · toma el <b>pasado simple</b>`;
   const CARS = ["🚗", "🚕", "🚙", "🚌", "🚚", "🏎️", "🚓"];
   function crossLanes(lvl) {
     const L = []; const n = 7;
@@ -465,7 +487,7 @@
     return L;
   }
   function crossNew() {
-    const cols = 9, rows = 9; G.st = { cols, rows, cx: 4, cy: 8, lanes: crossLanes(1), pool: crossPool(), score: 0, lives: 3, right: 0, lvl: 1, q: null, tokens: [], flashT: 0, flashC: "", hitT: 0, last: performance.now() };
+    const cols = 9, rows = 9; G.st = { cols, rows, cx: 4, cy: 8, lanes: crossLanes(1), pool: crossPool(), vocab: crossVocab(), score: 0, lives: 3, right: 0, lvl: 1, q: null, tokens: [], flashT: 0, flashC: "", hitT: 0, last: performance.now() };
     const s = G.st; crossQ(s); s.paint = crossPaint; G.arc = arcLoop(crossStep, () => 33);
   }
   function crossStep() {
@@ -476,16 +498,17 @@
   }
   function crossHit(m) {
     const s = G.st; s.lives--; s.flashT = 14; s.flashC = "#F04A4A"; s.hitT = 18; flashMsg = m; setTxt("gm-fm", m);
-    if (s.lives <= 0) { finish(s.score, `${s.right} verbs ✅ · level ${s.lvl}`); draw(); return; }
+    if (s.lives <= 0) { finish(s.score, `${s.right} correct ✅ · level ${s.lvl}`); draw(); return; }
     s.cx = 4; s.cy = 8; setTxt("gm-lives", "❤️".repeat(s.lives));
   }
   function crossMove(a) {
     const s = G.st; if (!s || s.done || G.paused || s.hitT > 0) return; const d = DIRS[a]; if (!d) return;
     s.cx = Math.max(0, Math.min(s.cols - 1, s.cx + d[0])); s.cy = Math.max(0, Math.min(s.rows - 1, s.cy + d[1])); if (d[1] < 0) s.score += 1;
     const t = s.tokens.find(t => t.x === s.cx && t.y === s.cy);
-    if (t) { if (t.ok) { s.score += 100 * s.lvl; s.right++; s.flashT = 8; s.flashC = "#3DC46B"; say(`${s.q.w}, ${s.q.ans}`); flashMsg = `✅ ${s.q.w} → ${s.q.ans}`; setTxt("gm-fm", flashMsg); hit(true, `${s.q.w} → ${s.q.ans}`);
+    if (t) { const tr = s.q.kind === "tr", lbl = tr ? `${s.q.es} = ${s.q.ans}` : `${s.q.w} → ${s.q.ans}`;
+      if (t.ok) { s.score += 100 * s.lvl; s.right++; s.flashT = 8; s.flashC = "#3DC46B"; say(tr ? s.q.ans : `${s.q.w}, ${s.q.ans}`); flashMsg = `✅ ${lbl}`; setTxt("gm-fm", flashMsg); hit(true, lbl);
         if (G.st !== s || s.done) return; if (s.right % 3 === 0) { s.lvl++; s.lanes = crossLanes(s.lvl); setTxt("gm-lv", s.lvl); } crossQ(s); }
-      else { s.tokens = s.tokens.filter(x => x !== t); hit(false, `${s.q.w} → ${s.q.ans}`); crossHit(`❌ “${t.txt}” is not the past of “${s.q.w}” · no es el pasado`); } }
+      else { s.tokens = s.tokens.filter(x => x !== t); hit(false, lbl); crossHit(tr ? `❌ “${t.txt}” is not “${s.q.es}” · no es la traducción` : `❌ “${t.txt}” is not the past of “${s.q.w}” · no es el pasado`); } }
     if (s.cy === 0) { s.score += 20; s.cy = 8; s.cx = 4; flashMsg = "🐔 +20 Safe! · ¡A salvo!"; setTxt("gm-fm", flashMsg); }
     setTxt("gm-sc", s.score);
   }
@@ -494,6 +517,8 @@
     for (let r = 0; r < s.rows; r++) { const l = s.lanes.find(l => l.y === r); x.fillStyle = r === 0 || r === s.rows - 1 ? "#7bc96f" : l && l.safe ? "#c9b98f" : "#3a3f4b"; x.fillRect(0, r * cell, W, cell);
       if (l && !l.safe) { x.strokeStyle = "#f5f5f5aa"; x.setLineDash([cell * .4, cell * .3]); x.lineWidth = 2; x.beginPath(); x.moveTo(0, r * cell + 1); x.lineTo(W, r * cell + 1); x.stroke(); x.setLineDash([]); } }
     x.font = `${Math.floor(cell * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; for (let c = 0; c < s.cols; c += 2) { x.fillText("🌼", (c + .5) * cell, .5 * cell); x.fillText("🌱", (c + .5) * cell, (s.rows - .5) * cell); }
+    if (s.q) { const tx = s.q.kind === "tr" ? `🇲🇽 ${s.q.es} → English?` : `${s.q.w} → past?`; let fs = Math.floor(cell * .45); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 24 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
+      const bw = Math.min(W - 8, x.measureText(tx).width + 28); x.fillStyle = "#13285fe6"; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, cell * .12, bw, cell * .76, cell * .38) : x.rect((W - bw) / 2, cell * .12, bw, cell * .76); x.fill(); x.fillStyle = "#fff"; x.fillText(tx, W / 2, cell * .52); }
     x.font = `${Math.floor(cell * .8)}px system-ui`;
     s.lanes.forEach(l => { if (l.safe) return; l.cars.forEach(c => { x.save(); x.translate((c.x + c.len / 2) * cell, (l.y + .55) * cell); if (l.sp > 0) x.scale(-1, 1); if (c.len === 2) x.scale(1.6, 1.1); x.fillText(c.e, 0, 0); x.restore(); }); });
     s.tokens.forEach(t => { const X = (t.x + .5) * cell, Y = (t.y + .5) * cell; x.font = `900 ${Math.max(11, Math.floor(cell * .36))}px system-ui`; const w = Math.max(cell * .9, x.measureText(t.txt).width + 14);
@@ -502,10 +527,10 @@
     if (s.flashT > 0) { s.flashT--; x.globalAlpha = .25; x.fillStyle = s.flashC; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
   }
   function crossHTML() { const s = G.st;
-    return `<div class="gm-top"><b>🐔 Verb Crossing · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    return `<div class="gm-top"><b>🐔 Word Crossing · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
     <p class="gm-clue" id="gm-clue">${crossClue(s)}</p><p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv"></canvas></div></div>${pad("mun")}
-    <p class="gm-help">Move one step at a time (arrows / WASD, swipe or buttons). Dodge the cars 🚗 and walk onto the yellow sign with the <b>simple past</b>. Wrong verb = lose a ❤️. · Esquiva los coches y toma el pasado simple.</p>`; }
+    <p class="gm-help">Move one step at a time (arrows / WASD, swipe or buttons). Dodge the cars 🚗 and walk onto the yellow sign with the answer: the <b>simple past</b> of the verb, or the <b>English word</b> for the Spanish word. Wrong sign = lose a ❤️. · Esquiva los coches y toma la respuesta correcta.</p>`; }
   function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
   function arcAnswer(i) { const s = G.st; if (!s || !s.quiz) return; const q = s.quiz;
     if (i === q.a) { s.score += s.gain * 2; s.right++; s.lvl = Math.max(1, s.lvl - 1); say(q.ans); hit(true, q.w); s.msg = `✅ ${q.ans}`; }

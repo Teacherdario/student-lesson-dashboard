@@ -176,7 +176,7 @@
   async function loadRoster() { if (roster || !F()) return; try { const fb = F(); const qs = await fb.getDocs(fb.collection(fb.db, "roster")); roster = []; qs.forEach(d => { const v = d.data(); if (v.name && v.role !== "teacher") roster.push(v.name); }); roster.sort(); draw(); } catch (e) { roster = []; } }
 
   /* ---------- host ---------- */
-  const RG = [["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"], ["tet", "🧱", "Word Blocks · Bloques"], ["mun", "🐝", "Word Muncher · Come-palabras"], ["cross", "🐔", "Verb Crossing · Cruza con verbos"]];
+  const RG = [["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"], ["tet", "🧱", "Word Blocks · Bloques"], ["mun", "🐝", "Word Muncher · Come-palabras"], ["cross", "🐔", "Word Crossing · Cruza la calle"]];
   const rgName = id => { const r = RG.find(x => x[0] === id); return r ? r[1] + " " + r[2] : id; };
   const rgList = gs => gs.length === 1 ? rgName(gs[0]) : gs.map(x => (RG.find(r => r[0] === x) || [])[1] || "").join(" ") + ` ${gs.length} games · juegos`;
   const RLV = LV.concat(["PET", "FCE"]);
