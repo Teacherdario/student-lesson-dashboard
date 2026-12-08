@@ -49,9 +49,11 @@
 
   /* ---------- state ---------- */
   const G = { lv: null, src: "both", game: null, st: null, timer: null };
-  const root = () => document.getElementById("v-games");
+  const root = () => G.live ? G.live.el : document.getElementById("v-games");
+  const hit = (ok, w, kind) => { try { if (G.live && G.live.on) G.live.on(ok, w, kind || ""); } catch (e) { } };
   function stopTimer() { if (G.timer) clearInterval(G.timer); G.timer = null; }
   function finish(score, detail) {
+    if (G.live) { stopTimer(); G.st.done = { score, detail, live: true }; const k = G.st; setTimeout(() => { if (G.live && G.st === k) liveRound(); }, 1600); return; }
     stopTimer(); const k = G.game, lv = G.lv, s = store(); const r = s[k] || (s[k] = {}); const rl = r[lv] || (r[lv] = { best: 0, plays: 0 });
     rl.plays++; const isBest = score > rl.best; if (isBest) rl.best = score; rl.at = Date.now(); persist();
     try { window.TRACK && TRACK.done && TRACK.done("🧩", `${gName(k)} ${lv}: ${score} pts${detail ? " · " + detail : ""}`); } catch (e) { }
@@ -96,7 +98,7 @@
     const cells = []; for (let k = 0; k < len; k++) cells.push((r1 + dr * k) * n + (c1 + dc * k));
     const str = cells.map(k => s.grid[k]).join(""), rev = str.split("").reverse().join("");
     const p = s.placed.find(p => !p.found && (p.w === str || p.w === rev));
-    if (p) { p.found = true; cells.forEach(k => s.foundCells.add(k)); say(p.x.w); if (s.placed.every(p => p.found)) { const sc = Math.max(10, s.placed.length * 20 - Math.floor(s.sec / 5)); finish(sc, `${s.placed.length} words in ${clock(s.sec)}`); } }
+    if (p) { p.found = true; cells.forEach(k => s.foundCells.add(k)); say(p.x.w); hit(true, p.x.w); if (s.placed.every(p => p.found)) { const sc = Math.max(10, s.placed.length * 20 - Math.floor(s.sec / 5)); finish(sc, `${s.placed.length} words in ${clock(s.sec)}`); } }
     else flash("Not a word from the list · No está en la lista");
   }
 
@@ -123,7 +125,7 @@
     const s = G.st, x = s.words[s.i]; if (s.tiles[k].used) return; s.tiles[k].used = true; s.pick.push(k); s.msg = "";
     if (s.pick.length === x.w.length) {
       const got = s.pick.map(i => s.tiles[i].ch).join("");
-      if (got === x.w.toLowerCase()) { s.score += s.hint ? 5 : 10; s.ok++; say(x.w); anaNext(true); }
+      if (got === x.w.toLowerCase()) { s.score += s.hint ? 5 : 10; s.ok++; say(x.w); hit(true, x.w); anaNext(true); }
       else { s.msg = "❌ Try again · Intenta otra vez"; s.tiles.forEach(t => t.used = false); s.pick = []; }
     }
   }
@@ -148,7 +150,7 @@
     if (!w.includes(ch)) s.miss++;
     const won = w.split("").every(c => s.guess.has(c)), lost = s.miss >= MAXMISS;
     if (won || lost) {
-      if (won) { s.score += 5 + (MAXMISS - s.miss) * 2; s.ok++; say(x.w); s.msg = `✅ <b>${esc(x.w)}</b>!`; } else s.msg = `The word was <b>${esc(x.w)}</b> · La palabra era <b>${esc(x.w)}</b>`;
+      if (won) { s.score += 5 + (MAXMISS - s.miss) * 2; s.ok++; say(x.w); hit(true, x.w); s.msg = `✅ <b>${esc(x.w)}</b>!`; } else { hit(false, x.w); } if (!won) s.msg = `The word was <b>${esc(x.w)}</b> · La palabra era <b>${esc(x.w)}</b>`;
       s.i++; s.guess = new Set(); s.miss = 0;
       if (s.i >= s.words.length) finish(s.score, `${s.ok}/${s.words.length} words`);
     }
@@ -193,8 +195,8 @@
     if (w.length < 3) { s.msg = "Words need 3 letters or more · Mínimo 3 letras"; return; }
     if (s.found.includes(w)) { s.msg = "Already found · Ya la encontraste"; return; }
     const h = s.hidden.find(h => h.w.toLowerCase() === w);
-    if (h) { h.found = true; s.found.push(w); s.score += 10; say(w); s.msg = `🌟 <b>${esc(w)}</b> +10 (${esc(h.x.es || "")})`; }
-    else if (known().has(w)) { s.found.push(w); s.score += 3; say(w); s.msg = `✅ <b>${esc(w)}</b> +3`; }
+    if (h) { h.found = true; s.found.push(w); s.score += 10; say(w); hit(true, w); s.msg = `🌟 <b>${esc(w)}</b> +10 (${esc(h.x.es || "")})`; }
+    else if (known().has(w)) { s.found.push(w); s.score += 3; say(w); hit(true, w, "bonus"); s.msg = `✅ <b>${esc(w)}</b> +3`; }
     else { s.msg = `❌ “${esc(w)}” is not in our word list · No está en la lista`; return; }
     if (s.hidden.every(h => h.found)) { s.score += Math.max(0, s.left); finish(s.score, `${s.found.length} words · all hidden words found`); }
   }
@@ -218,7 +220,7 @@
   }
   function sentCheck() {
     const s = G.st, x = s.items[s.i], got = s.pick.map(k => s.tiles[k].w).join(" ");
-    if (got === toks(x.e).join(" ")) { s.score += s.tries ? 5 : 10; s.ok++; say(x.e); s.msg = `✅ ${esc(x.e)}`; sentNext(); }
+    if (got === toks(x.e).join(" ")) { s.score += s.tries ? 5 : 10; s.ok++; say(x.e); hit(true, x.w); s.msg = `✅ ${esc(x.e)}`; sentNext(); }
     else { s.tries++; s.msg = "❌ Not quite. Tap a word in the line to move it back. · Casi. Toca una palabra para regresarla."; }
   }
   function sentNext() { const s = G.st; s.i++; if (s.i >= s.items.length) { finish(s.score, `${s.ok}/${s.items.length} sentences`); return; } sentRound(); }
@@ -241,7 +243,7 @@
     s.open.push(i); if (c.en) say(c.txt);
     if (s.open.length === 2) {
       s.moves++; const [a, b] = s.open.map(j => s.cards[j]);
-      if (a.k === b.k) { s.matched.add(a.k); s.open = []; if (s.matched.size === s.ws.length) { const sc = Math.max(10, s.ws.length * 15 - (s.moves - s.ws.length) * 2); finish(sc, `${s.moves} moves`); } }
+      if (a.k === b.k) { s.matched.add(a.k); s.open = []; hit(true, s.ws[a.k].w); if (s.matched.size === s.ws.length) { const sc = Math.max(10, s.ws.length * 15 - (s.moves - s.ws.length) * 2); finish(sc, `${s.moves} moves`); } }
       else { s.lock = true; setTimeout(() => { s.open = []; s.lock = false; draw(); }, 900); }
     }
   }
@@ -263,21 +265,34 @@
   }
   function playHTML() {
     const s = G.st;
+    if (s && s.done && s.done.live) return `<div class="gm-end"><div class="gm-big">🎉</div><p><b>Round complete! · ¡Ronda terminada!</b></p><p>New round… · Nueva ronda…</p></div>`;
     if (s && s.done) { const d = s.done; return `<div class="gm-top"><b>${gName(G.game)} · ${G.lv}</b></div><div class="gm-end"><div class="gm-big">${d.score} pts</div><p>${esc(d.detail || "")}</p><p>${d.isBest ? "🏆 New best score! · ¡Nuevo récord!" : `Best · Récord: ${d.best}`}</p><div class="gm-row"><button type="button" class="gm-btn" data-g="again">🔁 Play again</button><button type="button" class="gm-btn g" data-g="menu">🧩 All games</button></div></div>`; }
     return HTML[G.game]() + (flashMsg ? `<p class="gm-msg">${esc(flashMsg)}</p>` : "");
   }
   function draw() {
     const r = root(); if (!r) return;
+    if (G.live) { if (G.game && G.st) r.innerHTML = `<div class="gm gm-live">${playHTML()}</div>`; return; }
     if (!G.game) { r.innerHTML = `<div class="gm">${menuHTML()}</div>`; return; }
     r.innerHTML = `<div class="gm"><button type="button" class="gm-back" data-g="menu">← Games · Juegos</button>${playHTML()}</div>`;
   }
+  /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
+  function liveRound() {
+    if (!G.live) return; stopTimer(); flashMsg = "";
+    let id = G.live.game; if (id === "mix") { const ids = GAMES.map(g => g[0]).filter(x => x !== G.game); id = ids[Math.floor(Math.random() * ids.length)]; }
+    G.game = id; G.st = null; NEW[id](); draw();
+  }
+  function startLive(o) {
+    stopLive(); G.live = { el: o.el, on: o.on, game: o.game }; G.lv = LV.includes(o.lv) ? o.lv : "A1"; G.src = o.src || "both"; G.paused = false;
+    liveRound(); setAct(`Live · ${o.game === "mix" ? "Word games" : gName(o.game)} ${G.lv}`);
+  }
+  function stopLive() { if (!G.live) return; stopTimer(); G.live = null; G.game = null; G.st = null; G.paused = false; }
   function start(id) {
     stopTimer(); G.game = id; G.st = null;
     const b = bank(G.lv, G.src); if (single(b, 3, 12).length < 6) { G.game = null; alert("Not enough words for this level yet. Choose another level or word list."); return; }
     NEW[id](); setAct(`${gName(id)} ${G.lv}`); draw();
   }
   document.addEventListener("click", ev => {
-    const b = ev.target.closest("#v-games [data-g]"); if (!b) return; const a = b.dataset.g, v = b.dataset.v;
+    const b = ev.target.closest("[data-g]"); if (!b) return; const r = root(); if (!r || !r.contains(b)) return; if (G.paused) return; const a = b.dataset.g, v = b.dataset.v;
     if (a === "lv") { G.lv = v; DICT = DICT; }
     else if (a === "src") G.src = v;
     else if (a === "play") { start(v); return; }
@@ -288,7 +303,7 @@
     else if (a === "ana") anaTap(+b.dataset.i);
     else if (a === "ana-back") { const s = G.st, k = s.pick.pop(); if (k != null) s.tiles[k].used = false; }
     else if (a === "ana-hint") G.st.hint = true;
-    else if (a === "ana-skip") anaNext(false);
+    else if (a === "ana-skip") { hit(false, G.st.words[G.st.i].w); anaNext(false); }
     else if (a === "hang") hangKey(b.dataset.c);
     else if (a === "bog") bogTap(+b.dataset.i);
     else if (a === "bog-ok") bogCheck();
@@ -296,19 +311,19 @@
     else if (a === "sent") { const s = G.st, k = +b.dataset.i; if (!s.tiles[k].used) { s.tiles[k].used = true; s.pick.push(k); s.msg = ""; } }
     else if (a === "sent-back") { const s = G.st, j = +b.dataset.j, k = s.pick[j]; s.pick.splice(j, 1); s.tiles[k].used = false; }
     else if (a === "sent-ok") sentCheck();
-    else if (a === "sent-skip") { G.st.msg = `The sentence was · La oración era: <b>${esc(G.st.items[G.st.i].e)}</b>`; sentNext(); }
+    else if (a === "sent-skip") { hit(false, G.st.items[G.st.i].w); G.st.msg = `The sentence was · La oración era: <b>${esc(G.st.items[G.st.i].e)}</b>`; sentNext(); }
     else if (a === "mem") memTap(+b.dataset.i);
     draw();
   });
   document.addEventListener("keydown", ev => {
-    if (curView() !== "games" || !G.st || G.st.done || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if ((G.live ? curView() !== "live" : curView() !== "games") || G.paused || !G.st || G.st.done || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
     const k = ev.key.toLowerCase();
     if (G.game === "hang" && /^[a-z]$/.test(k)) { hangKey(k); draw(); }
     else if (G.game === "ana" && /^[a-z]$/.test(k)) { const s = G.st, i = s.tiles.findIndex(x => !x.used && x.ch === k); if (i >= 0) { anaTap(i); draw(); } }
     else if (G.game === "ana" && ev.key === "Backspace") { const s = G.st, i = s.pick.pop(); if (i != null) s.tiles[i].used = false; draw(); ev.preventDefault(); }
   });
-  window.addEventListener("hashchange", () => { if (curView() !== "games") { stopTimer(); if (G.game) setAct(null); } else draw(); });
+  window.addEventListener("hashchange", () => { if (G.live) return; if (curView() !== "games") { stopTimer(); if (G.game) setAct(null); } else draw(); });
 
   /* ---------- styles ---------- */
   const css = document.createElement("style");
@@ -342,6 +357,7 @@
 .gm-chips button{border:1.5px solid #c9d3ff;background:#f3f6ff;border-radius:9px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}.gm-chips button:disabled{opacity:.25}
 .gm-mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px}.gm-mem button{min-height:82px;border:0;border-radius:12px;background:#13285f;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;padding:6px}
 .gm-mem button.up.en{background:#eef2ff;color:#13285f;border:2px solid #5b7cf2}.gm-mem button.up.es{background:#fff8dd;color:#5a4a00;border:2px solid #f5c518}.gm-mem button.m{background:#c9f1d6 !important;border-color:#3dc46b !important;color:#0b4a22 !important}
+.gm-live .gm-top b:first-child{font-size:1.1rem}.gm-live{max-width:640px;margin:0 auto}
 .gm-end{border:2px solid #2f5bea;border-radius:16px;padding:22px;background:#fff;text-align:center;max-width:520px}.gm-big{font-size:3rem;font-weight:800;color:#13285f}
 @media(max-width:560px){.gm-mem{grid-template-columns:repeat(3,1fr)}.gm-ans span{width:32px;height:42px;font-size:1.3rem}.gm-keys button{width:30px;height:42px}.gm-tiles button{width:44px;height:44px}}`;
   document.head.appendChild(css);
@@ -353,5 +369,5 @@
     const tabs = document.getElementById("tabs"); if (tabs) tabs.style.gridTemplateColumns = "repeat(" + VIEWS.length + ",1fr)";
     if (typeof render === "function") { const base = render; render = function () { base.apply(this, arguments); if (curView() === "games") draw(); }; try { render(); } catch (e) { } }
   }
-  window.GAMES = { draw, bank, myLevels, start, list: GAMES, state: () => G };
+  window.GAMES = { draw, bank, myLevels, start, list: GAMES, state: () => G, startLive, stopLive, pause: b => { G.paused = !!b; }, redraw: () => draw() };
 })();

@@ -121,7 +121,7 @@
     LV.forEach(l => out.push({ id: "wf:" + l, src: QG_WF, name: "Word formation " + l, qs: () => wfQs(l) }));
     return out;
   }
-  const TYPES = [["mix", "🔀 Mixed"], ["pic", "🖼️ Picture → word"], ["es", "🇲🇽 Spanish → English"], ["def", "📖 Meaning → word"], ["gap", "✏️ Complete the sentence"], ["ana", "🔤 Anagram"], ["miss", "🎯 Missing letters"], ["ord", "🧩 Sentence builder"], ["wg", "🧩 Word games mix"]];
+  const TYPES = [["mix", "🔀 Mixed"], ["pic", "🖼️ Picture → word"], ["es", "🇲🇽 Spanish → English"], ["def", "📖 Meaning → word"], ["gap", "✏️ Complete the sentence"], ["ana", "🔤 Anagram"], ["miss", "🪢 Hangman · Missing letters"], ["ord", "🧩 Sentence builder"], ["wg", "🧩 Word games mix"]];
   const scr = w => { let s = w; for (let k = 0; k < 15 && s === w; k++) s = shuf(w.split("")).join(""); return s; };
   function hide(w) { const ch = w.split(""), idx = shuf(ch.map((c, i) => i).filter(i => /[a-z]/i.test(ch[i]))).slice(0, Math.max(1, Math.round(ch.length * .45))); return ch.map((c, i) => idx.includes(i) ? "_" : c).join(" "); }
   function orders(e) {
@@ -141,18 +141,21 @@
   function buildWordQs(cfg, S, lv) {
     let pool = []; S.forEach(s => pool.push(...s.words(lv))); const seen = new Set(); pool = pool.filter(x => !seen.has(x.w.toLowerCase()) && seen.add(x.w.toLowerCase()));
     if (pool.length < 4) return [];
-    const picks = shuf(pool).slice(0, Math.min(cfg.n, pool.length));
+    const sentOk = x => { const n = String(x.e || "").trim().split(/\s+/).length; return !!x.e && n >= 4 && n <= 13; };
+    const playable = ["ana", "miss"].includes(cfg.type) ? pool.filter(x => /^[a-z]{3,}$/i.test(x.w)) : cfg.type === "ord" ? pool.filter(sentOk) : cfg.type === "wg" ? pool.filter(x => /^[a-z]{3,}$/i.test(x.w) || sentOk(x)) : pool;
+    const picks = shuf(playable.length >= 4 ? playable : pool).slice(0, Math.min(cfg.n, pool.length));
     return picks.map((x, i) => {
       let type = cfg.type === "mix" ? ["pic", "es", "def", "gap"][i % 4] : cfg.type === "wg" ? ["ana", "miss", "ord"][i % 3] : cfg.type;
       const nw = String(x.e || "").trim().split(/\s+/).length;
       if (type === "ord" && !(x.e && nw >= 4 && nw <= 13)) type = "ana";
       if ((type === "ana" || type === "miss") && !/^[a-z]{3,}$/i.test(x.w)) type = "es";
-      if (type === "ord") { const r = orders(x.e); if (r.wrong.length >= 2) { const o = shuf([r.right, ...r.wrong]); return { t: "ord", q: `Put the words in order · Ordena las palabras:\n${shuf(r.t).join("  /  ")}`, k: "", o, a: o.indexOf(r.right), es: x.es }; } type = "ana"; }
+      if (type === "ord") { const r = orders(x.e); if (r.wrong.length >= 2) { const o = shuf([r.right, ...r.wrong]); const tk = shuf(r.t); return { t: "ord", q: `Put the words in order · Ordena las palabras:\n${tk.join("  /  ")}`, k: "", o, a: o.indexOf(r.right), es: x.es, tk, w: r.right, cl: x.xs || "" }; } type = "ana"; }
       if (type === "ana" || type === "miss") {
         const sim = shuf(pool.filter(y => y.w !== x.w && /^[a-z]+$/i.test(y.w))).sort((a, b) => Math.abs(a.w.length - x.w.length) - Math.abs(b.w.length - x.w.length)).slice(0, 3).map(y => y.w);
         const o = shuf([x.w, ...sim]);
-        const q = type === "ana" ? `Unscramble the word · Ordena las letras:\n${scr(x.w.toLowerCase()).toUpperCase().split("").join(" ")}${x.es ? `\n(🇲🇽 ${x.es})` : ""}` : `Complete the word · Completa la palabra:\n${hide(x.w.toLowerCase()).toUpperCase()}${x.es ? `\n(🇲🇽 ${x.es})` : ""}`;
-        return { t: type, q, k: "", o, a: o.indexOf(x.w), es: x.es };
+        const sc = scr(x.w.toLowerCase()), pat = hide(x.w.toLowerCase()).replace(/ /g, "");
+        const q = type === "ana" ? `Unscramble the word · Ordena las letras:\n${sc.toUpperCase().split("").join(" ")}${x.es ? `\n(🇲🇽 ${x.es})` : ""}` : `Complete the word · Completa la palabra:\n${pat.toUpperCase().split("").join(" ")}${x.es ? `\n(🇲🇽 ${x.es})` : ""}`;
+        return { t: type, q, k: "", o, a: o.indexOf(x.w), es: x.es, w: x.w.toLowerCase(), sc, pat };
       }
       if (type === "pic" && !x.k) type = "es";
       if (type === "def" && !x.m) type = "es";
@@ -166,15 +169,26 @@
 
   /* ---------- state ---------- */
   const L = { pin: null, host: false, game: null, players: [], me: null, uns: [], qRecv: 0, tick: null, err: "", busy: false };
-  const cfg = () => { if (!S.liveCfg) S.liveCfg = { src: [], lv: window.TD_LEVEL || "A1", type: "mix", n: 10, secs: 20, allow: [], mode: "classic" }; if (!S.liveCfg.mode) S.liveCfg.mode = "classic"; return S.liveCfg; };
+  const cfg = () => { if (!S.liveCfg) S.liveCfg = { src: [], lv: window.TD_LEVEL || "A1", type: "mix", n: 10, secs: 20, allow: [], mode: "classic" }; const C = S.liveCfg; if (!C.mode) C.mode = "classic"; if (!C.style) C.style = "phone"; if (!C.game) C.game = "mix"; if (!C.wsrc) C.wsrc = "both"; if (!C.dur) C.dur = 5; return C; };
   const store = () => { try { save(); } catch (e) { } };
   function stop() { L.uns.forEach(u => { try { u(); } catch (e) { } }); L.uns = []; clearInterval(L.tick); L.tick = null; }
   let roster = null;
   async function loadRoster() { if (roster || !F()) return; try { const fb = F(); const qs = await fb.getDocs(fb.collection(fb.db, "roster")); roster = []; qs.forEach(d => { const v = d.data(); if (v.name && v.role !== "teacher") roster.push(v.name); }); roster.sort(); draw(); } catch (e) { roster = []; } }
 
   /* ---------- host ---------- */
+  const RG = [["mix", "🎲", "All games mix · Mezcla"], ["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"]];
+  const rgName = id => { const r = RG.find(x => x[0] === id); return r ? r[1] + " " + r[2] : id; };
+  async function createRace() {
+    const fb = F(), c = cfg(); L.busy = true; draw();
+    const pin = String(100000 + Math.floor(Math.random() * 900000));
+    try {
+      await fb.setDoc(fb.doc(fb.db, "live", pin), { host: fb.auth.currentUser.uid, kind: "race", game: c.game, wsrc: c.wsrc, dur: c.dur, state: "lobby", qi: -1, qAt: 0, secs: 0, lv: c.lv, title: rgName(c.game), mode: c.mode || "classic", allow: c.allow || [], qs: "[]", tx: "[]", created: now() });
+      L.pin = pin; L.host = true; L.err = ""; watchHost();
+    } catch (e) { L.err = "Could not create the game. · No se pudo crear el juego. " + (e.code || ""); }
+    L.busy = false; draw();
+  }
   async function create() {
-    const fb = F(), c = cfg(); const qs = buildQuestions(c);
+    const fb = F(), c = cfg(); if (c.style === "phone") return createRace(); const qs = buildQuestions(c);
     if (!qs.length) { L.err = "Choose at least one theme with 4+ words at this level, or an exam / phrasal verb / word formation set. · Elige al menos un tema."; draw(); return; }
     L.busy = true; draw();
     const pin = String(100000 + Math.floor(Math.random() * 900000));
@@ -189,10 +203,11 @@
     const fb = F(); stop();
     L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", L.pin), d => { L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]"), TXT: JSON.parse(d.data().tx || "[]") }) : null; draw(); }));
     L.uns.push(fb.onSnapshot(fb.collection(fb.db, "live", L.pin, "players"), qs => { L.players = []; qs.forEach(d => L.players.push(Object.assign({ id: d.id }, d.data()))); hostAuto(); draw(); }));
-    L.tick = setInterval(() => { hostAuto(); const t = document.getElementById("lv-time"); if (t && L.game && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.game.qAt + L.game.secs * 1000 - now()) / 1000)); const b = document.querySelector(".lv-tbar i"); if (b && L.game && L.game.state === "q") b.style.width = Math.max(0, 100 - (now() - L.game.qAt) / (L.game.secs * 10)) + "%"; }, 250);
+    L.tick = setInterval(() => { hostAuto(); const rt = document.getElementById("lv-rtime"); if (rt && L.game && L.game.state === "race") rt.textContent = clockS(L.game.qAt + L.game.dur * 60000 - now()); const t = document.getElementById("lv-time"); if (t && L.game && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.game.qAt + L.game.secs * 1000 - now()) / 1000)); const b = document.querySelector(".lv-tbar i"); if (b && L.game && L.game.state === "q") b.style.width = Math.max(0, 100 - (now() - L.game.qAt) / (L.game.secs * 10)) + "%"; }, 250);
   }
   const answered = qi => L.players.filter(p => p.ans && p.ans[qi] != null).length;
-  function hostAuto() { const g = L.game; if (!L.host || !g || g.state !== "q") return; if (now() > g.qAt + g.secs * 1000 + 600 || (L.players.length && answered(g.qi) >= L.players.length)) setState({ state: "reveal" }); }
+  const clockS = ms => { const v = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
+  function hostAuto() { const g = L.game; if (L.host && g && g.state === "race" && now() > g.qAt + g.dur * 60000 + 500) { setState({ state: "end" }); return; } if (!L.host || !g || g.state !== "q") return; if (now() > g.qAt + g.secs * 1000 + 600 || (L.players.length && answered(g.qi) >= L.players.length)) setState({ state: "reveal" }); }
   let setting = false;
   async function setState(o) { if (setting) return; setting = true; const fb = F(); try { await fb.setDoc(fb.doc(fb.db, "live", L.pin), o, { merge: true }); } catch (e) { } setting = false; }
   async function closeGame() { const fb = F(); const pin = L.pin; stop(); try { for (const p of L.players) await fb.deleteDoc(fb.doc(fb.db, "live", pin, "players", p.id)); await fb.deleteDoc(fb.doc(fb.db, "live", pin)); } catch (e) { } Object.assign(L, { pin: null, host: false, game: null, players: [] }); draw(); }
@@ -209,10 +224,10 @@
       const uid = fb.auth.currentUser.uid; const ref = fb.doc(fb.db, "live", pin, "players", uid);
       const old = await fb.getDoc(ref); if (!old.exists()) { const ch = CH[Math.floor(Math.random() * 12)]; await fb.setDoc(ref, { name: me, score: 0, ans: {}, joined: now(), gold: 0, fx: [], ev: [], ch, chs: [ch] }); }
       L.pin = pin; L.host = false; L.err = ""; stop();
-      L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", pin), d => { const pv = L.game; L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]"), TXT: JSON.parse(d.data().tx || "[]") }) : null; if (L.game && (!pv || pv.qi !== L.game.qi || pv.state !== L.game.state) && L.game.state === "q") L.qRecv = now(); if (L.game && L.game.Q[L.game.qi]) loadFor(L.game.Q[L.game.qi].k); draw(); }));
+      L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", pin), d => { const pv = L.game; L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]"), TXT: JSON.parse(d.data().tx || "[]") }) : null; if (L.game && (!pv || pv.qi !== L.game.qi || pv.state !== L.game.state) && (L.game.state === "q" || L.game.state === "race")) L.qRecv = now(); if (L.game && L.game.Q[L.game.qi]) loadFor(L.game.Q[L.game.qi].k); draw(); }));
       L.uns.push(fb.onSnapshot(ref, d => { L.me = d.exists() ? d.data() : null; draw(); }));
       L.uns.push(fb.onSnapshot(fb.collection(fb.db, "live", pin, "players"), qs => { L.players = []; qs.forEach(d => L.players.push(Object.assign({ id: d.id }, d.data()))); draw(); }));
-      L.tick = setInterval(() => { const t = document.getElementById("lv-time"); if (t && L.game && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.qRecv + L.game.secs * 1000 - now()) / 1000)); }, 300);
+      L.tick = setInterval(() => { const rt = document.getElementById("lv-rtime"); if (rt && L.game && L.game.state === "race") rt.textContent = clockS(L.qRecv + L.game.dur * 60000 - now()); const t = document.getElementById("lv-time"); if (t && L.game && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.qRecv + L.game.secs * 1000 - now()) / 1000)); }, 300);
     } catch (e) { L.err = e.msg || ("Could not join. · No se pudo entrar. " + (e.code || "")); }
     L.busy = false; draw();
   }
@@ -224,7 +239,7 @@
     L.me = Object.assign({}, L.me, { ans, score: (L.me.score || 0) + pts }); draw();
     try { await fb.setDoc(fb.doc(fb.db, "live", L.pin, "players", fb.auth.currentUser.uid), { ans, score: L.me.score }, { merge: true }); } catch (e) { }
   }
-  function leave() { stop(); Object.assign(L, { pin: null, game: null, me: null, players: [] }); draw(); }
+  function leave() { stop(); try { window.GAMES && GAMES.stopLive(); } catch (e) { } Object.assign(L, { pin: null, game: null, me: null, players: [] }); draw(); }
 
   /* ---------- views ---------- */
   const isGold = () => !!(L.game && L.game.mode === "gold");
@@ -235,22 +250,53 @@
   const rank = () => L.players.slice().sort((a, b) => sc(b) - sc(a));
   const board = (n, meName) => `<ol class="lv-board">${rank().slice(0, n).map((p, i) => `<li class="${p.name === meName ? "me" : ""}"><span>${i + 1}</span>${isGold() && p.ch ? `<i class="lv-ch">${p.ch}</i>` : ""}<b>${esc(p.name)}</b><em>${sc(p)} ${unit()}</em></li>`).join("")}</ol>`;
 
+  /* ---------- word games played for real (tiles / letters / word order), not as 4 options ---------- */
+  const INTER = q => q && q.w && (q.t === "ana" || q.t === "miss" || q.t === "ord");
+  let PZ = null; const LIVES = 3;
+  function pz(q) { const k = L.pin + ":" + L.game.qi; if (!PZ || PZ.k !== k) PZ = { k, pick: [], guess: [], miss: 0, msg: "" }; return PZ; }
+  function pzHead(q) { const ins = q.t === "ana" ? "🔤 Unscramble the word · Ordena las letras" : q.t === "miss" ? "🪢 Guess the missing letters · Adivina las letras" : "🧩 Put the words in order · Ordena las palabras"; return `<h2 class="lv-q">${ins}</h2>${q.es ? `<p class="lv-clue">🇲🇽 <b>${esc(q.t === "ord" && q.cl ? q.cl : q.es)}</b></p>` : q.cl ? `<p class="lv-clue">🇲🇽 <b>${esc(q.cl)}</b></p>` : ""}`; }
+  function pzHTML(q) {
+    const z = pz(q), msg = z.msg ? `<p class="lv-pzmsg">${z.msg}</p>` : "";
+    if (q.t === "ana") { const t = q.sc.split("");
+      return pzHead(q) + `<div class="lv-slots">${q.w.split("").map((_, i) => `<span>${z.pick[i] != null ? esc(t[z.pick[i]].toUpperCase()) : ""}</span>`).join("")}</div><div class="lv-tiles">${t.map((ch, i) => `<button type="button" data-lv="pz" data-v="${i}" ${z.pick.includes(i) ? "disabled" : ""}>${esc(ch.toUpperCase())}</button>`).join("")}</div><div class="row lv-pzrow"><button type="button" class="btn" data-lv="pzback">⌫ Delete · Borrar</button></div>${msg}`; }
+    if (q.t === "miss") { const shown = (c, i) => q.pat[i] !== "_" || z.guess.includes(c);
+      return pzHead(q) + `<p class="lv-lives">${"❤️".repeat(LIVES - z.miss)}${"🤍".repeat(z.miss)}</p><div class="lv-slots">${q.w.split("").map((c, i) => `<span class="${q.pat[i] === "_" ? "h" : ""}">${shown(c, i) ? c.toUpperCase() : ""}</span>`).join("")}</div><div class="lv-keys">${"QWERTYUIOPASDFGHJKLZXCVBNM".split("").map(ch => { const c = ch.toLowerCase(), u = z.guess.includes(c); return `<button type="button" data-lv="pzk" data-v="${c}" ${u ? "disabled" : ""} class="${u ? (q.w.includes(c) ? "y" : "n") : ""}">${ch}</button>`; }).join("")}</div>${msg}`; }
+    return pzHead(q) + `<div class="lv-line">${z.pick.map((k, j) => `<button type="button" data-lv="pzb" data-v="${j}">${esc(q.tk[k])}</button>`).join("") || '<span class="sub">Tap the words in order · Toca las palabras en orden</span>'}</div><div class="lv-chips2">${q.tk.map((w, i) => `<button type="button" data-lv="pz" data-v="${i}" ${z.pick.includes(i) ? "disabled" : ""}>${esc(w)}</button>`).join("")}</div><div class="row lv-pzrow"><button type="button" class="btn primary" data-lv="pzok" ${z.pick.length === q.tk.length ? "" : "disabled"}>✔ Check · Revisar</button></div>${msg}`;
+  }
+  const wrongIdx = q => (q.a + 1) % q.o.length;
+  function pzTap(v) {
+    const g = L.game, q = g && g.Q[g.qi]; if (!INTER(q) || (L.me && L.me.ans && L.me.ans[g.qi])) return; const z = pz(q);
+    if (q.t === "ana") { if (z.pick.includes(v)) return; z.pick.push(v); z.msg = ""; if (z.pick.length === q.w.length) { const got = z.pick.map(i => q.sc[i]).join(""); if (got === q.w) { answer(q.a); return; } z.msg = "❌ Try again · Intenta otra vez"; z.pick = []; } }
+    else if (q.t === "ord") { if (!z.pick.includes(v)) { z.pick.push(v); z.msg = ""; } }
+    draw();
+  }
+  function pzKey(c) {
+    const g = L.game, q = g && g.Q[g.qi]; if (!INTER(q) || q.t !== "miss" || (L.me && L.me.ans && L.me.ans[g.qi])) return; const z = pz(q);
+    if (z.guess.includes(c)) return; z.guess.push(c); z.msg = "";
+    if (!q.w.split("").some((x, i) => q.pat[i] === "_" && x === c)) z.miss++;
+    if (q.w.split("").every((x, i) => q.pat[i] !== "_" || z.guess.includes(x))) { answer(q.a); return; }
+    if (z.miss >= LIVES) { z.msg = `The word was · Era: <b>${esc(q.w)}</b>`; answer(wrongIdx(q)); return; }
+    draw();
+  }
+  function pzCheck() { const g = L.game, q = g && g.Q[g.qi]; if (!INTER(q) || q.t !== "ord") return; const z = pz(q); const got = z.pick.map(k => q.tk[k]).join(" "); if (got === q.w) { answer(q.a); return; } z.msg = "❌ Not quite — tap a word in the line to move it back. · Casi, toca una palabra para regresarla."; draw(); }
+
   /* ---------- 🪙 Gold Quest (Blooket style): a correct answer opens 3 chests ---------- */
   const CH = ["🐶", "🐱", "🐰", "🐸", "🐵", "🐼", "🐨", "🐯", "🦁", "🐮", "🐷", "🐔", "🦄", "🐉", "🦖", "🦉", "🦊", "🐙", "🦈", "🐲", "👑", "🤖", "👻", "🧙"];
-  const CHEST = {};
+  const CHEST = {}; let RC = null;
+  const curC = () => L.game && L.game.state === "race" ? RC : L.game ? CHEST[L.game.qi] : null;
   const OUT = [[10, "g", 10], [12, "g", 20], [10, "g", 30], [8, "g", 40], [6, "g", 50], [4, "g", 75], [6, "x2"], [3, "x3"], [8, "l", .25], [4, "l", .5], [12, "steal"], [5, "swap"], [8, "none"], [6, "char"]];
   function roll() { const tot = OUT.reduce((t, o) => t + o[0], 0); let r = Math.random() * tot; for (const o of OUT) { r -= o[0]; if (r <= 0) return o.slice(1); } return ["none"]; }
   const outTxt = o => o[0] === "g" ? `+${o[1]} 🪙` : o[0] === "x2" ? "×2 Double · Doble" : o[0] === "x3" ? "×3 Triple" : o[0] === "l" ? `−${o[1] * 100}% 💸` : o[0] === "steal" ? "🦊 Steal 25% · Robar" : o[0] === "swap" ? "🔄 Swap · Intercambiar" : o[0] === "char" ? "🐉 New character · Personaje" : "😶 Nothing · Nada";
   const outIc = o => o[0] === "g" ? "🪙" : o[0] === "x2" || o[0] === "x3" ? "✨" : o[0] === "l" ? "💸" : o[0] === "steal" ? "🦊" : o[0] === "swap" ? "🔄" : o[0] === "char" ? "🐉" : "😶";
   async function pickChest(i) {
-    const g = L.game, c = g && CHEST[g.qi]; if (!c || c.pick != null) return;
+    const g = L.game, c = g && curC(); if (!c || c.pick != null) return;
     c.pick = i; const o = c.opts[i];
     if ((o[0] === "steal" || o[0] === "swap") && !L.players.some(p => p.id !== meP().id && sc(p) > 0)) c.opts[i] = o[0] === "steal" ? ["g", 25] : ["g", 15];
     if (o[0] === "steal" || o[0] === "swap") { if (c.opts[i][0] === o[0]) { draw(); return; } }
     await applyChest();
   }
   async function applyChest(targetId) {
-    const g = L.game, c = CHEST[g.qi], o = c.opts[c.pick], me = meP(), fb = F();
+    const g = L.game, c = curC(), o = c.opts[c.pick], me = meP(), fb = F();
     const my = sc(me); let gold = me.gold || 0, fx = (me.fx || []).slice(), ev = (me.ev || []).slice(-8), ch = me.ch, chs = (me.chs || []).slice(); let txt = "";
     const nm = String(window.TD_ME || me.name || "");
     if (o[0] === "g") { gold += o[1]; txt = `${nm} found +${o[1]} 🪙`; }
@@ -265,18 +311,19 @@
       txt = o[0] === "steal" ? `${nm} 🦊 stole ${a} 🪙 from ${t.name}` : `${nm} 🔄 swapped gold with ${t.name}`;
     } else txt = `${nm} opened an empty chest 😶`;
     ev.push({ at: now(), t: txt });
-    const ans = Object.assign({}, me.ans || {}); if (ans[g.qi]) ans[g.qi] = Object.assign({}, ans[g.qi], { c: o[0] });
+    const ans = Object.assign({}, me.ans || {}); if (g.state !== "race" && ans[g.qi]) ans[g.qi] = Object.assign({}, ans[g.qi], { c: o[0] });
     L.me = Object.assign({}, L.me, { gold, fx, ev, ch, chs, ans }); c.done = true; draw();
+    if (g.state === "race") setTimeout(() => { if (RC === c) { RC = null; try { GAMES.pause(false); } catch (e) { } draw(); } }, 1800);
     try { await fb.setDoc(fb.doc(fb.db, "live", L.pin, "players", fb.auth.currentUser.uid), { gold, fx, ev, ch, chs, ans }, { merge: true }); } catch (e) { }
   }
   function chestHTML() {
-    const g = L.game, c = CHEST[g.qi]; if (!c) return "";
+    const g = L.game, c = curC(); if (!c) return "";
     if (c.pick == null) return `<div class="card lv-gq"><h2>✅ Correct! Choose a chest · ¡Elige un cofre!</h2><div class="lv-chests">${[0, 1, 2].map(i => `<button type="button" class="lv-chest" data-lv="chest" data-v="${i}">🎁</button>`).join("")}</div></div>`;
     const o = c.opts[c.pick];
     if ((o[0] === "steal" || o[0] === "swap") && !c.done) { const me = meP(); const others = L.players.filter(p => p.id !== me.id).sort((a, b) => sc(b) - sc(a));
       return `<div class="card lv-gq"><h2>${o[0] === "steal" ? "🦊 Steal 25% from… · Roba a…" : "🔄 Swap gold with… · Intercambia con…"}</h2><div class="lv-targets">${others.map(p => `<button type="button" class="lv-tg" data-lv="target" data-v="${esc(p.id)}"><i>${p.ch || "🙂"}</i><b>${esc(p.name)}</b><em>${sc(p)} 🪙</em></button>`).join("")}</div></div>`; }
     return `<div class="card lv-gq"><div class="lv-chests open">${c.opts.map((x, i) => `<div class="lv-chest ${i === c.pick ? "me" : "off"}"><span>${outIc(x)}</span><small>${esc(outTxt(x))}</small></div>`).join("")}</div>
-      <h2>${o[0] === "steal" ? `🦊 You stole ${c.amt} 🪙 from ${esc(c.target || "")}!` : o[0] === "swap" ? `🔄 You swapped with ${esc(c.target || "")}!` : o[0] === "char" ? `New character · Nuevo personaje: <span class="lv-bigch">${c.newCh || ""}</span>` : esc(outTxt(o))}</h2><p class="sub">Wait for the next question · Espera la siguiente pregunta</p></div>`;
+      <h2>${o[0] === "steal" ? `🦊 You stole ${c.amt} 🪙 from ${esc(c.target || "")}!` : o[0] === "swap" ? `🔄 You swapped with ${esc(c.target || "")}!` : o[0] === "char" ? `New character · Nuevo personaje: <span class="lv-bigch">${c.newCh || ""}</span>` : esc(outTxt(o))}</h2><p class="sub">${g.state === "race" ? "Keep playing! · ¡Sigue jugando!" : "Wait for the next question · Espera la siguiente pregunta"}</p></div>`;
   }
   function feedHTML() { const ev = []; L.players.forEach(p => (p.ev || []).forEach(e => ev.push(e))); ev.sort((a, b) => b.at - a.at); return ev.length ? `<div class="lv-feed">${ev.slice(0, 6).map(e => `<div>${esc(e.t)}</div>`).join("")}</div>` : ""; }
   function qBlock(q, big) {
@@ -299,7 +346,21 @@
     const c = cfg(), S = sources(); loadRoster();
     const groups = {}; S.forEach(s => (groups[s.src] = groups[s.src] || []).push(s));
     const count = buildCount(c);
-    return `<div class="card"><h2>Game mode · Modo de juego</h2><div class="lv-modes">
+    const style = `<div class="card"><h2>Play style · Forma de jugar</h2><div class="lv-modes">
+        <button type="button" class="lv-mode" data-lv="style" data-v="phone" aria-pressed="${c.style === "phone"}"><span>🧩</span><b>Word games on each phone</b><small>Word search, anagram, hangman, Boggle, sentence builder, memory — played normally, like the Games section. · Juegos normales en cada celular.</small></button>
+        <button type="button" class="lv-mode" data-lv="style" data-v="quiz" aria-pressed="${c.style !== "phone"}"><span>❓</span><b>Quiz on the big screen</b><small>Questions with 4 answers on the board (FCE parts, phrasal verbs, word formation, themes). · Preguntas con 4 opciones.</small></button></div></div>`;
+    const modeC = `<div class="card"><h2>Points · Puntos</h2><div class="lv-modes">
+        <button type="button" class="lv-mode" data-lv="mode" data-v="classic" aria-pressed="${c.mode !== "gold"}"><span>🏁</span><b>Classic · Clásico</b><small>${c.style === "phone" ? "+100 points for every word." : "Fast correct answers earn more points."}</small></button>
+        <button type="button" class="lv-mode" data-lv="mode" data-v="gold" aria-pressed="${c.mode === "gold"}"><span>🪙</span><b>Gold Quest</b><small>After every correct word: 3 chests — win gold, ×2, ×3, lose gold, steal 🦊, swap 🔄, new characters 🐉 or nothing! (like Blooket)</small></button></div></div>`;
+    const players = `<div class="card"><h2>Players · Jugadores</h2><p class="sub">Leave all unselected to let any of your students join. · Si no eliges, entra cualquier alumno.</p>
+        <div class="lv-chips">${roster == null ? "Loading…" : roster.length ? roster.map(n => `<button type="button" class="chip sm" data-lv="allow" data-v="${esc(n)}" aria-pressed="${(c.allow || []).includes(n)}">${esc(n)}</button>`).join("") : '<span class="sub">No students yet.</span>'}</div></div>`;
+    if (c.style === "phone") { const n = window.GAMES ? GAMES.bank(c.lv, c.wsrc).length : 0;
+      return style + modeC + `<div class="card"><h2>1 · Game · Juego</h2><div class="lv-games">${RG.map(r => `<button type="button" class="lv-gm" data-lv="rg" data-v="${r[0]}" aria-pressed="${c.game === r[0]}"><span>${r[1]}</span>${esc(r[2])}</button>`).join("")}</div></div>
+      <div class="card"><h2>2 · Level · Nivel</h2><div class="seg">${LV.map(l => `<button type="button" class="chip" data-lv="lv" data-v="${l}" aria-pressed="${c.lv === l}"><span class="lvl ${l}">${l}</span></button>`).join("")}</div>
+        <div class="row lv-row"><span>Words · Palabras</span>${[["both", "🧠+🔤 Words & verbs"], ["vocab", "🧠 Vocabulary"], ["verbs", "🔤 Verbs"]].map(x => `<button type="button" class="chip sm" data-lv="wsrc" data-v="${x[0]}" aria-pressed="${c.wsrc === x[0]}">${x[1]}</button>`).join("")}</div><p class="sub">${n} words of level ${c.lv} · palabras</p></div>
+      <div class="card"><h2>3 · Time · Tiempo</h2><div class="row lv-row"><span>Minutes · Minutos</span>${[3, 5, 8, 10, 15].map(m => `<button type="button" class="chip sm" data-lv="dur" data-v="${m}" aria-pressed="${c.dur === m}">${m}</button>`).join("")}</div></div>
+      ${players}${L.err ? `<p class="lv-err">${esc(L.err)}</p>` : ""}<button type="button" class="btn primary lv-big" data-lv="create" ${L.busy ? "disabled" : ""}>🎮 Create game · Crear juego</button>`; }
+    return style + `<div class="card"><h2>Game mode · Modo de juego</h2><div class="lv-modes">
         <button type="button" class="lv-mode" data-lv="mode" data-v="classic" aria-pressed="${c.mode !== "gold"}"><span>🏁</span><b>Classic · Clásico</b><small>Fast correct answers earn more points (like Kahoot).</small></button>
         <button type="button" class="lv-mode" data-lv="mode" data-v="gold" aria-pressed="${c.mode === "gold"}"><span>🪙</span><b>Gold Quest</b><small>Every correct answer opens 3 chests: win gold, ×2, ×3, lose gold, steal 🦊, swap 🔄, new characters 🐉 or nothing! (like Blooket)</small></button></div></div>
       <div class="card"><h2>1 · Themes · Temas</h2><p class="sub">New: 🧠 Vocabulary and 🔤 Verbs by level are at the top. · Nuevo: vocabulario y verbos por nivel.</p><p class="sub">Pick one or more. · Elige uno o varios.</p>
@@ -322,11 +383,12 @@
       <div class="lv-way"><b>2 · QR</b><span class="sub">Scan with the phone camera · Escanea con la cámara</span><div class="lv-qr">${qrReady ? qrSVG(url) : "…"}</div></div>
       <div class="lv-way"><b>3 · Link · Enlace</b><span class="sub">Send it on WhatsApp · Envíalo por WhatsApp</span><code class="lv-url">${esc(url)}</code><div class="lv-share"><button type="button" class="btn" data-lv="copy">📋 Copy · Copiar</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(shareText(L.pin))}" target="_blank" rel="noopener">🟢 WhatsApp</a>${navigator.share ? '<button type="button" class="btn" data-lv="share">📤 Share · Compartir</button>' : ""}</div></div></div>
       <p><b>${L.players.length}</b> players · jugadores</p><div class="lv-names">${L.players.map(p => `<span>${isGold() && p.ch ? p.ch + " " : ""}${esc(p.name)}</span>`).join("") || '<span class="sub">Waiting for players… · Esperando…</span>'}</div>
-      <button type="button" class="btn primary lv-big" data-lv="start" ${L.players.length ? "" : "disabled"}>▶ Start · Empezar (${g.Q.length} questions)</button></div>`; }
+      <button type="button" class="btn primary lv-big" data-lv="start" ${L.players.length ? "" : "disabled"}>▶ Start · Empezar (${g.kind === "race" ? g.dur + " min" : g.Q.length + " questions"})</button></div>`; }
+    if (g.state === "race") return raceHostHTML(head);
     const q = g.Q[g.qi];
-    if (g.state === "q") return head + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span><span class="lv-timer" id="lv-time">${g.secs}</span><span>${answered(g.qi)}/${L.players.length} answered</span></div><div class="lv-tbar"><i></i></div>${isGold() ? feedHTML() : ""}${qBlock(q, true)}<div class="lv-opts host">${q.o.map((o, i) => `<div class="lv-opt" style="background:${COLS[i]}"><span>${SH[i]}</span>${esc(o)}</div>`).join("")}</div>`;
+    if (g.state === "q") return head + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span><span class="lv-timer" id="lv-time">${g.secs}</span><span>${answered(g.qi)}/${L.players.length} answered</span></div><div class="lv-tbar"><i></i></div>${isGold() ? feedHTML() : ""}${qBlock(q, true)}${INTER(q) ? `<p class="lv-solved">Students are solving it on their phones… · Los alumnos lo resuelven en su celular · ✅ ${L.players.filter(p => p.ans && p.ans[g.qi] && p.ans[g.qi].o === q.a).length} solved</p>` : `<div class="lv-opts host">${q.o.map((o, i) => `<div class="lv-opt" style="background:${COLS[i]}"><span>${SH[i]}</span>${esc(o)}</div>`).join("")}</div>`}`;
     if (g.state === "reveal") { const cnt = [0, 0, 0, 0]; L.players.forEach(p => { const a = p.ans && p.ans[g.qi]; if (a) cnt[a.o]++; }); const mx = Math.max(1, ...cnt);
-      return head + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span></div>${qBlock(q, true)}<div class="lv-bars">${q.o.map((o, i) => `<div class="${i === q.a ? "ok" : "no"}"><i style="height:${Math.round(cnt[i] / mx * 100)}%;background:${COLS[i]}"></i><b>${cnt[i]}</b><span>${SH[i]} ${esc(o)}${i === q.a ? " ✓" : ""}</span></div>`).join("")}</div>
+      return head + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span></div>${qBlock(q, true)}${INTER(q) ? `<div class="lv-answer">✅ ${esc(q.w)}<small>${L.players.filter(p => p.ans && p.ans[g.qi] && p.ans[g.qi].o === q.a).length} solved · resolvieron &nbsp; ❌ ${L.players.filter(p => !(p.ans && p.ans[g.qi] && p.ans[g.qi].o === q.a)).length}</small></div>` : ""}<div class="lv-bars" ${INTER(q) ? 'style="display:none"' : ""}>${q.o.map((o, i) => `<div class="${i === q.a ? "ok" : "no"}"><i style="height:${Math.round(cnt[i] / mx * 100)}%;background:${COLS[i]}"></i><b>${cnt[i]}</b><span>${SH[i]} ${esc(o)}${i === q.a ? " ✓" : ""}</span></div>`).join("")}</div>
         ${isGold() ? feedHTML() : ""}<h3>🏆 Top 5</h3>${board(5)}<button type="button" class="btn primary lv-big" data-lv="next">${g.qi + 1 < g.Q.length ? "Next question · Siguiente ▶" : "🏁 Final results · Resultados"}</button>`; }
     if (g.state === "end") { const r = rank();
       return head + `<div class="lv-podium">${[1, 0, 2].map(i => r[i] ? `<div class="p${i + 1}">${isGold() && r[i].ch ? `<i class="lv-bigch">${r[i].ch}</i>` : ""}<b>${esc(r[i].name)}</b><em>${sc(r[i])} ${unit()}</em><span>${i + 1}</span></div>` : "<div></div>").join("")}</div>${board(50)}
@@ -337,9 +399,9 @@
     const g = L.game, me = String(window.TD_ME || "");
     if (!g) return `<div class="card lv-wait"><p>The game was closed by the teacher. · El maestro cerró el juego.</p><button type="button" class="btn" data-lv="leave">OK</button></div>`;
     const top = `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span>${isGold() && L.me && L.me.ch ? `<i class="lv-ch">${L.me.ch}</i> ` : ""}<b>${esc(me)}</b> · ${L.me ? sc(meP()) : 0} ${unit()}</span></div>`;
-    if (g.state === "lobby") return top + `<div class="card lv-wait"><div class="lv-spin">🎮</div><h2>You're in! · ¡Ya entraste!</h2><p>Wait for the teacher to start. · Espera a que el maestro empiece.</p><p class="sub">${L.players.length} players · jugadores</p></div>`;
+    if (g.state === "lobby") return top + `<div class="card lv-wait"><div class="lv-spin">🎮</div><h2>You're in! · ¡Ya entraste!</h2><p>Wait for the teacher to start. · Espera a que el maestro empiece.</p>${g.kind === "race" ? `<p><b>${esc(rgName(g.game))} · ${g.lv}</b></p>` : ""}<p class="sub">${L.players.length} players · jugadores</p></div>`;
     const q = g.Q[g.qi], a = L.me && L.me.ans && L.me.ans[g.qi];
-    if (g.state === "q") return top + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span><span class="lv-timer" id="lv-time">${g.secs}</span></div>${qBlock(q)}${a && isGold() ? (a.o === q.a ? chestHTML() : `<div class="card lv-res no"><h2>❌ Not this time · Esta vez no</h2><p>No chest this time. Answer: <b>${esc(q.o[q.a])}</b></p></div>`) : a ? `<div class="card lv-wait"><h2>Answer sent ✔ · Respuesta enviada</h2><p>Wait for the others… · Espera a los demás…</p></div>` : `<div class="lv-opts">${q.o.map((o, i) => `<button type="button" class="lv-opt" style="background:${COLS[i]}" data-lv="ans" data-v="${i}"><span>${SH[i]}</span>${esc(o)}</button>`).join("")}</div>`}`;
+    if (g.state === "q") return top + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span><span class="lv-timer" id="lv-time">${g.secs}</span></div>${INTER(q) && !a ? "" : qBlock(q)}${a && isGold() ? (a.o === q.a ? chestHTML() : `<div class="card lv-res no"><h2>❌ Not this time · Esta vez no</h2><p>No chest this time. Answer: <b>${esc(q.o[q.a])}</b></p></div>`) : a ? `<div class="card lv-wait"><h2>${INTER(q) ? (a.o === q.a ? "✅ Solved! · ¡Resuelto!" : "❌ Not this time · Esta vez no") : "Answer sent ✔ · Respuesta enviada"}</h2><p>Wait for the others… · Espera a los demás…</p></div>` : INTER(q) ? `<div class="card lv-pz">${pzHTML(q)}</div>` : `<div class="lv-opts">${q.o.map((o, i) => `<button type="button" class="lv-opt" style="background:${COLS[i]}" data-lv="ans" data-v="${i}"><span>${SH[i]}</span>${esc(o)}</button>`).join("")}</div>`}`;
     if (g.state === "reveal") { const ok = a && a.o === q.a; const pos = rank().findIndex(p => p.name === me) + 1;
       if (isGold() && ok && CHEST[g.qi]) return top + chestHTML() + `<p class="sub" style="text-align:center">You are <b>#${pos || "–"}</b> of ${L.players.length}</p>${board(5, me)}`;
       if (isGold()) return top + `<div class="card lv-res ${ok ? "ok" : "no"}"><h2>${a ? ok ? "✅ Correct!" : "❌ Not this time · Esta vez no" : "⏰ Time's up · Se acabó el tiempo"}</h2><p>Answer · Respuesta: <b>${esc(q.o[q.a])}</b>${q.es ? ` (${esc(q.es)})` : ""}</p><p>You are <b>#${pos || "–"}</b> of ${L.players.length}</p></div>${board(5, me)}`;
@@ -359,8 +421,35 @@
     if (window.TD_TEACHER) return h + `<div class="row" style="margin-bottom:10px"><span class="sub">Or join as a player: · O entra como jugador:</span></div>${setupHTML()}<details class="card" style="margin-top:12px"><summary>Join with a PIN · Entrar con PIN</summary>${joinHTML()}</details>`;
     return h + joinHTML();
   }
+  /* ---------- 🧩 Word games on every phone (normal style, like the Games section) ---------- */
+  let wq = Promise.resolve();
+  function wsave(o) { const fb = F(); wq = wq.then(() => fb.setDoc(fb.doc(fb.db, "live", L.pin, "players", fb.auth.currentUser.uid), o, { merge: true })).catch(() => { }); }
+  function onHit(ok, w, kind) {
+    const g = L.game; if (!g || g.state !== "race" || !L.me) return; const nm = String(window.TD_ME || "");
+    const ev = (L.me.ev || []).slice(-8), hits = (L.me.hits || 0) + (ok ? 1 : 0);
+    if (!ok) { L.me = Object.assign({}, L.me, { miss: (L.me.miss || 0) + 1 }); wsave({ miss: L.me.miss }); return; }
+    if (g.mode !== "gold") { const pts = kind === "bonus" ? 30 : 100; ev.push({ at: now(), t: `${nm} ✅ ${w} (+${pts})` }); L.me = Object.assign({}, L.me, { score: (L.me.score || 0) + pts, hits, ev }); wsave({ score: L.me.score, hits, ev }); draw(); return; }
+    if (kind === "bonus" || RC) { const gold = (L.me.gold || 0) + 5; L.me = Object.assign({}, L.me, { gold, hits }); wsave({ gold, hits }); draw(); return; }
+    L.me = Object.assign({}, L.me, { hits }); wsave({ hits });
+    RC = { opts: [roll(), roll(), roll()], pick: null, target: null }; try { GAMES.pause(true); } catch (e) { } draw();
+  }
+  function raceTop() { const g = L.game, me = String(window.TD_ME || ""), pos = rank().findIndex(p => p.name === me) + 1;
+    return `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span class="lv-rclock">⏱ <b id="lv-rtime">${clockS(L.qRecv + g.dur * 60000 - now())}</b></span><span>${isGold() && L.me && L.me.ch ? `<i class="lv-ch">${L.me.ch}</i> ` : ""}<b>${esc(me)}</b> · ${L.me ? sc(meP()) : 0} ${unit()} · #${pos || "–"}</span></div>`; }
+  function raceDraw(s) {
+    const g = L.game; let box = document.getElementById("lv-race");
+    if (!box) { s.innerHTML = `<div id="lv-race"><div id="lv-rtop"></div><div id="lv-rgame"></div><div id="lv-rchest"></div></div>`; box = document.getElementById("lv-race"); }
+    const el = document.getElementById("lv-rgame"), st = window.GAMES && GAMES.state();
+    if (window.GAMES && (!st.live || st.live.el !== el)) GAMES.startLive({ el, game: g.game, lv: g.lv, src: g.wsrc, on: onHit });
+    document.getElementById("lv-rtop").innerHTML = raceTop();
+    const c = document.getElementById("lv-rchest"); c.innerHTML = RC ? `<div class="lv-rmodal"><div>${chestHTML()}</div></div>` : "";
+  }
+  function raceHostHTML(head) { const g = L.game;
+    return head + `<div class="lv-rhost"><div class="lv-rbig"><span>${esc(rgName(g.game))} · ${g.lv}</span><b id="lv-rtime">${clockS(g.qAt + g.dur * 60000 - now())}</b><small>Students are playing on their phones · Los alumnos juegan en su celular · ${g.mode === "gold" ? "🪙 Gold Quest: a chest after every word" : "🏁 +100 per word"}</small></div>
+      ${feedHTML()}<h3>🏆 Leaderboard · Posiciones</h3>${board(15)}<button type="button" class="btn primary lv-big" data-lv="next">🏁 Finish now · Terminar</button></div>`; }
   function draw() {
     const s = document.getElementById("v-live"); if (!s) return;
+    if (L.pin && !L.host && L.game && L.game.state === "race") { raceDraw(s); return; }
+    try { if (window.GAMES && GAMES.state().live) GAMES.stopLive(); } catch (e) { } RC = null;
     const a = document.activeElement, keep = a && a.id === "lv-pin" ? a.value : null;
     s.innerHTML = html();
     if (keep != null) { const i = document.getElementById("lv-pin"); if (i) { i.value = keep; i.focus(); } }
@@ -373,12 +462,21 @@
     else if (a === "lv") { c.lv = b.dataset.v; store(); draw(); }
     else if (a === "type") { c.type = b.dataset.v; store(); draw(); }
     else if (a === "mode") { c.mode = b.dataset.v; store(); draw(); }
+    else if (a === "style") { c.style = b.dataset.v; store(); draw(); }
+    else if (a === "rg") { c.game = b.dataset.v; store(); draw(); }
+    else if (a === "wsrc") { c.wsrc = b.dataset.v; store(); draw(); }
+    else if (a === "dur") { c.dur = +b.dataset.v; store(); draw(); }
     else if (a === "chest") pickChest(+b.dataset.v);
-    else if (a === "target") { const g = L.game, ch = g && CHEST[g.qi]; if (ch && !ch.done) applyChest(b.dataset.v); }
+    else if (a === "pz") pzTap(+b.dataset.v);
+    else if (a === "pzk") pzKey(b.dataset.v);
+    else if (a === "pzok") pzCheck();
+    else if (a === "pzback") { if (PZ && PZ.pick.length) { PZ.pick.pop(); draw(); } }
+    else if (a === "pzb") { if (PZ) { PZ.pick.splice(+b.dataset.v, 1); PZ.msg = ""; draw(); } }
+    else if (a === "target") { const g = L.game, ch = g && curC(); if (ch && !ch.done) applyChest(b.dataset.v); }
     else if (a === "n" || a === "secs") { c[a] = +b.dataset.v; store(); draw(); }
     else if (a === "allow") { c.allow = c.allow || []; const i = c.allow.indexOf(b.dataset.v); if (i < 0) c.allow.push(b.dataset.v); else c.allow.splice(i, 1); store(); draw(); }
     else if (a === "create") create();
-    else if (a === "start" || a === "next") { try { speechSynthesis.cancel(); } catch (e) { } const g = L.game; if (!g) return; if (g.qi + 1 >= g.Q.length) setState({ state: "end" }); else { const nq = g.Q[g.qi + 1]; if (nq.k) loadFor(nq.k); setState({ state: "q", qi: g.qi + 1, qAt: now() }); } }
+    else if (a === "start" || a === "next") { try { speechSynthesis.cancel(); } catch (e) { } const g = L.game; if (!g) return; if (g.kind === "race") { setState(g.state === "lobby" ? { state: "race", qAt: now() } : { state: "end" }); return; } if (g.qi + 1 >= g.Q.length) setState({ state: "end" }); else { const nq = g.Q[g.qi + 1]; if (nq.k) loadFor(nq.k); setState({ state: "q", qi: g.qi + 1, qAt: now() }); } }
     else if (a === "close") { if (L.host) closeGame(); }
     else if (a === "again") { closeGame(); }
     else if (a === "copy") { const u = joinURL(L.pin); (navigator.clipboard ? navigator.clipboard.writeText(shareText(L.pin)) : Promise.reject()).then(() => { b.textContent = "✓ Copied · Copiado"; }).catch(() => { prompt("Copy this link:", u); }); }
@@ -389,7 +487,12 @@
     else if (a === "play") { const tx = (L.game && L.game.TXT) || []; playAudio(tx[+b.dataset.v]); }
     else if (a === "stopau") { try { speechSynthesis.cancel(); } catch (e) { } }
   });
-  document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target && ev.target.id === "lv-pin") join(ev.target.value); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target && ev.target.id === "lv-pin") join(ev.target.value);
+    const g = L.game; if (!g || L.host || g.state !== "q" || curView() !== "live" || ev.ctrlKey || ev.metaKey || ev.altKey) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+    const q = g.Q[g.qi]; if (!INTER(q)) return; const k = ev.key.toLowerCase();
+    if (q.t === "miss" && /^[a-z]$/.test(k)) pzKey(k);
+    else if (q.t === "ana" && /^[a-z]$/.test(k)) { const z = pz(q); const i = q.sc.split("").findIndex((c, j) => c === k && !z.pick.includes(j)); if (i >= 0) pzTap(i); }
+    else if (q.t === "ana" && ev.key === "Backspace" && PZ) { PZ.pick.pop(); draw(); } });
 
   const css = document.createElement("style");
   css.textContent = `
@@ -417,6 +520,15 @@
 .lv-res.ok{border-color:#26890c}.lv-res.no{border-color:#e21b3c}.lv-res{text-align:center;border-width:2px}
 .lv-ctx{border:1px solid var(--line);border-radius:12px;background:var(--surface,var(--bg));margin:8px 0;padding:6px 12px}.lv-ctx summary{cursor:pointer;font-weight:800}.lv-ctx div{max-height:34vh;overflow:auto;line-height:1.55;font-size:.95rem;margin-top:6px}
 .lv-au{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:8px 0}
+.lv-pz{text-align:center}.lv-clue{font-size:1.15rem;margin:4px 0 10px}.lv-slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:10px 0}.lv-slots span{width:clamp(30px,9vw,46px);height:clamp(40px,11vw,54px);display:grid;place-items:center;border-bottom:4px solid var(--ink,#13285f);background:var(--sunken,#f1f3f7);border-radius:6px 6px 0 0;font:900 clamp(1.2rem,5vw,1.7rem) system-ui}.lv-slots span.h{background:#fff3c4}
+.lv-tiles{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}.lv-tiles button{width:clamp(42px,12vw,56px);height:clamp(42px,12vw,56px);border:0;border-radius:12px;background:#ffd84d;color:#13285f;font:900 1.5rem system-ui;cursor:pointer;box-shadow:0 3px 0 #d6aa00}.lv-tiles button:disabled{opacity:.2;box-shadow:none}
+.lv-keys{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:560px;margin:0 auto}.lv-keys button{width:clamp(28px,8.4vw,42px);height:44px;border:1.5px solid var(--line);background:var(--surface,#fff);color:inherit;border-radius:8px;font:800 1rem system-ui;cursor:pointer}.lv-keys button.y{background:#c9f1d6;border-color:#3dc46b}.lv-keys button.n{background:#ffd6d6;border-color:#f04a4a;opacity:.6}.lv-lives{font-size:1.4rem;margin:4px 0}
+.lv-line{min-height:52px;border:2px dashed #9fb0ff;border-radius:12px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0}.lv-line button{border:0;background:#2f5bea;color:#fff;border-radius:9px;padding:8px 12px;font:700 1rem system-ui;cursor:pointer}
+.lv-chips2{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}.lv-chips2 button{border:1.5px solid #c9d3ff;background:#f3f6ff;color:#13285f;border-radius:9px;padding:9px 13px;font:700 1rem system-ui;cursor:pointer}.lv-chips2 button:disabled{opacity:.2}
+.lv-pzrow{justify-content:center;margin-top:10px}.lv-pzmsg{font-weight:800;margin-top:8px}.lv-solved{text-align:center;font-weight:800;font-size:1.2rem}.lv-answer{text-align:center;font:900 clamp(1.6rem,5vw,2.8rem) system-ui;color:#26890c;margin:10px 0}.lv-answer small{display:block;font-size:1rem;color:var(--muted);font-weight:700}
+.lv-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.lv-gm{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--surface,var(--bg));color:inherit;border-radius:12px;padding:10px;font:700 .95rem system-ui;cursor:pointer;text-align:left}.lv-gm span{font-size:1.5rem}.lv-gm[aria-pressed=true]{border-color:#7048e8;background:#7048e81a}
+.lv-rclock{font-weight:800}.lv-rmodal{position:fixed;inset:0;background:#0008;z-index:60;display:grid;place-items:center;padding:14px}.lv-rmodal>div{width:min(520px,100%)}.lv-rmodal .lv-gq{background:var(--surface,#fff);margin:0}
+.lv-rbig{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0}.lv-rbig span{font-weight:800;font-size:1.2rem}.lv-rbig b{font:900 clamp(3rem,10vw,6rem)/1 system-ui;color:#7048e8}.lv-rbig small{color:var(--muted);text-align:center}
 .lv-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lv-mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid var(--line);background:var(--surface,var(--bg));color:inherit;border-radius:14px;padding:12px;font:inherit;cursor:pointer}.lv-mode span{font-size:2rem}.lv-mode b{font-size:1.1rem}.lv-mode small{color:var(--muted)}.lv-mode[aria-pressed=true]{border-color:#7048e8;background:#7048e81a}
 .lv-gq{text-align:center;border:2px solid #d89e00}.lv-chests{display:flex;gap:12px;justify-content:center;margin:12px 0}.lv-chests button.lv-chest{width:min(28vw,130px);aspect-ratio:1;border:0;border-radius:18px;background:linear-gradient(#ffcf33,#d89e00);font-size:clamp(2.6rem,9vw,4rem);cursor:pointer;box-shadow:0 6px 0 #a06f00;animation:lvb .8s infinite alternate}
 .lv-chests.open .lv-chest{width:min(28vw,140px);aspect-ratio:1;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--line);padding:6px}.lv-chests.open .lv-chest span{font-size:2.4rem}.lv-chests.open .lv-chest small{font-weight:800;font-size:.8rem}.lv-chests.open .me{background:#ffe27a;outline:3px solid #d89e00}.lv-chests.open .off{opacity:.5}
