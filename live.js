@@ -48,6 +48,9 @@
     const P = window.PICDICT && PICDICT.data || {};
     LV.forEach((L, li) => (P[L] || []).forEach(t => out.push({ id: `pd:${L}:${t.ti}`, src: `Picture dictionary ${L}`, name: `${t.em} ${t.en} (${L})`, words: () => t.items.map(x => ({ w: x.w, es: x.es, m: x.m, e: x.e, k: x.key, l: li + 1 })) })));
     (window.WORK ? WORK.courses : []).forEach(c => c.list.forEach(u => out.push({ id: (c.cid === "farm" ? "fm:" : c.cfg.px + ":") + u.id, src: c.cfg.en, name: `${u.em} ${u.ui + 1}. ${u.en}`, words: () => u.w.map(x => ({ w: x.w, es: x.es, m: x.m, e: x.e, k: x.key, l: 1 })) })));
+    const QG_VOC = "🧠 Vocabulary by level", QG_VB = "🔤 Verbs by level";
+    LV.forEach((L, li) => out.push({ id: "voc:" + L, src: QG_VOC, name: "Vocabulary " + L, words: () => { const r = []; try { (window.VOCAB ? VOCAB.units(L) : []).forEach(u => (u.words || []).forEach(x => r.push({ w: x.w, es: x.es, m: "", e: x.e || "", l: li + 1 }))); } catch (e) { } return r; } }));
+    LV.forEach((L, li) => out.push({ id: "vb:" + L, src: QG_VB, name: "Verbs " + L, words: () => { const r = []; try { (window.VERBS ? VERBS.units(L) : []).forEach(u => (u || []).forEach(v => r.push({ w: v.b, es: v.es, m: "", e: v.s || "", l: li + 1 }))); } catch (e) { } return r; } }));
     return qSources().concat(out);
   }
   /* ---------- ready-made question sources: B2 First parts, phrasal verbs, word formation ---------- */
@@ -117,7 +120,14 @@
     LV.forEach(l => out.push({ id: "wf:" + l, src: QG_WF, name: "Word formation " + l, qs: () => wfQs(l) }));
     return out;
   }
-  const TYPES = [["mix", "🔀 Mixed"], ["pic", "🖼️ Picture → word"], ["es", "🇲🇽 Spanish → English"], ["def", "📖 Meaning → word"], ["gap", "✏️ Complete the sentence"]];
+  const TYPES = [["mix", "🔀 Mixed"], ["pic", "🖼️ Picture → word"], ["es", "🇲🇽 Spanish → English"], ["def", "📖 Meaning → word"], ["gap", "✏️ Complete the sentence"], ["ana", "🔤 Anagram"], ["miss", "🎯 Missing letters"], ["ord", "🧩 Sentence builder"], ["wg", "🧩 Word games mix"]];
+  const scr = w => { let s = w; for (let k = 0; k < 15 && s === w; k++) s = shuf(w.split("")).join(""); return s; };
+  function hide(w) { const ch = w.split(""), idx = shuf(ch.map((c, i) => i).filter(i => /[a-z]/i.test(ch[i]))).slice(0, Math.max(1, Math.round(ch.length * .45))); return ch.map((c, i) => idx.includes(i) ? "_" : c).join(" "); }
+  function orders(e) {
+    const t = e.trim().split(/\s+/), right = t.join(" "), set = new Set([right]), out = [];
+    for (let k = 0; k < 40 && out.length < 3; k++) { const c = t.slice(); const i = Math.floor(Math.random() * (c.length - 1)); let j = Math.floor(Math.random() * c.length); if (j === i) j = i + 1; [c[i], c[j]] = [c[j], c[i]]; if (k > 20) { const a = Math.floor(Math.random() * c.length), b = Math.floor(Math.random() * c.length);[c[a], c[b]] = [c[b], c[a]]; } const s = c.join(" "); if (!set.has(s)) { set.add(s); out.push(s); } }
+    return { t, right, wrong: out };
+  }
   let TX = [];
   function buildQuestions(cfg) {
     const S = sources().filter(s => cfg.src.includes(s.id)); const lv = LV.indexOf(cfg.lv) + 1;
@@ -132,10 +142,21 @@
     if (pool.length < 4) return [];
     const picks = shuf(pool).slice(0, Math.min(cfg.n, pool.length));
     return picks.map((x, i) => {
-      let type = cfg.type === "mix" ? ["pic", "es", "def", "gap"][i % 4] : cfg.type;
+      let type = cfg.type === "mix" ? ["pic", "es", "def", "gap"][i % 4] : cfg.type === "wg" ? ["ana", "miss", "ord"][i % 3] : cfg.type;
+      const nw = String(x.e || "").trim().split(/\s+/).length;
+      if (type === "ord" && !(x.e && nw >= 4 && nw <= 13)) type = "ana";
+      if ((type === "ana" || type === "miss") && !/^[a-z]{3,}$/i.test(x.w)) type = "es";
+      if (type === "ord") { const r = orders(x.e); if (r.wrong.length >= 2) { const o = shuf([r.right, ...r.wrong]); return { t: "ord", q: `Put the words in order · Ordena las palabras:\n${shuf(r.t).join("  /  ")}`, k: "", o, a: o.indexOf(r.right), es: x.es }; } type = "ana"; }
+      if (type === "ana" || type === "miss") {
+        const sim = shuf(pool.filter(y => y.w !== x.w && /^[a-z]+$/i.test(y.w))).sort((a, b) => Math.abs(a.w.length - x.w.length) - Math.abs(b.w.length - x.w.length)).slice(0, 3).map(y => y.w);
+        const o = shuf([x.w, ...sim]);
+        const q = type === "ana" ? `Unscramble the word · Ordena las letras:\n${scr(x.w.toLowerCase()).toUpperCase().split("").join(" ")}${x.es ? `\n(🇲🇽 ${x.es})` : ""}` : `Complete the word · Completa la palabra:\n${hide(x.w.toLowerCase()).toUpperCase()}${x.es ? `\n(🇲🇽 ${x.es})` : ""}`;
+        return { t: type, q, k: "", o, a: o.indexOf(x.w), es: x.es };
+      }
       if (type === "pic" && !x.k) type = "es";
+      if (type === "def" && !x.m) type = "es";
       const re = new RegExp("\\b" + x.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*", "i");
-      if (type === "gap" && !re.test(x.e)) type = "def";
+      if (type === "gap" && !re.test(x.e)) type = x.m ? "def" : "es";
       const opts = shuf([x.w, ...shuf(pool.filter(y => y.w !== x.w)).slice(0, 3).map(y => y.w)]);
       const q = type === "pic" ? "What is this? · ¿Qué es?" : type === "es" ? `How do you say “${x.es}” in English?` : type === "def" ? `Which word means: “${x.m}”?` : x.e.replace(re, "_____");
       return { t: type, q, k: type === "pic" || type === "gap" ? x.k : "", o: opts, a: opts.indexOf(x.w), es: x.es };
