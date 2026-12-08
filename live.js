@@ -169,20 +169,30 @@
 
   /* ---------- state ---------- */
   const L = { pin: null, host: false, game: null, players: [], me: null, uns: [], qRecv: 0, tick: null, err: "", busy: false };
-  const cfg = () => { if (!S.liveCfg) S.liveCfg = { src: [], lv: window.TD_LEVEL || "A1", type: "mix", n: 10, secs: 20, allow: [], mode: "classic" }; const C = S.liveCfg; if (!C.mode) C.mode = "classic"; if (!C.style) C.style = "phone"; if (!C.game) C.game = "mix"; if (!C.wsrc) C.wsrc = "both"; if (!C.dur) C.dur = 5; return C; };
+  const cfg = () => { if (!S.liveCfg) S.liveCfg = { src: [], lv: window.TD_LEVEL || "A1", type: "mix", n: 10, secs: 20, allow: [], mode: "classic" }; const C = S.liveCfg; if (!C.mode) C.mode = "classic"; if (!C.style) C.style = "phone"; if (!C.game) C.game = "mix"; if (!Array.isArray(C.games) || !C.games.length) C.games = ["ws", "ana", "hang", "bog", "sent", "mem"]; if (!C.wkind) C.wkind = "level"; if (!Array.isArray(C.wcourse)) C.wcourse = []; if (!C.wsrc) C.wsrc = "both"; if (!C.dur) C.dur = 5; return C; };
   const store = () => { try { save(); } catch (e) { } };
   function stop() { L.uns.forEach(u => { try { u(); } catch (e) { } }); L.uns = []; clearInterval(L.tick); L.tick = null; }
   let roster = null;
   async function loadRoster() { if (roster || !F()) return; try { const fb = F(); const qs = await fb.getDocs(fb.collection(fb.db, "roster")); roster = []; qs.forEach(d => { const v = d.data(); if (v.name && v.role !== "teacher") roster.push(v.name); }); roster.sort(); draw(); } catch (e) { roster = []; } }
 
   /* ---------- host ---------- */
-  const RG = [["mix", "🎲", "All games mix · Mezcla"], ["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"]];
+  const RG = [["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"]];
   const rgName = id => { const r = RG.find(x => x[0] === id); return r ? r[1] + " " + r[2] : id; };
+  const rgList = gs => gs.length === 1 ? rgName(gs[0]) : gs.map(x => (RG.find(r => r[0] === x) || [])[1] || "").join(" ") + ` ${gs.length} games · juegos`;
+  const RLV = LV.concat(["PET", "FCE"]);
+  const wordSources = () => sources().filter(x => x.words && !/^(voc|vb):/.test(x.id));
+  function courseWords(ids) { const seen = new Set(), out = []; wordSources().filter(x => ids.includes(x.id)).forEach(x => { try { x.words(6).forEach(w => { const k = String(w.w || "").toLowerCase(); if (k && !seen.has(k)) { seen.add(k); out.push({ w: w.w, es: w.es || "", e: w.e || "", t: "", th: String(x.name || "").trim() }); } }); } catch (e) { } }); return out; }
   async function createRace() {
-    const fb = F(), c = cfg(); L.busy = true; draw();
+    const fb = F(), c = cfg();
+    if (!c.games.length) { L.err = "Choose at least one game. · Elige al menos un juego."; draw(); return; }
+    let wl = [], lvTxt = c.lv, title = rgList(c.games);
+    if (c.wkind === "course") { if (!c.wcourse.length) { L.err = "Choose at least one course or theme. · Elige al menos un curso o tema."; draw(); return; }
+      wl = courseWords(c.wcourse).slice(0, 600); if (wl.length < 6) { L.err = "Not enough words in that course. Choose more themes. · No hay suficientes palabras."; draw(); return; }
+      const nm = wordSources().filter(x => c.wcourse.includes(x.id)).map(x => x.name); lvTxt = nm.slice(0, 2).join(", ") + (nm.length > 2 ? "…" : ""); }
+    L.busy = true; draw();
     const pin = String(100000 + Math.floor(Math.random() * 900000));
     try {
-      await fb.setDoc(fb.doc(fb.db, "live", pin), { host: fb.auth.currentUser.uid, kind: "race", game: c.game, wsrc: c.wsrc, dur: c.dur, state: "lobby", qi: -1, qAt: 0, secs: 0, lv: c.lv, title: rgName(c.game), mode: c.mode || "classic", allow: c.allow || [], qs: "[]", tx: "[]", created: now() });
+      await fb.setDoc(fb.doc(fb.db, "live", pin), { host: fb.auth.currentUser.uid, kind: "race", game: c.games[0], games: c.games, wl: JSON.stringify(wl), wsrc: c.wsrc, dur: c.dur, state: "lobby", qi: -1, qAt: 0, secs: 0, lv: c.wkind === "course" ? "B1" : c.lv, lvTxt, title, mode: c.mode || "classic", allow: c.allow || [], qs: "[]", tx: "[]", created: now() });
       L.pin = pin; L.host = true; L.err = ""; watchHost();
     } catch (e) { L.err = "Could not create the game. · No se pudo crear el juego. " + (e.code || ""); }
     L.busy = false; draw();
@@ -340,7 +350,8 @@
       (Array.isArray(arr[0]) && Array.isArray(arr[0][0]) ? arr.flat() : arr).forEach((ln, i) => { const sp = Array.isArray(ln) ? ln[0] : "M", t = Array.isArray(ln) ? ln[1] : String(ln); const u = new SpeechSynthesisUtterance(t); u.lang = "en-GB"; u.rate = 0.95; u.pitch = sp === "F" ? 1.15 : 0.9; const v = pick(sp, i); if (v) u.voice = v; sy.speak(u); });
     } catch (e) { }
   }
-  const OPENG = new Set();
+  const OPENG = new Set(), OPENP = new Set();
+  document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("lv-pr")) { if (d.open) OPENP.add(d.dataset.p); else OPENP.delete(d.dataset.p); } }, true);
   document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("lv-src")) { if (d.open) OPENG.add(d.dataset.g); else OPENG.delete(d.dataset.g); } }, true);
   function setupHTML() {
     const c = cfg(), S = sources(); loadRoster();
@@ -354,10 +365,17 @@
         <button type="button" class="lv-mode" data-lv="mode" data-v="gold" aria-pressed="${c.mode === "gold"}"><span>🪙</span><b>Gold Quest</b><small>After every correct word: 3 chests — win gold, ×2, ×3, lose gold, steal 🦊, swap 🔄, new characters 🐉 or nothing! (like Blooket)</small></button></div></div>`;
     const players = `<div class="card"><h2>Players · Jugadores</h2><p class="sub">Leave all unselected to let any of your students join. · Si no eliges, entra cualquier alumno.</p>
         <div class="lv-chips">${roster == null ? "Loading…" : roster.length ? roster.map(n => `<button type="button" class="chip sm" data-lv="allow" data-v="${esc(n)}" aria-pressed="${(c.allow || []).includes(n)}">${esc(n)}</button>`).join("") : '<span class="sub">No students yet.</span>'}</div></div>`;
-    if (c.style === "phone") { const n = window.GAMES ? GAMES.bank(c.lv, c.wsrc).length : 0;
-      return style + modeC + `<div class="card"><h2>1 · Game · Juego</h2><div class="lv-games">${RG.map(r => `<button type="button" class="lv-gm" data-lv="rg" data-v="${r[0]}" aria-pressed="${c.game === r[0]}"><span>${r[1]}</span>${esc(r[2])}</button>`).join("")}</div></div>
-      <div class="card"><h2>2 · Level · Nivel</h2><div class="seg">${LV.map(l => `<button type="button" class="chip" data-lv="lv" data-v="${l}" aria-pressed="${c.lv === l}"><span class="lvl ${l}">${l}</span></button>`).join("")}</div>
-        <div class="row lv-row"><span>Words · Palabras</span>${[["both", "🧠+🔤 Words & verbs"], ["vocab", "🧠 Vocabulary"], ["verbs", "🔤 Verbs"]].map(x => `<button type="button" class="chip sm" data-lv="wsrc" data-v="${x[0]}" aria-pressed="${c.wsrc === x[0]}">${x[1]}</button>`).join("")}</div><p class="sub">${n} words of level ${c.lv} · palabras</p></div>
+    if (c.style === "phone") {
+      const n = c.wkind === "course" ? courseWords(c.wcourse).length : window.GAMES ? GAMES.bank(c.lv, c.wsrc).length : 0;
+      const wsg = {}; wordSources().forEach(x => (wsg[x.src] = wsg[x.src] || []).push(x));
+      const words = c.wkind === "course"
+        ? `${Object.keys(wsg).map(gn => `<details class="lv-src" data-g="${esc(gn)}" ${OPENG.has(gn) || wsg[gn].some(x => c.wcourse.includes(x.id)) ? "open" : ""}><summary>${esc(gn)} <span class="sub">(${wsg[gn].filter(x => c.wcourse.includes(x.id)).length}/${wsg[gn].length})</span></summary><div class="lv-chips">${wsg[gn].map(x => `<button type="button" class="chip sm" data-lv="wc" data-v="${x.id}" aria-pressed="${c.wcourse.includes(x.id)}">${esc(x.name)}</button>`).join("")}</div></details>`).join("")}`
+        : `<div class="seg">${RLV.map(l => `<button type="button" class="chip" data-lv="lv" data-v="${l}" aria-pressed="${c.lv === l}"><span class="lvl ${l}">${l}</span></button>`).join("")}</div>
+        <div class="row lv-row"><span>Words · Palabras</span>${[["both", "🧠+🔤 Words & verbs"], ["vocab", "🧠 Vocabulary"], ["verbs", "🔤 Verbs"]].map(x => `<button type="button" class="chip sm" data-lv="wsrc" data-v="${x[0]}" aria-pressed="${c.wsrc === x[0]}">${x[1]}</button>`).join("")}</div>`;
+      return style + modeC + `<div class="card"><h2>1 · Games · Juegos</h2><p class="sub">Choose one or more. With several, each round is a different game. · Elige uno o varios.</p><div class="lv-games">${RG.map(r => `<button type="button" class="lv-gm" data-lv="rg" data-v="${r[0]}" aria-pressed="${c.games.includes(r[0])}"><span>${r[1]}</span>${esc(r[2])}${c.games.includes(r[0]) ? " ✓" : ""}</button>`).join("")}</div>
+        <div class="row lv-row"><button type="button" class="chip sm" data-lv="rgall">✓ All · Todos</button></div></div>
+      <div class="card"><h2>2 · Level or course · Nivel o curso</h2><div class="seg" style="margin-bottom:10px"><button type="button" class="chip" data-lv="wkind" data-v="level" aria-pressed="${c.wkind !== "course"}">📶 By level · Por nivel</button><button type="button" class="chip" data-lv="wkind" data-v="course" aria-pressed="${c.wkind === "course"}">📚 By course or theme · Por curso o tema</button></div>
+        ${words}<p class="sub"><b>${n}</b> words · palabras${c.wkind === "course" ? "" : ` · ${c.lv}`}</p></div>
       <div class="card"><h2>3 · Time · Tiempo</h2><div class="row lv-row"><span>Minutes · Minutos</span>${[3, 5, 8, 10, 15].map(m => `<button type="button" class="chip sm" data-lv="dur" data-v="${m}" aria-pressed="${c.dur === m}">${m}</button>`).join("")}</div></div>
       ${players}${L.err ? `<p class="lv-err">${esc(L.err)}</p>` : ""}<button type="button" class="btn primary lv-big" data-lv="create" ${L.busy ? "disabled" : ""}>🎮 Create game · Crear juego</button>`; }
     return style + `<div class="card"><h2>Game mode · Modo de juego</h2><div class="lv-modes">
@@ -377,7 +395,7 @@
   function buildCount(c) { const lv = LV.indexOf(c.lv) + 1; const s = new Set(); let q = 0; sources().filter(x => c.src.includes(x.id)).forEach(x => { if (x.words) x.words(lv).forEach(w => s.add(w.w.toLowerCase())); else { try { q += x.qs().length; } catch (e) { } } }); return s.size + " words" + (q ? ` + ${q} exam / phrasal verb / word formation questions` : ""); }
   function hostHTML() {
     const g = L.game; if (!g) return `<p>Loading… · Cargando…</p>`;
-    const head = `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span class="sub">${esc(g.title)} · ${g.lv}</span><button type="button" class="btn ghost" data-lv="close">✕ End game</button></div>`;
+    const head = `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span class="sub">${esc(g.title)} · ${esc(g.lvTxt || g.lv)}</span><button type="button" class="btn ghost" data-lv="close">✕ End game</button></div>`;
     if (g.state === "lobby") { needQR(); const url = joinURL(L.pin); return head + `<div class="lv-lobby"><h2>How to join · Cómo entrar</h2><div class="lv-ways">
       <div class="lv-way"><b>1 · PIN</b><span class="sub">App → 🎮 Live → type the PIN · escribe el PIN</span><div class="lv-bigpin">${L.pin}</div></div>
       <div class="lv-way"><b>2 · QR</b><span class="sub">Scan with the phone camera · Escanea con la cámara</span><div class="lv-qr">${qrReady ? qrSVG(url) : "…"}</div></div>
@@ -391,7 +409,7 @@
       return head + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span></div>${qBlock(q, true)}${INTER(q) ? `<div class="lv-answer">✅ ${esc(q.w)}<small>${L.players.filter(p => p.ans && p.ans[g.qi] && p.ans[g.qi].o === q.a).length} solved · resolvieron &nbsp; ❌ ${L.players.filter(p => !(p.ans && p.ans[g.qi] && p.ans[g.qi].o === q.a)).length}</small></div>` : ""}<div class="lv-bars" ${INTER(q) ? 'style="display:none"' : ""}>${q.o.map((o, i) => `<div class="${i === q.a ? "ok" : "no"}"><i style="height:${Math.round(cnt[i] / mx * 100)}%;background:${COLS[i]}"></i><b>${cnt[i]}</b><span>${SH[i]} ${esc(o)}${i === q.a ? " ✓" : ""}</span></div>`).join("")}</div>
         ${isGold() ? feedHTML() : ""}<h3>🏆 Top 5</h3>${board(5)}<button type="button" class="btn primary lv-big" data-lv="next">${g.qi + 1 < g.Q.length ? "Next question · Siguiente ▶" : "🏁 Final results · Resultados"}</button>`; }
     if (g.state === "end") { const r = rank();
-      return head + `<div class="lv-podium">${[1, 0, 2].map(i => r[i] ? `<div class="p${i + 1}">${isGold() && r[i].ch ? `<i class="lv-bigch">${r[i].ch}</i>` : ""}<b>${esc(r[i].name)}</b><em>${sc(r[i])} ${unit()}</em><span>${i + 1}</span></div>` : "<div></div>").join("")}</div>${board(50)}
+      return head + `<div class="lv-podium">${[1, 0, 2].map(i => r[i] ? `<div class="p${i + 1}">${isGold() && r[i].ch ? `<i class="lv-bigch">${r[i].ch}</i>` : ""}<b>${esc(r[i].name)}</b><em>${sc(r[i])} ${unit()}</em><span>${i + 1}</span></div>` : "<div></div>").join("")}</div>${board(50)}${g.kind === "race" ? progHTML() : ""}
         <div class="row"><button type="button" class="btn primary" data-lv="again">🔁 New game · Nuevo juego</button><button type="button" class="btn ghost" data-lv="close">✕ Close · Cerrar</button></div>`; }
     return head;
   }
@@ -399,7 +417,7 @@
     const g = L.game, me = String(window.TD_ME || "");
     if (!g) return `<div class="card lv-wait"><p>The game was closed by the teacher. · El maestro cerró el juego.</p><button type="button" class="btn" data-lv="leave">OK</button></div>`;
     const top = `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span>${isGold() && L.me && L.me.ch ? `<i class="lv-ch">${L.me.ch}</i> ` : ""}<b>${esc(me)}</b> · ${L.me ? sc(meP()) : 0} ${unit()}</span></div>`;
-    if (g.state === "lobby") return top + `<div class="card lv-wait"><div class="lv-spin">🎮</div><h2>You're in! · ¡Ya entraste!</h2><p>Wait for the teacher to start. · Espera a que el maestro empiece.</p>${g.kind === "race" ? `<p><b>${esc(rgName(g.game))} · ${g.lv}</b></p>` : ""}<p class="sub">${L.players.length} players · jugadores</p></div>`;
+    if (g.state === "lobby") return top + `<div class="card lv-wait"><div class="lv-spin">🎮</div><h2>You're in! · ¡Ya entraste!</h2><p>Wait for the teacher to start. · Espera a que el maestro empiece.</p>${g.kind === "race" ? `<p><b>${esc(rgList(g.games || [g.game]))} · ${esc(g.lvTxt || g.lv)}</b></p>` : ""}<p class="sub">${L.players.length} players · jugadores</p></div>`;
     const q = g.Q[g.qi], a = L.me && L.me.ans && L.me.ans[g.qi];
     if (g.state === "q") return top + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span><span class="lv-timer" id="lv-time">${g.secs}</span></div>${INTER(q) && !a ? "" : qBlock(q)}${a && isGold() ? (a.o === q.a ? chestHTML() : `<div class="card lv-res no"><h2>❌ Not this time · Esta vez no</h2><p>No chest this time. Answer: <b>${esc(q.o[q.a])}</b></p></div>`) : a ? `<div class="card lv-wait"><h2>${INTER(q) ? (a.o === q.a ? "✅ Solved! · ¡Resuelto!" : "❌ Not this time · Esta vez no") : "Answer sent ✔ · Respuesta enviada"}</h2><p>Wait for the others… · Espera a los demás…</p></div>` : INTER(q) ? `<div class="card lv-pz">${pzHTML(q)}</div>` : `<div class="lv-opts">${q.o.map((o, i) => `<button type="button" class="lv-opt" style="background:${COLS[i]}" data-lv="ans" data-v="${i}"><span>${SH[i]}</span>${esc(o)}</button>`).join("")}</div>`}`;
     if (g.state === "reveal") { const ok = a && a.o === q.a; const pos = rank().findIndex(p => p.name === me) + 1;
@@ -427,7 +445,8 @@
   function onHit(ok, w, kind) {
     const g = L.game; if (!g || g.state !== "race" || !L.me) return; const nm = String(window.TD_ME || "");
     const ev = (L.me.ev || []).slice(-8), hits = (L.me.hits || 0) + (ok ? 1 : 0);
-    if (!ok) { L.me = Object.assign({}, L.me, { miss: (L.me.miss || 0) + 1 }); wsave({ miss: L.me.miss }); return; }
+    if (ok && w) { const found = (L.me.found || []).concat([w]).slice(-300); L.me = Object.assign({}, L.me, { found }); wsave(L.me.now ? { found, now: L.me.now } : { found }); }
+    if (!ok) { const missed = (L.me.missed || []).concat(w ? [w] : []).slice(-100); L.me = Object.assign({}, L.me, { missed }); wsave({ missed }); L.me = Object.assign({}, L.me, { miss: (L.me.miss || 0) + 1 }); wsave({ miss: L.me.miss }); return; }
     if (g.mode !== "gold") { const pts = kind === "bonus" ? 30 : 100; ev.push({ at: now(), t: `${nm} ✅ ${w} (+${pts})` }); L.me = Object.assign({}, L.me, { score: (L.me.score || 0) + pts, hits, ev }); wsave({ score: L.me.score, hits, ev }); draw(); return; }
     if (kind === "bonus" || RC) { const gold = (L.me.gold || 0) + 5; L.me = Object.assign({}, L.me, { gold, hits }); wsave({ gold, hits }); draw(); return; }
     L.me = Object.assign({}, L.me, { hits }); wsave({ hits });
@@ -439,13 +458,19 @@
     const g = L.game; let box = document.getElementById("lv-race");
     if (!box) { s.innerHTML = `<div id="lv-race"><div id="lv-rtop"></div><div id="lv-rgame"></div><div id="lv-rchest"></div></div>`; box = document.getElementById("lv-race"); }
     const el = document.getElementById("lv-rgame"), st = window.GAMES && GAMES.state();
-    if (window.GAMES && (!st.live || st.live.el !== el)) GAMES.startLive({ el, game: g.game, lv: g.lv, src: g.wsrc, on: onHit });
+    if (window.GAMES && (!st.live || st.live.el !== el)) { let wl = null; try { wl = JSON.parse(g.wl || "[]"); } catch (e) { } GAMES.startLive({ el, games: g.games || [g.game], words: wl, lv: g.lv, src: g.wsrc, label: g.lvTxt || g.lv, on: onHit, onRound: (gn, th) => { const now2 = `${gn} · ${th}`; L.me = Object.assign({}, L.me || {}, { now: now2 }); wsave({ now: now2 }); } }); }
     document.getElementById("lv-rtop").innerHTML = raceTop();
     const c = document.getElementById("lv-rchest"); c.innerHTML = RC ? `<div class="lv-rmodal"><div>${chestHTML()}</div></div>` : "";
   }
+  function progHTML() {
+    const rows = rank(); if (!rows.length) return "";
+    return `<h3>📋 Progress of each student · Avance de cada alumno</h3><div class="lv-prog">${rows.map(p => { const f = p.found || [], m = p.missed || [];
+      return `<details class="lv-pr" data-p="${esc(p.id)}" ${OPENP.has(p.id) ? "open" : ""}><summary><span class="lv-prn">${isGold() && p.ch ? p.ch + " " : ""}<b>${esc(p.name)}</b></span><span class="lv-prc">✅ <b>${f.length}</b> words</span><span class="lv-prc">❌ ${p.miss || 0}</span><span class="lv-prnow">${esc(p.now || "")}</span></summary>
+        <div class="lv-prw">${f.length ? f.map(w => `<span class="ok">${esc(w)}</span>`).join("") : '<span class="sub">No words yet · Aún no hay palabras</span>'}${m.length ? m.map(w => `<span class="no">${esc(w)}</span>`).join("") : ""}</div></details>`; }).join("")}</div>`;
+  }
   function raceHostHTML(head) { const g = L.game;
-    return head + `<div class="lv-rhost"><div class="lv-rbig"><span>${esc(rgName(g.game))} · ${g.lv}</span><b id="lv-rtime">${clockS(g.qAt + g.dur * 60000 - now())}</b><small>Students are playing on their phones · Los alumnos juegan en su celular · ${g.mode === "gold" ? "🪙 Gold Quest: a chest after every word" : "🏁 +100 per word"}</small></div>
-      ${feedHTML()}<h3>🏆 Leaderboard · Posiciones</h3>${board(15)}<button type="button" class="btn primary lv-big" data-lv="next">🏁 Finish now · Terminar</button></div>`; }
+    return head + `<div class="lv-rhost"><div class="lv-rbig"><span>${esc(rgList(g.games || [g.game]))} · ${esc(g.lvTxt || g.lv)}</span><b id="lv-rtime">${clockS(g.qAt + g.dur * 60000 - now())}</b><small>Students are playing on their phones · Los alumnos juegan en su celular · ${g.mode === "gold" ? "🪙 Gold Quest: a chest after every word" : "🏁 +100 per word"}</small></div>
+      ${feedHTML()}<h3>🏆 Leaderboard · Posiciones</h3>${board(15)}${progHTML()}<button type="button" class="btn primary lv-big" data-lv="next">🏁 Finish now · Terminar</button></div>`; }
   function draw() {
     const s = document.getElementById("v-live"); if (!s) return;
     if (L.pin && !L.host && L.game && L.game.state === "race") { raceDraw(s); return; }
@@ -463,7 +488,10 @@
     else if (a === "type") { c.type = b.dataset.v; store(); draw(); }
     else if (a === "mode") { c.mode = b.dataset.v; store(); draw(); }
     else if (a === "style") { c.style = b.dataset.v; store(); draw(); }
-    else if (a === "rg") { c.game = b.dataset.v; store(); draw(); }
+    else if (a === "rg") { const v = b.dataset.v, i = c.games.indexOf(v); if (i < 0) c.games.push(v); else if (c.games.length > 1) c.games.splice(i, 1); store(); draw(); }
+    else if (a === "rgall") { c.games = RG.map(r => r[0]); store(); draw(); }
+    else if (a === "wkind") { c.wkind = b.dataset.v; L.err = ""; store(); draw(); }
+    else if (a === "wc") { const v = b.dataset.v, i = c.wcourse.indexOf(v); if (i < 0) c.wcourse.push(v); else c.wcourse.splice(i, 1); store(); draw(); }
     else if (a === "wsrc") { c.wsrc = b.dataset.v; store(); draw(); }
     else if (a === "dur") { c.dur = +b.dataset.v; store(); draw(); }
     else if (a === "chest") pickChest(+b.dataset.v);
@@ -529,6 +557,8 @@
 .lv-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.lv-gm{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--surface,var(--bg));color:inherit;border-radius:12px;padding:10px;font:700 .95rem system-ui;cursor:pointer;text-align:left}.lv-gm span{font-size:1.5rem}.lv-gm[aria-pressed=true]{border-color:#7048e8;background:#7048e81a}
 .lv-rclock{font-weight:800}.lv-rmodal{position:fixed;inset:0;background:#0008;z-index:60;display:grid;place-items:center;padding:14px}.lv-rmodal>div{width:min(520px,100%)}.lv-rmodal .lv-gq{background:var(--surface,#fff);margin:0}
 .lv-rbig{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0}.lv-rbig span{font-weight:800;font-size:1.2rem}.lv-rbig b{font:900 clamp(3rem,10vw,6rem)/1 system-ui;color:#7048e8}.lv-rbig small{color:var(--muted);text-align:center}
+.lv-prog{display:grid;gap:6px;margin:6px 0 10px}.lv-pr{border:1px solid var(--line);border-radius:12px;background:var(--surface,var(--bg));padding:6px 12px}.lv-pr summary{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;cursor:pointer}.lv-prn{min-width:130px}.lv-prc{font-weight:700}.lv-prnow{color:var(--muted);font-size:.85rem}
+.lv-prw{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 4px}.lv-prw span{border-radius:999px;padding:3px 10px;font-weight:700;font-size:.85rem}.lv-prw .ok{background:#c9f1d6;color:#0b4a22}.lv-prw .no{background:#ffd6d6;color:#7a1010;text-decoration:line-through}
 .lv-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lv-mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid var(--line);background:var(--surface,var(--bg));color:inherit;border-radius:14px;padding:12px;font:inherit;cursor:pointer}.lv-mode span{font-size:2rem}.lv-mode b{font-size:1.1rem}.lv-mode small{color:var(--muted)}.lv-mode[aria-pressed=true]{border-color:#7048e8;background:#7048e81a}
 .lv-gq{text-align:center;border:2px solid #d89e00}.lv-chests{display:flex;gap:12px;justify-content:center;margin:12px 0}.lv-chests button.lv-chest{width:min(28vw,130px);aspect-ratio:1;border:0;border-radius:18px;background:linear-gradient(#ffcf33,#d89e00);font-size:clamp(2.6rem,9vw,4rem);cursor:pointer;box-shadow:0 6px 0 #a06f00;animation:lvb .8s infinite alternate}
 .lv-chests.open .lv-chest{width:min(28vw,140px);aspect-ratio:1;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--line);padding:6px}.lv-chests.open .lv-chest span{font-size:2.4rem}.lv-chests.open .lv-chest small{font-weight:800;font-size:.8rem}.lv-chests.open .me{background:#ffe27a;outline:3px solid #d89e00}.lv-chests.open .off{opacity:.5}
