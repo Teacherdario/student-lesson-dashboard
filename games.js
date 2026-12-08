@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : false;
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : false;
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -68,7 +68,9 @@
     ["hang", "🪢", "Hangman", "Ahorcado", "Guess the word letter by letter before you lose."],
     ["bog", "🎲", "Boggle", "Boggle", "Join touching letters to find words. Beat the clock!"],
     ["sent", "🧩", "Sentence builder", "Construye oraciones", "Put the words in the right order."],
-    ["mem", "🃏", "Memory", "Memorama", "Match each English word with its Spanish meaning."]
+    ["mem", "🃏", "Memory", "Memorama", "Match each English word with its Spanish meaning."],
+    ["tet", "🧱", "Word Blocks", "Bloques de palabras", "Stack the falling word-blocks. Every line you clear opens a word challenge!"],
+    ["mun", "🐝", "Word Muncher", "Come-palabras", "Eat the right English word in the maze — and escape the 👾!"]
   ];
   const gName = id => (GAMES.find(g => g[0] === id) || [])[2] || id;
 
@@ -76,7 +78,7 @@
   const G = { lv: null, src: "both", game: null, st: null, timer: null };
   const root = () => G.live ? G.live.el : document.getElementById("v-games");
   const hit = (ok, w, kind) => { if (ok && G.st && w) (G.st.got = G.st.got || []).push(w); try { if (G.live && G.live.on) G.live.on(ok, w, kind || ""); } catch (e) { } };
-  function stopTimer() { if (G.timer) clearInterval(G.timer); G.timer = null; }
+  function stopTimer() { if (G.timer) clearInterval(G.timer); G.timer = null; if (G.arc) { G.arc.stop(); G.arc = null; } }
   function finish(score, detail) {
     if (G.live) { stopTimer(); G.st.done = { score, detail, live: true }; const k = G.st; setTimeout(() => { if (G.live && G.st === k) liveRound(); }, 1600); return; }
     stopTimer(); const k = G.game, lv = G.lv, s = store(); const r = s[k] || (s[k] = {}); const rl = r[lv] || (r[lv] = { best: 0, plays: 0 });
@@ -279,11 +281,174 @@
     }
   }
 
+  /* ================= ARCADE: 🧱 Word Blocks (falling blocks) + 🐝 Word Muncher (maze) ================= */
+  const pickR = a => a[Math.floor(Math.random() * a.length)];
+  const arcPool = () => gb().filter(x => x.w && x.es && x.w.length <= 18);
+  function arcQ(pool, avoid) {
+    const p = pool.filter(x => x.w !== avoid); const x = pickR(p.length ? p : pool); if (!x) return null;
+    if (x.t === "verb" && x.pa && x.pp && Math.random() < .4) {
+      const f = Math.random() < .5 ? "pa" : "pp", right = x[f];
+      const wrong = [...new Set([x.w + (x.w.endsWith("e") ? "d" : "ed"), x.w, f === "pa" ? x.pp : x.pa, x.w + "ing", x.w + "s"])].filter(v => v && v !== right && !(f === "pa" ? [x.pa] : [x.pp]).includes(v));
+      const o = shuf([right, ...shuf(wrong).slice(0, 3)]);
+      return { w: x.w, ans: right, clue: f === "pa" ? `Past of “${x.w}” · Pasado de “${x.w}”` : `Past participle of “${x.w}” · Participio de “${x.w}”`, o, a: o.indexOf(right) };
+    }
+    const d = shuf(pool.filter(y => y.w.toLowerCase() !== x.w.toLowerCase())).map(y => y.w).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+    const o = shuf([x.w, ...d]); return { w: x.w, ans: x.w, clue: `🇲🇽 ${x.es}`, o, a: o.indexOf(x.w) };
+  }
+  const arcOn = () => !G.paused && !document.hidden && (G.live ? curView() === "live" : curView() === "games");
+  function arcLoop(step, ms) { let last = performance.now(), acc = 0, alive = true;
+    const f = t => { if (!alive) return; const dt = Math.min(200, t - last); last = t; if (arcOn() && G.st && !G.st.done && !G.st.quiz) { acc += dt; while (acc >= ms()) { acc -= ms(); step(); if (!alive || !G.st || G.st.done) break; } } render(); requestAnimationFrame(f); };
+    const render = () => { const c = root() && root().querySelector("#gm-cv"); if (c && G.st && G.st.paint) G.st.paint(c); };
+    requestAnimationFrame(f); return { stop() { alive = false; } };
+  }
+  const setTxt = (id, v) => { const e = root() && root().querySelector("#" + id); if (e) e.innerHTML = v; };
+  function arcSize(cols, rows, maxW) { const r = root(), w = Math.min(maxW, (r ? r.clientWidth : 360) - 8, 520); const cell = Math.max(14, Math.floor(Math.min(w / cols, (window.innerHeight - (window.innerWidth < 700 ? 400 : 300)) / rows))); return cell; }
+  const quizHTML = q => `<div class="gm-quiz"><div><p class="gm-qt">${G.game === "tet" ? "🧱 Line cleared! Word challenge · ¡Línea! Reto de palabra" : "❓"}</p><h3>${esc(q.clue)}</h3><div class="gm-qo">${q.o.map((o, i) => `<button type="button" data-g="aq" data-v="${i}">${esc(o)}</button>`).join("")}</div><p class="gm-help">✅ Right = ×2 points & slower · ❌ Wrong = a junk row appears · Correcto = puntos ×2</p></div></div>`;
+  const pad = (kind) => `<div class="gm-pad">${kind === "tet" ? `<button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="rot">⟳</button><button type="button" data-g="ak" data-v="right">▶</button><button type="button" data-g="ak" data-v="down">▼</button><button type="button" data-g="ak" data-v="drop">⤓</button>` : `<span></span><button type="button" data-g="ak" data-v="up">▲</button><span></span><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="down">▼</button><button type="button" data-g="ak" data-v="right">▶</button>`}</div>`;
+
+  /* ---- 🧱 Word Blocks ---- */
+  const TSH = [[[1, 1, 1, 1]], [[1, 1], [1, 1]], [[0, 1, 0], [1, 1, 1]], [[1, 0, 0], [1, 1, 1]], [[0, 0, 1], [1, 1, 1]], [[0, 1, 1], [1, 1, 0]], [[1, 1, 0], [0, 1, 1]]];
+  const TCOL = ["#3DC46B", "#F5C518", "#7048e8", "#2F4FD6", "#F08A24", "#F04A4A", "#13a8c9"];
+  const rotM = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
+  function tetPiece(pool) { const k = Math.floor(Math.random() * TSH.length), x = pickR(pool); return { m: TSH[k], c: TCOL[k], x: 3, y: 0, word: x }; }
+  function tetNew() {
+    const pool = arcPool(), cols = 10, rows = 18;
+    G.st = { cols, rows, board: Array.from({ length: rows }, () => Array(cols).fill(null)), cur: tetPiece(pool), nxt: tetPiece(pool), pool, score: 0, lines: 0, right: 0, wrong: 0, lvl: 1, quiz: null, msg: "" };
+    const s = G.st; s.cur.x = Math.floor((cols - s.cur.m[0].length) / 2); say(s.cur.word.w);
+    s.paint = tetPaint; G.arc = arcLoop(tetStep, () => Math.max(110, 650 - (s.lvl - 1) * 55));
+  }
+  const tetFits = (s, m, x, y) => m.every((r, i) => r.every((v, j) => !v || (y + i >= 0 && y + i < s.rows && x + j >= 0 && x + j < s.cols && !s.board[y + i][x + j]) || (v && y + i < 0)));
+  function tetStep() { const s = G.st; if (tetFits(s, s.cur.m, s.cur.x, s.cur.y + 1)) s.cur.y++; else tetLock(); }
+  function tetLock() {
+    const s = G.st, p = s.cur;
+    p.m.forEach((r, i) => r.forEach((v, j) => { if (v && p.y + i >= 0) s.board[p.y + i][p.x + j] = p.c; }));
+    let n = 0; for (let y = s.rows - 1; y >= 0; y--) if (s.board[y].every(Boolean)) { s.board.splice(y, 1); s.board.unshift(Array(s.cols).fill(null)); n++; y++; }
+    s.score += 4;
+    if (n) { s.lines += n; s.gain = [0, 100, 300, 500, 800][n] * s.lvl; s.lvl = 1 + Math.floor(s.lines / 6); s.quiz = arcQ(s.pool, p.word.w); if (!s.quiz) s.score += s.gain; else { draw(); } }
+    s.cur = s.nxt; s.nxt = tetPiece(s.pool); s.cur.x = Math.floor((s.cols - s.cur.m[0].length) / 2); s.cur.y = 0;
+    if (!tetFits(s, s.cur.m, s.cur.x, s.cur.y)) { const k = G.st; finish(s.score, `${s.lines} lines · ${s.right} words ✅`); draw(); return; }
+    if (!s.quiz) say(s.cur.word.w); tetHud();
+  }
+  function tetHud() { const s = G.st; setTxt("gm-sc", s.score); setTxt("gm-ln", s.lines); setTxt("gm-lv", s.lvl); setTxt("gm-now", `<b>${esc(s.cur.word.w)}</b> = ${esc(s.cur.word.es || "")}`); setTxt("gm-nx", `${esc(s.nxt.word.w)}`); }
+  function tetMove(a) {
+    const s = G.st; if (!s || s.done || s.quiz || G.paused) return; const p = s.cur;
+    if (a === "left" && tetFits(s, p.m, p.x - 1, p.y)) p.x--;
+    else if (a === "right" && tetFits(s, p.m, p.x + 1, p.y)) p.x++;
+    else if (a === "down") { if (tetFits(s, p.m, p.x, p.y + 1)) { p.y++; s.score += 1; } else tetLock(); }
+    else if (a === "drop") { while (tetFits(s, p.m, p.x, p.y + 1)) { p.y++; s.score += 2; } tetLock(); }
+    else if (a === "rot") { const m = rotM(p.m); for (const k of [0, -1, 1, -2, 2]) if (tetFits(s, m, p.x + k, p.y)) { p.m = m; p.x += k; break; } }
+    tetHud();
+  }
+  function tetPaint(cv) {
+    const s = G.st, cell = arcSize(s.cols, s.rows, 330), W = s.cols * cell, H = s.rows * cell;
+    if (cv.width !== W) { cv.width = W; cv.height = H; } const x = cv.getContext("2d");
+    x.fillStyle = "#101a3a"; x.fillRect(0, 0, W, H); x.strokeStyle = "#1c2a55"; x.lineWidth = 1;
+    for (let i = 0; i <= s.cols; i++) { x.beginPath(); x.moveTo(i * cell, 0); x.lineTo(i * cell, H); x.stroke(); }
+    for (let j = 0; j <= s.rows; j++) { x.beginPath(); x.moveTo(0, j * cell); x.lineTo(W, j * cell); x.stroke(); }
+    const blk = (cx, cy, col, a) => { x.globalAlpha = a || 1; x.fillStyle = col; x.fillRect(cx * cell + 1, cy * cell + 1, cell - 2, cell - 2); x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(cx * cell + 2, cy * cell + 2, cell - 4, 4); x.globalAlpha = 1; };
+    s.board.forEach((r, i) => r.forEach((c, j) => { if (c) blk(j, i, c); }));
+    const p = s.cur; let gy = p.y; while (tetFits(s, p.m, p.x, gy + 1)) gy++;
+    p.m.forEach((r, i) => r.forEach((v, j) => { if (v) blk(p.x + j, gy + i, p.c, .22); }));
+    const word = p.word.w.toUpperCase().replace(/[^A-Z]/g, ""); let li = 0;
+    p.m.forEach((r, i) => r.forEach((v, j) => { if (v && p.y + i >= 0) { blk(p.x + j, p.y + i, p.c); const ch = word[li++]; if (ch) { x.fillStyle = "#fff"; x.font = `900 ${Math.floor(cell * .6)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ch, (p.x + j + .5) * cell, (p.y + i + .55) * cell); } } }));
+  }
+  function tetHTML() { const s = G.st;
+    return `<div class="gm-top"><b>🧱 Word Blocks · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>Lines <b id="gm-ln">${s.lines}</b></span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    <div class="gm-arc"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv"></canvas>${s.quiz ? quizHTML(s.quiz) : ""}</div>
+    <div class="gm-side"><p class="gm-lab">Falling word · Palabra</p><p class="gm-now" id="gm-now"><b>${esc(s.cur.word.w)}</b> = ${esc(s.cur.word.es || "")}</p><p class="gm-lab">Next · Siguiente</p><p id="gm-nx">${esc(s.nxt.word.w)}</p>
+    <p class="gm-help">⬅➡ move · ⬆ rotate · ⬇ down · Space drop. Phone: swipe ↔, tap = rotate, swipe ↓ = drop. Each line you clear opens a word challenge!</p></div></div>${pad("tet")}`; }
+
+  /* ---- 🐝 Word Muncher ---- */
+  const MAZE = ["###############", "#o....#.#....o#", "#.##.#...#.##.#", "#.#....#....#.#", "#...##.#.##...#", "##.#.......#.##", "#....#####....#", "#.##.#GGG#.##.#", "#....#...#....#", "##.#.......#.##", "#...##.#.##...#", "#.#....P....#.#", "#.##.#...#.##.#", "#o....#.#....o#", "###############"];
+  const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  function munNew() {
+    const pool = arcPool(); const grid = MAZE.map(r => r.split(""));
+    let px = 7, py = 11; const ghosts = []; grid.forEach((r, y) => r.forEach((c, x) => { if (c === "P") { px = x; py = y; r[x] = " "; } if (c === "G") { ghosts.push({ x, y, hx: x, hy: y, d: "up", col: ["#F04A4A", "#7048e8", "#13a8c9"][ghosts.length % 3] }); r[x] = " "; } }));
+    G.st = { grid, px, py, sx: px, sy: py, dir: null, want: null, ghosts, pool, score: 0, lives: 3, right: 0, lvl: 1, fright: 0, tick: 0, q: null, tokens: [], flashT: 0, flashC: "" };
+    munNewQ(); G.st.paint = munPaint; G.arc = arcLoop(munStep, () => 150);
+  }
+  const walk = (s, x, y) => s.grid[y] && s.grid[y][x] && s.grid[y][x] !== "#";
+  function munNewQ() {
+    const s = G.st; s.q = arcQ(s.pool, s.q && s.q.w); if (!s.q) return; const free = [];
+    s.grid.forEach((r, y) => r.forEach((c, x) => { if (c !== "#" && Math.abs(x - s.px) + Math.abs(y - s.py) > 4 && !(y === 7 && x >= 6 && x <= 8)) free.push([x, y]); }));
+    s.tokens = shuf(free).slice(0, s.q.o.length).map(([x, y], i) => ({ x, y, i, txt: s.q.o[i] })); if (s.q.ans !== s.q.w) say(s.q.w);
+    setTxt("gm-clue", `${esc(s.q.clue)} <small>→ eat the right word · cómete la correcta</small>`);
+  }
+  function munStep() {
+    const s = G.st; s.tick++;
+    if (s.want && walk(s, s.px + DIRS[s.want][0], s.py + DIRS[s.want][1])) s.dir = s.want;
+    if (s.dir && walk(s, s.px + DIRS[s.dir][0], s.py + DIRS[s.dir][1])) { s.px += DIRS[s.dir][0]; s.py += DIRS[s.dir][1]; }
+    const c = s.grid[s.py][s.px]; if (c === ".") { s.score += 1; s.grid[s.py][s.px] = " "; } else if (c === "o") { s.score += 10; s.grid[s.py][s.px] = " "; s.fright = 40; }
+    munEat(); if (G.st !== s || s.done) return; munHitGhost(); if (G.st !== s || s.done || s.px === s.sx && s.py === s.sy && !s.dir) return;
+    if (s.fright) s.fright--;
+    const gEvery = s.fright ? 3 : Math.max(1, 3 - Math.floor((s.lvl - 1) / 2));
+    if (s.tick % gEvery === 0 || (s.lvl >= 3 && !s.fright && s.tick % 2 === 0)) s.ghosts.forEach(g => munGhost(s, g));
+    munHitGhost();
+    if (!s.grid.some(r => r.includes(".") || r.includes("o"))) { s.lvl++; s.grid = MAZE.map(r => r.split("").map(ch => ch === "P" || ch === "G" ? " " : ch)); s.flashT = 12; s.flashC = "#3DC46B"; }
+    setTxt("gm-sc", s.score); setTxt("gm-lives", "❤️".repeat(s.lives) || "💔"); setTxt("gm-lv", s.lvl);
+  }
+  function munGhost(s, g) {
+    const opts = Object.keys(DIRS).filter(d => walk(s, g.x + DIRS[d][0], g.y + DIRS[d][1]));
+    const back = { up: "down", down: "up", left: "right", right: "left" }[g.d]; let c = opts.filter(d => d !== back); if (!c.length) c = opts;
+    const dist = d => Math.abs(g.x + DIRS[d][0] - s.px) + Math.abs(g.y + DIRS[d][1] - s.py);
+    c.sort((a, b) => s.fright ? dist(b) - dist(a) : dist(a) - dist(b));
+    g.d = Math.random() < (s.fright ? .7 : .55 + Math.min(.3, s.lvl * .05)) ? c[0] : pickR(c); g.x += DIRS[g.d][0]; g.y += DIRS[g.d][1];
+  }
+  function munHitGhost() {
+    const s = G.st; for (const g of s.ghosts) if (g.x === s.px && g.y === s.py) {
+      if (s.fright) { s.score += 50; g.x = g.hx; g.y = g.hy; s.flashT = 6; s.flashC = "#7048e8"; }
+      else { munLose("👾 Caught! · ¡Te atraparon!"); return; } }
+  }
+  function munLose(m) {
+    const s = G.st; s.lives--; s.flashT = 14; s.flashC = "#F04A4A"; flashMsg = m;
+    if (s.lives <= 0) { finish(s.score, `${s.right} words ✅ · level ${s.lvl}`); draw(); return; }
+    s.px = s.sx; s.py = s.sy; s.dir = null; s.want = null; s.ghosts.forEach(g => { g.x = g.hx; g.y = g.hy; });
+  }
+  function munEat() {
+    const s = G.st, t = s.tokens.find(t => t.x === s.px && t.y === s.py); if (!t) return;
+    if (t.i === s.q.a) { s.score += 100 * s.lvl; s.right++; say(s.q.ans); s.flashT = 8; s.flashC = "#3DC46B"; flashMsg = ""; hit(true, s.q.w); if (G.st === s && !s.done) munNewQ(); }
+    else { s.tokens = s.tokens.filter(x => x !== t); hit(false, s.q.w); munLose(`❌ “${t.txt}” — not this one · no es esa`); }
+  }
+  function munPaint(cv) {
+    const s = G.st, n = 15, cell = arcSize(n, n, 470), W = n * cell; if (cv.width !== W) { cv.width = W; cv.height = W; } const x = cv.getContext("2d");
+    x.fillStyle = "#0c1330"; x.fillRect(0, 0, W, W);
+    s.grid.forEach((r, yy) => r.forEach((c, xx) => { const X = xx * cell, Y = yy * cell;
+      if (c === "#") { x.fillStyle = "#2F4FD6"; x.beginPath(); x.roundRect ? x.roundRect(X + 2, Y + 2, cell - 4, cell - 4, cell * .25) : x.rect(X + 2, Y + 2, cell - 4, cell - 4); x.fill(); }
+      else if (c === ".") { x.fillStyle = "#ffd84d"; x.beginPath(); x.arc(X + cell / 2, Y + cell / 2, cell * .09, 0, 7); x.fill(); }
+      else if (c === "o") { x.font = `${Math.floor(cell * .75)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("⭐", X + cell / 2, Y + cell / 2 + 1); } }));
+    const TC = ["#F04A4A", "#3DC46B", "#F5C518", "#13a8c9"];
+    s.tokens.forEach(t => { const X = (t.x + .5) * cell, Y = (t.y + .5) * cell; x.fillStyle = TC[t.i % 4]; x.beginPath(); x.arc(X, Y, cell * .42, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = `900 ${Math.floor(cell * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(t.i + 1), X, Y + 1); });
+    x.textAlign = "center"; x.textBaseline = "middle"; x.font = `${Math.floor(cell * .85)}px system-ui`;
+    s.ghosts.forEach(g => { x.globalAlpha = s.fright && s.fright < 12 && s.tick % 2 ? .4 : 1; x.fillText(s.fright ? "😱" : "👾", (g.x + .5) * cell, (g.y + .55) * cell); x.globalAlpha = 1; });
+    x.save(); x.translate((s.px + .5) * cell, (s.py + .55) * cell); if (s.dir === "left") x.scale(-1, 1); x.fillText("🐝", 0, 0); x.restore();
+    if (s.flashT > 0) { s.flashT--; x.globalAlpha = .25; x.fillStyle = s.flashC; x.fillRect(0, 0, W, W); x.globalAlpha = 1; }
+    const lg = root() && root().querySelector("#gm-tok"); if (lg && lg.dataset.k !== s.tokens.map(t => t.txt).join("|")) { lg.dataset.k = s.tokens.map(t => t.txt).join("|"); lg.innerHTML = s.tokens.map(t => `<span style="background:${TC[t.i % 4]}">${t.i + 1} · ${esc(t.txt)}</span>`).join(""); }
+    const fm = root() && root().querySelector("#gm-fm"); if (fm && fm.textContent !== flashMsg) fm.textContent = flashMsg;
+  }
+  function munHTML() { const s = G.st;
+    return `<div class="gm-top"><b>🐝 Word Muncher · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    <p class="gm-clue" id="gm-clue">${esc(s.q ? s.q.clue : "")} <small>→ eat the right word · cómete la correcta</small></p>
+    <div class="gm-tok" id="gm-tok"></div><p class="gm-msg" id="gm-fm"></p>
+    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv"></canvas></div></div>${pad("mun")}
+    <p class="gm-help">Arrows / WASD or swipe. Eat dots, avoid the 👾. ⭐ makes them 😱 — then you can catch them! · Flechas o desliza.</p>`; }
+
+  function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
+  function arcAnswer(i) { const s = G.st; if (!s || !s.quiz) return; const q = s.quiz;
+    if (i === q.a) { s.score += s.gain * 2; s.right++; s.lvl = Math.max(1, s.lvl - 1); say(q.ans); hit(true, q.w); s.msg = `✅ ${q.ans}`; }
+    else { s.score += s.gain; hit(false, q.w); s.board.shift(); const row = Array(s.cols).fill("#5d6779"); row[Math.floor(Math.random() * s.cols)] = null; s.board.push(row); s.msg = `❌ ${q.ans}`; }
+    s.quiz = null; if (s.cur) say(s.cur.word.w); }
+  let SW = null;
+  document.addEventListener("pointerdown", ev => { if (ev.target && ev.target.id === "gm-cv" && (G.game === "tet" || G.game === "mun")) { SW = { x: ev.clientX, y: ev.clientY, t: Date.now() }; } });
+  document.addEventListener("pointerup", ev => { if (!SW) return; const dx = ev.clientX - SW.x, dy = ev.clientY - SW.y, ax = Math.abs(dx), ay = Math.abs(dy); SW = null;
+    if (Math.max(ax, ay) < 18) { if (G.game === "tet") arcKey("rot"); return; }
+    if (G.game === "tet") { if (ax > ay) { const n = Math.max(1, Math.round(ax / 28)); for (let k = 0; k < n; k++) arcKey(dx > 0 ? "right" : "left"); } else if (dy > 0) arcKey("drop"); else arcKey("rot"); }
+    else arcKey(ax > ay ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); });
+
   /* ---------- render ---------- */
   let flashMsg = "", flashT = null;
   function flash(m) { flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ""; draw(); }, 1600); }
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML };
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -310,7 +475,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : false;
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : false;
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
@@ -355,6 +520,9 @@
     else if (a === "sent-ok") sentCheck();
     else if (a === "sent-skip") { hit(false, G.st.items[G.st.i].w); G.st.msg = `The sentence was · La oración era: <b>${esc(G.st.items[G.st.i].e)}</b>`; sentNext(); }
     else if (a === "mem") memTap(+b.dataset.i);
+    else if (a === "ak") { arcKey(v); return; }
+    else if (a === "cv") return;
+    else if (a === "aq") arcAnswer(+v);
     draw();
   });
   /* ---------- drag / swipe to select (finger or mouse) for Word search and Boggle ---------- */
@@ -386,6 +554,9 @@
     if ((G.live ? curView() !== "live" : curView() !== "games") || G.paused || !G.st || G.st.done || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
     const k = ev.key.toLowerCase();
+    const AK = { arrowleft: "left", arrowright: "right", arrowup: G.game === "tet" ? "rot" : "up", arrowdown: "down", a: "left", d: "right", w: G.game === "tet" ? "rot" : "up", s: "down", " ": "drop" };
+    if ((G.game === "tet" || G.game === "mun") && AK[k]) { ev.preventDefault(); if (G.st.quiz) return; arcKey(AK[k]); return; }
+    if (G.game === "tet" && G.st.quiz && /^[1-4]$/.test(k)) { arcAnswer(+k - 1); draw(); return; }
     if (G.game === "hang" && /^[a-z]$/.test(k)) { hangKey(k); draw(); }
     else if (G.game === "ana" && /^[a-z]$/.test(k)) { const s = G.st, i = s.tiles.findIndex(x => !x.used && x.ch === k); if (i >= 0) { anaTap(i); draw(); } }
     else if (G.game === "ana" && ev.key === "Backspace") { const s = G.st, i = s.pick.pop(); if (i != null) s.tiles[i].used = false; draw(); ev.preventDefault(); }
@@ -426,6 +597,12 @@
 .gm-mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:620px}.gm-mem button{min-height:82px;border:0;border-radius:12px;background:#13285f;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;padding:6px}
 .gm-mem button.up.en{background:#eef2ff;color:#13285f;border:2px solid #5b7cf2}.gm-mem button.up.es{background:#fff8dd;color:#5a4a00;border:2px solid #f5c518}.gm-mem button.m{background:#c9f1d6 !important;border-color:#3dc46b !important;color:#0b4a22 !important}
 .gm-live .gm-top b:first-child{font-size:1.1rem}.gm-live{max-width:640px;margin:0 auto}
+.gm-arc{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.gm-arc.mun{justify-content:center}.gm-cvw{position:relative;line-height:0}.gm-cvw canvas{border-radius:12px;touch-action:none;display:block;box-shadow:0 6px 20px #0003}
+.gm-side{flex:1;min-width:170px}@media(max-width:700px){.gm-arc{flex-direction:column-reverse;align-items:center;gap:4px}.gm-side{min-width:0;text-align:center}.gm-side .gm-help,.gm-side .gm-lab{display:none}.gm-now{margin:0;font-size:1.05rem}#gm-nx{display:none}.gm-pad{margin:6px 0}.gm-pad button{height:48px}}.gm-now{font-size:1.25rem;margin:2px 0 10px}.gm-pad{display:grid;grid-template-columns:repeat(5,minmax(48px,64px));gap:8px;justify-content:center;margin:12px 0}.gm-arc.mun~.gm-pad{grid-template-columns:repeat(3,64px)}
+.gm-pad button{height:54px;border:0;border-radius:14px;background:#13285f;color:#fff;font-size:1.5rem;cursor:pointer;touch-action:manipulation;user-select:none}.gm-pad button:active{background:#2f5bea}
+.gm-quiz{position:absolute;inset:0;background:#0b1430e6;display:grid;place-items:center;padding:12px;line-height:1.3;border-radius:12px}.gm-quiz>div{text-align:center;color:#fff}.gm-quiz h3{font-size:1.3rem;margin:6px 0 12px}.gm-qt{color:#ffd84d;font-weight:800}.gm-quiz .gm-help{color:#c9d3ff;font-size:.8rem}
+.gm-qo{display:grid;gap:8px}.gm-qo button{border:0;border-radius:12px;padding:12px;font:800 1.05rem system-ui;cursor:pointer;background:#fff;color:#13285f}.gm-qo button:nth-child(1){border-left:8px solid #F04A4A}.gm-qo button:nth-child(2){border-left:8px solid #3DC46B}.gm-qo button:nth-child(3){border-left:8px solid #F5C518}.gm-qo button:nth-child(4){border-left:8px solid #13a8c9}
+.gm-tok{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0}.gm-tok span{color:#fff;font-weight:800;border-radius:999px;padding:5px 12px;text-shadow:0 1px 1px #0005}
 .gm-end{border:2px solid #2f5bea;border-radius:16px;padding:22px;background:#fff;text-align:center;max-width:520px}.gm-big{font-size:3rem;font-weight:800;color:#13285f}
 @media(max-width:560px){.gm-mem{grid-template-columns:repeat(3,1fr)}.gm-ans span{width:32px;height:42px;font-size:1.3rem}.gm-keys button{width:30px;height:42px}.gm-tiles button{width:44px;height:44px}}`;
   document.head.appendChild(css);
