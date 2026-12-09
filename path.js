@@ -156,6 +156,7 @@
       if (["detail", "vocab", "grammar"].every(x => P.done[x] || !B.steps.some(s => s.id === x))) setStep(l.id, "practice", 1);
       prog(l.id).open = 1; } catch (e) { }
     try { if (window.TRACK && TRACK.done) TRACK.done("📖", `${l.level} · ${l.title}: ${B.steps.find(s => s.id === sid).t}${typeof sc === "string" ? " " + sc : ""}`); } catch (e) { }
+    try { window.dispatchEvent(new CustomEvent("td-xp", { detail: { n: 10, src: "path" } })); if (B.steps.every(x => P.done[x.id])) window.dispatchEvent(new CustomEvent("td-xp", { detail: { n: 30, src: "lesson" } })); } catch (e) { }
     persist(); try { stopSpeak(); } catch (e) { } rerender(true);
   }
   document.addEventListener("click", ev => {
@@ -173,7 +174,7 @@
     if (a === "chkpred") { const A = P.a.predict = P.a.predict || { v: [] }; A.chk = 1; const got = (A.v || []).filter(i => B.pred[i] && B.pred[i].ok).length; P.done.predict = got + "/2"; persist(); return rerender(); }
     if (a === "ord") { const A = P.a.order, need = A.got.length; if (+v === need) { A.got.push(+v); A.msg = ""; } else { A.miss++; A.msg = "✗ Not yet — which part comes next? · ¿Cuál sigue?"; } persist(); return rerender(); }
     if (a === "q") { const sid = b.dataset.s, A = P.a[sid], items = B[sid === "detail" ? "det" : sid === "vocab" ? "voc" : "gram"], it = items[A.i];
-      if (A.pick === it.a) return; A.pick = +v; if (!A.tried[A.i]) { A.tried[A.i] = 1; if (+v === it.a) A.ok++; } persist(); return rerender(); }
+      if (A.pick === it.a) return; A.pick = +v; if (!A.tried[A.i]) { A.tried[A.i] = 1; if (+v === it.a) A.ok++; else try { window.dispatchEvent(new CustomEvent("td-miss", { detail: { q: it.q, o: it.o, a: it.a, src: l.level + " · " + l.title } })); } catch (e) { } } persist(); return rerender(); }
     if (a === "qnext") { const sid = b.dataset.s, A = P.a[sid], items = B[sid === "detail" ? "det" : sid === "vocab" ? "voc" : "gram"]; A.pick = null;
       if (A.i + 1 >= items.length) return complete(l, sid, `${A.ok}/${items.length}`); A.i++; persist(); return rerender(); }
     if (a === "gstart") { P.a.grammar = P.a.grammar || { i: 0, ok: 0, tried: {} }; P.a.grammar.started = 1; persist(); return rerender(); }

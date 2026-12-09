@@ -43,7 +43,7 @@
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
   function pickTheme(id) {
-    const T = G.live && G.live.words ? liveThemes() : themes(G.lv, G.src); if (!T.length) return null;
+    const T = G.live && G.live.words ? liveThemes() : G.cw ? [{ id: "cw", name: G.cw.label, words: G.cw.list }] : themes(G.lv, G.src); if (!T.length) return null;
     if (G.thSel && !G.live) { const i = T.findIndex(x => x.id === G.thSel); if (i >= 0) return grow(T, i, id); }
     const ok = T.filter(t => okFor(id, t.words)); if (ok.length) { const t = ok[Math.floor(Math.random() * ok.length)]; return { name: t.name, words: t.words }; }
     return grow(T, Math.floor(Math.random() * T.length), id);
@@ -51,7 +51,7 @@
   const lvLabel = () => (G.live && G.live.words ? "" : G.lv + " · ") + (G.cur ? G.cur.name : "");
   const LVX = { PET: 2, FCE: 3, A0: 0 };
   const lvi = () => { const i = LV.indexOf(G.lv); return i >= 0 ? i : (LVX[G.lv] != null ? LVX[G.lv] : 2); };
-  const gb = () => G.cur ? G.cur.words : G.live && G.live.words ? G.live.words : bank(G.lv, G.src);
+  const gb = () => G.cur ? G.cur.words : G.live && G.live.words ? G.live.words : G.cw ? G.cw.list : bank(G.lv, G.src);
   const single = (b, min, max) => b.filter(x => /^[a-z]+$/i.test(x.w) && x.w.length >= (min || 3) && x.w.length <= (max || 12));
   let DICT = null;
   function known() {
@@ -79,7 +79,7 @@
   /* ---------- state ---------- */
   const G = { lv: null, src: "both", game: null, st: null, timer: null };
   const root = () => G.live ? G.live.el : document.getElementById("v-games");
-  const hit = (ok, w, kind) => { if (ok && G.st && w) (G.st.got = G.st.got || []).push(w); try { if (G.live && G.live.on) G.live.on(ok, w, kind || ""); } catch (e) { } };
+  const hit = (ok, w, kind) => { if (ok && G.st && w) (G.st.got = G.st.got || []).push(w); try { window.dispatchEvent(new CustomEvent(ok ? "td-xp" : "td-miss", { detail: ok ? { n: kind === "bonus" ? 1 : 3, src: "game" } : { w: String(w || "").includes(" = ") ? String(w).split(" = ")[1] : String(w || "").split(" → ")[0], src: "game" } })); } catch (e) { } try { if (G.live && G.live.on) G.live.on(ok, w, kind || ""); } catch (e) { } };
   function stopTimer() { if (G.timer) clearInterval(G.timer); G.timer = null; if (G.arc) { G.arc.stop(); G.arc = null; } }
   function finish(score, detail) {
     if (G.live) { stopTimer(); G.st.done = { score, detail, live: true }; const k = G.st; setTimeout(() => { if (G.live && G.st === k) liveRound(); }, 1600); return; }
@@ -657,6 +657,7 @@
       <p class="sub">${isTeacher() ? "Teacher mode: choose any level. To play with the whole class, use 🎮 Live (Anagram, Missing letters and Sentence builder are there too)." : "Play with the words and verbs of your level. · Juega con el vocabulario y los verbos de tu nivel."}</p></div>
       <div class="gm-bar"><span class="gm-lab">Level · Nivel</span>${levels.map(l => `<button type="button" class="gm-lv" data-g="lv" data-v="${l}" style="--lc:var(--${l.toLowerCase()})" aria-pressed="${G.lv === l}">${l}</button>`).join("")}</div>
       <div class="gm-bar"><span class="gm-lab">Words · Palabras</span>${SRC.map(x => `<button type="button" class="gm-src" data-g="src" data-v="${x[0]}" aria-pressed="${G.src === x[0]}">${x[1]}</button>`).join("")}<small>${n} words · palabras</small></div>
+      ${G.cw ? `<div class="gm-tip">🗺️ Playing with the words of <b>${esc(G.cw.label)}</b> · Jugando con las palabras de tu unidad <button type="button" class="gm-btn g" data-g="cwoff">✕ Use my level words</button></div>` : ""}
       <div class="gm-bar"><span class="gm-lab">Unit · Unidad</span><select class="gm-sel" data-g="th"><option value="">🎲 Random unit · Unidad al azar</option>${themes(G.lv, G.src).map(t => `<option value="${t.id}" ${G.thSel === t.id ? "selected" : ""}>${esc(t.name)} (${t.words.length})</option>`).join("")}</select></div>
       <div class="gm-grid">${GAMES.map(g => { const r = (s[g[0]] || {})[G.lv]; return `<button type="button" class="gm-card" data-g="play" data-v="${g[0]}"><span class="gm-em">${g[1]}</span><b>${g[2]}</b><i>${g[3]}</i><small>${g[4]}</small>${r ? `<em>🏆 Best ${r.best} · ${r.plays}×</em>` : `<em>New</em>`}</button>`; }).join("")}</div>
       ${isTeacher() ? `<div class="gm-tip">🎮 <b>Class mode:</b> open <a href="#live">Live</a>, choose <b>Vocabulary</b> or <b>Verbs</b> + a level, and the game type <b>🔤 Anagram</b>, <b>🎯 Missing letters</b> or <b>🧩 Sentence builder</b>. Your signed-in students join with the PIN.</div>` : ""}`;
@@ -702,6 +703,7 @@
     if (a === "lv") { G.lv = v; G.thSel = null; }
     else if (a === "src") { G.src = v; G.thSel = null; }
     else if (a === "th") return;
+    else if (a === "cwoff") G.cw = null;
     else if (a === "play") { start(v); return; }
     else if (a === "again") { start(G.game); return; }
     else if (a === "menu") { stopTimer(); G.game = null; G.st = null; setAct(null); }
@@ -815,5 +817,5 @@
     const tabs = document.getElementById("tabs"); if (tabs) tabs.style.gridTemplateColumns = "repeat(" + VIEWS.length + ",1fr)";
     if (typeof render === "function") { const base = render; render = function () { base.apply(this, arguments); if (curView() === "games") draw(); }; try { render(); } catch (e) { } }
   }
-  window.GAMES = { draw, bank, myLevels, start, list: GAMES, state: () => G, startLive, stopLive, pause: b => { G.paused = !!b; }, redraw: () => draw() };
+  window.GAMES = { useWords: (list, label, lv) => { G.cw = list && list.length ? { list, label } : null; if (lv) G.lv = lv; G.game = null; G.st = null; stopTimer(); }, draw, bank, myLevels, start, list: GAMES, state: () => G, startLive, stopLive, pause: b => { G.paused = !!b; }, redraw: () => draw() };
 })();
