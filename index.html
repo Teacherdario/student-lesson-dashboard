@@ -913,7 +913,7 @@ function sentenceHtml(l,txt){
 const TABS=[["path","🧭 Step by step"],["read","Read and listen"],["grammar","Grammar"],["vocab","Vocabulary"]];
 function renderReader(){
   const l=byId(S.cur)||LESSONS[0];const p=S.p[l.id]||{};
-  const tab=TABS.some(t=>t[0]===S.tab)&&(S.tab!=="path"||window.PATH)?S.tab:(window.PATH?"path":"read");
+  if(window.PATH&&!S.pathV){S.pathV=1;S.tab="path";}const tab=TABS.some(t=>t[0]===S.tab)&&(S.tab!=="path"||window.PATH)?S.tab:(window.PATH?"path":"read");
   const qs=exQs(l),ans=(S.ex&&S.ex[l.id])||{};
   const sc=k=>{const a=qs.filter(q=>q.kind===k);return a.filter(q=>ans[q.k]===q.a).length+"/"+a.length;};
   const badge={path:window.PATH?PATH.badge(l):"",read:((p.read?1:0)+(p.listen?1:0))+"/2",grammar:sc("g"),vocab:sc("v")};
