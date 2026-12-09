@@ -40,7 +40,7 @@
     });
     // words in context (lesson vq) and grammar (lesson gq)
     const voc = (l.vq || []).map(x => { const o = shufS([x[1], ...shufS(keys.filter(w => w !== x[1]), r).slice(0, 2 + (k >= 3 ? 1 : 0))], r); return { q: x[0], o, a: o.indexOf(x[1]) }; });
-    const gn = Math.min((l.gq || []).length, 5 + k);
+    const gn = Math.min((l.gq || []).length, 8 + k);
     const gram = shufS(l.gq || [], r).slice(0, gn).map(x => ({ q: x.q, o: x.o, a: x.a }));
     // listening: A-levels choose the sentence you hear; B/C type the missing word
     const ls = [];
@@ -108,7 +108,7 @@
     if (s.id === "vocab") return quiz(l, "vocab", B.voc, "🧩 Choose the word that completes the sentence. · Elige la palabra que completa la oración.");
     if (s.id === "grammar") { const A = P.a.grammar || (P.a.grammar = { i: 0, ok: 0, tried: {} });
       const lesson = `<div class="pa-gram"><p><b>When to use it · Cuándo se usa:</b> ${E(l.gr.r)}</p><ul class="form">${l.gr.f.split(" · ").map(x => `<li>${E(x)}</li>`).join("")}</ul>
-        <p><b>Examples from the text · Ejemplos:</b></p><ul class="ex" lang="en">${l.gr.ex.map(x => `<li>${E(x)}</li>`).join("")}</ul><div class="watch"><b>⚠️ Watch out:</b> ${E(l.gr.tip)}</div></div>`;
+        <p><b>Examples from the text · Ejemplos:</b></p><ul class="ex" lang="en">${l.gr.ex.map(x => `<li>${E(x)}</li>`).join("")}</ul><div class="watch"><b>⚠️ Watch out:</b> ${E(l.gr.tip)}</div>${window.GX_HTML ? GX_HTML(l) : ""}</div>`;
       if (!A.started) return lesson + `<div class="row"><button class="btn primary" data-pa="gstart">Practise · Practicar (${B.gram.length}) →</button></div>`;
       return `<details class="pa-mini"><summary>📐 See the rule again · Ver la regla</summary>${lesson}</details>` + quiz(l, "grammar", B.gram, "📐 Choose the correct answer. · Elige la respuesta correcta."); }
     if (s.id === "listen") { const A = P.a.listen || (P.a.listen = { i: 0, ok: 0 }); const it = B.ls[A.i];

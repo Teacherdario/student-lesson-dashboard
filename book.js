@@ -109,6 +109,7 @@ BOOK.words = list => list.forEach(r => { BOOK.extra[r[0].toLowerCase()] = { w: r
     else if (gr.tip) h += `<div class="bk-box mist"><span class="bk-lab">⚠️ Watch out · Cuidado</span><p>${escB(gr.tip)}</p></div>`;
     const ex = U.ex || (gr.ex || []).map(x => [x, ""]);
     if (ex.length) h += `<h3 class="bk-h3">Examples <span lang="es">· Ejemplos</span></h3><ul class="bk-exs">${ex.map(e => `<li><span lang="en">${md(e[0])}</span>${sp(e[0].replace(/\*\*|__/g, ""))}${b.es && e[1] ? `<br><span class="es" lang="es">${md(e[1])}</span>` : ""}</li>`).join("")}</ul>`;
+    if (!U.use && !U.mist && window.GX_HTML) h += GX_HTML(l);
     if (U.more) h += U.more.map(m => `<div class="bk-box more"><span class="bk-lab">${escB(m[0])}</span>${bi(m[1], m[2])}</div>`).join("");
     h += `</section>`;
     // vocabulary
