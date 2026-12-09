@@ -262,7 +262,12 @@ textarea{width:100%;min-height:220px;border:1px solid var(--line);background:var
   .trow .tog{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.wfb{border:2px solid #2F4FD6}.wfb-sc{font-weight:900;font-size:1.2rem}.wfb-l{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.wfb-l li{border-radius:10px;padding:8px 12px;background:#f3f6ff}.wfb-l li{color:inherit}.wfb-l li.wg{background:#e8f8ee}.wfb-l li.wy{background:#fff8dd}.wfb-l li.wr{background:#ffecec}.wfb-l li.wb{background:#eef2ff}.wfb-l li div{margin-top:4px}.wfb-bad{color:#c4262c;font-weight:700}.wfb-ok{color:#1e7a40;font-weight:700}
+.wfb{border:2px solid #2F4FD6}.wi-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.wi-lv{display:flex;flex-direction:column;align-items:center;min-width:90px}.wi-lv small{color:var(--muted);font-weight:700}.wi-badge{display:block;font:900 2rem/1.1 system-ui;color:#fff;padding:8px 18px;border-radius:14px;margin:4px 0}.wi-lv em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.wi-scale{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;min-width:220px}.wi-scale i{font-style:normal;text-align:center;font-weight:800;padding:8px 0;border-radius:8px;background:var(--line,#e3e7ee);color:var(--muted);opacity:.55}.wi-scale i.on{opacity:1;color:#fff;transform:scale(1.12);box-shadow:0 4px 10px #0002}.wi-scale i.on.A1{background:var(--a1)}.wi-scale i.on.A2{background:var(--a2)}.wi-scale i.on.B1{background:var(--b1)}.wi-scale i.on.B2{background:var(--b2)}.wi-scale i.on.C1{background:var(--c1)}.wi-scale i.on.C2{background:var(--c2)}
+.wi-msg{font-weight:700;margin:12px 0 4px}.wi-graph svg{width:100%;max-width:560px;height:auto;display:block}.wi-key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.8rem;margin:6px 0 8px;color:var(--muted)}
+.wi-text{line-height:2;font-family:Georgia,serif;font-size:1.05rem;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff}.ws{border-radius:4px;padding:2px 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.ws.g{background:#d6f5e0}.ws.y{background:#fff1b8}.ws.r{background:#ffd3cf}
+mark.wm{background:none;border-bottom:3px solid;position:relative;cursor:pointer;color:inherit}mark.wm.s{border-color:#e03131}mark.wm.g{border-color:#f08c00;border-bottom-style:double}mark.wm:focus::after,mark.wm:hover::after{content:attr(data-tip);position:absolute;left:0;top:100%;margin-top:4px;background:#13285f;color:#fff;font:600 .8rem system-ui;padding:5px 8px;border-radius:8px;white-space:nowrap;z-index:5}
+.wi-more summary{cursor:pointer;font-weight:700;margin-top:10px}.wfb-sc{font-weight:900;font-size:1.2rem}.wfb-l{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.wfb-l li{border-radius:10px;padding:8px 12px;background:#f3f6ff}.wfb-l li{color:inherit}.wfb-l li.wg{background:#e8f8ee}.wfb-l li.wy{background:#fff8dd}.wfb-l li.wr{background:#ffecec}.wfb-l li.wb{background:#eef2ff}.wfb-l li div{margin-top:4px}.wfb-bad{color:#c4262c;font-weight:700}.wfb-ok{color:#1e7a40;font-weight:700}
 </style>
 </head>
 <body>
@@ -1005,7 +1010,7 @@ function renderWriting(){
   <div class="head"><h1>Writing assignment</h1>${pill(l.id)}</div>
   <div class="field"><label for="w-pick">Lesson</label><select class="sel" id="w-pick">${LESSONS.map(x=>`<option value="${x.id}" ${x.id===l.id?"selected":""}>${x.level} · ${esc(x.title)}${S.subs[x.id]?" (submitted)":""}</option>`).join("")}</select></div>
   <div class="card"><div class="row"><span class="lvl ${l.level}">${l.level}</span><span class="flabel">Task</span></div><p style="margin-top:8px;max-width:65ch">${esc(l.prompt)}</p><p class="sub" style="margin-top:6px">${l.min} to ${l.max} words</p></div>
-  ${sub?`${wFbHtml(l,sub)}<div class="card sent"><div class="row" style="justify-content:space-between"><span class="pill done">Submitted ${new Date(sub.at).toLocaleDateString(undefined,{day:"numeric",month:"short"})}</span><span class="sub">${words(sub.text)} words</span></div><pre>${esc(sub.text)}</pre></div>
+  ${sub?`${wFbHtml(l,sub)}
   <h2>Revise and resubmit · Corrige y vuelve a enviar</h2>`:""}
   <form id="w-form" class="field" novalidate style="gap:16px">
     <div class="field"><label for="w-text">Your text</label>
@@ -1034,7 +1039,7 @@ function keepDraft(){const t=$("#w-text");if(t){S.drafts[S.wcur]=t.value;save();
 function submit(){
   const l=byId(S.wcur);keepDraft();const text=(S.drafts[l.id]||"").trim();const n=words(text);
   if(n<l.min){wErr=`Your text has ${n} words. Write at least ${l.min} before you submit.`;renderWriting();return;}
-  wErr="";const fb=wFeedback(l,text);S.subs[l.id]={text,audio:"",at:Date.now(),fb};
+  wErr="";const fb=wFeedback(l,text);const prev=S.subs[l.id];const hist=((prev&&prev.hist)||[]).concat([{at:Date.now(),lvl:fb.lvl,r:fb.raw}]).slice(-12);S.subs[l.id]={text,audio:"",at:Date.now(),fb,hist};
   S.drafts[l.id]="";setStep(l.id,"write",1);save();render();try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
 }
 
@@ -1048,7 +1053,7 @@ function wDict(){if(WDICT)return WDICT;WDICT=new Set();const add=w=>{if(w)String
   try{LESSONS.forEach(x=>{x.s.forEach(add);Object.keys(x.g).forEach(add);});}catch(e){}
   try{["A1","A2","B1","B2","C1","C2"].forEach(L=>{(window.VOCAB?VOCAB.units(L):[]).forEach(u=>(u.words||[]).forEach(w=>{add(w.w);add(w.e);}));(window.VERBS?VERBS.units(L):[]).forEach(a=>(a||[]).forEach(v=>{add(v.b);add(v.pa);add(v.pp);add(v.s);}));});}catch(e){}
   "a an i me my mine you your yours he him his she her hers it its we us our they them their is am are was were be been being do does did done have has had not no yes and or but so because if when then than that this these those there here what who whom whose which where why how to of in on at for with from by about into over after before up down out off very too also just only really ok okay".split(" ").forEach(w=>WDICT.add(w));return WDICT;}
-function wFeedback(l,text){
+function wBase(l,text){
   const k={A1:0,A2:1,B1:2,B2:3,C1:4,C2:5}[l.level]??2,n=words(text);
   const sents=text.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean);
   const toks=(text.match(/[A-Za-z][A-Za-z'-]*/g)||[]);
@@ -1075,21 +1080,67 @@ function wFeedback(l,text){
   const avg=sents.length?n/sents.length:0;
   const pts={len:n<l.min?0:n>l.max*1.3?1:2,voc:used.length>=Math.min(3,Object.keys(l.g).length)?2:used.length?1:0,link:links.length>=(k<2?2:3)?2:links.length?1:0,acc:bad.length+mech.length+fix.length===0?2:bad.length+mech.length+fix.length<=2?1:0,var:variety>=(k<2?.5:.55)?2:variety>=.42?1:0};
   const score=Math.round(100*(pts.len+pts.voc+pts.link+pts.acc+pts.var)/10);
-  return{score,n,sents:sents.length,avg:Math.round(avg*10)/10,used,links,bad:bad.slice(0,12),fix:fix.slice(0,10),mech,variety:Math.round(variety*100),pts,k};
+  return{score,n,sentsArr:sents,sents:sents.length,avg:Math.round(avg*10)/10,used,links,bad:bad.slice(0,12),fix:fix.slice(0,10),mech,variety:Math.round(variety*100),pts,k};
+}
+
+let WLV=null;
+function wLv(){if(WLV)return WLV;WLV=new Map();const LV=["A1","A2","B1","B2","C1","C2"],put=(w,i)=>{w=String(w||"").toLowerCase();if(!w||/\s/.test(w))return;if(!WLV.has(w)||WLV.get(w)>i)WLV.set(w,i);};
+  try{const C=window.CEFR_EST||{};LV.forEach((L,i)=>String(C[L]||"").split(" ").forEach(w=>put(w,i)));}catch(e){}
+  try{(window.DICT_DATA&&DICT_DATA.entries||[]).forEach(r=>{const i=LV.indexOf(r[2]);if(i>=0)put(r[0],i);});}catch(e){}
+  try{LV.forEach((L,i)=>{(window.VOCAB?VOCAB.units(L):[]).forEach(u=>(u.words||[]).forEach(w=>put(w.w,i)));(window.VERBS?VERBS.units(L):[]).forEach(a=>(a||[]).forEach(v=>{put(v.b,i);put(v.pa,i);put(v.pp,i);}));});}catch(e){}
+  return WLV;}
+const WSTOP=new Set("a an the and or but so to of in on at for with from by about as is am are was were be been being do does did have has had i me my you your he him his she her it its we us our they them their this that these those there here what who which when where why how not no yes very too also just only than then if because".split(" "));
+function wLevelOf(w){const M=wLv();w=w.toLowerCase();if(M.has(w))return M.get(w);const st=[w.replace(/s$/,""),w.replace(/es$/,""),w.replace(/ies$/,"y"),w.replace(/ed$/,""),w.replace(/ed$/,"e"),w.replace(/ing$/,""),w.replace(/ing$/,"e"),w.replace(/ly$/,""),w.replace(/er$/,""),w.replace(/est$/,"")];for(const x of st)if(M.has(x))return M.get(x);return w.length>=10?3:w.length>=8?2:1;}
+function wFeedback(l,text){
+  const f=wBase(l,text),LV=["A1","A2","B1","B2","C1","C2"];
+  const toks=(text.match(/[A-Za-z][A-Za-z'-]*/g)||[]).map(t=>t.toLowerCase()),cont=toks.filter(t=>!WSTOP.has(t)&&t.length>2);
+  const lvls=cont.map(wLevelOf).sort((a,b)=>a-b);const p80=lvls.length?lvls[Math.floor(lvls.length*.85)]:0,adv=lvls.length?lvls.filter(x=>x>=2).length/lvls.length:0;
+  const lex=Math.min(5,p80*.7+adv*6);
+  const sl=f.avg,sent=sl<7?.3:sl<10?1:sl<13?2:sl<17?3:sl<22?4:4.5;
+  const S=f.sentsArr||[],marks=S.map(x=>(x.match(/\b(because|when|if|although|though|while|which|who|whose|whom|unless|whereas|despite|since|so that|in order to|whether|until|once)\b/gi)||[]).length+(x.match(/\b(have|has|had)\s+(\w+ed|been|gone|done|seen|made|taken|given|written|known|become|found|told)\b/gi)||[]).length+(x.match(/\b(is|are|was|were|be|been|being)\s+\w+ed\b/gi)||[]).length+(x.match(/\b(could|should|might|would|must|may)\b/gi)||[]).length);
+  const struct=Math.min(5,(S.length?marks.reduce((a,b)=>a+b,0)/S.length:0)*2.2);
+  const LK=[["and","but","because","then","so","also","or"],["first","after","when","later","finally"],["however","although","while","for example","as well as"],["moreover","therefore","whereas","in addition","on the other hand","for instance","despite","as a result"],["nevertheless","furthermore","consequently","in contrast","admittedly","that said","not only"],["albeit","hence","notwithstanding","insofar","thereby"]];
+  let link=0;LK.forEach((a,i)=>{if(a.some(w=>new RegExp("\\b"+w+"\\b","i").test(text)))link=i;});
+  const errs=(f.fix||[]).length+f.bad.length+f.mech.length,rate=errs/Math.max(1,f.n/100);
+  const awl=cont.length?cont.reduce((x,w)=>x+w.length,0)/cont.length:0,aw=Math.max(0,Math.min(5,(awl-4.6)*1.6));let raw=.32*lex+.2*sent+.18*struct+.14*link*1.15+.16*aw+.15;raw-=Math.min(1.1,rate*.11);
+  if(f.n<35)raw=Math.min(raw,1.2);else if(f.n<70)raw=Math.min(raw,2.2);else if(f.n<120)raw=Math.min(raw,3.4);
+  raw=Math.max(0,Math.min(5.49,raw));const li=Math.round(raw),band=raw-li<-.17?"low":raw-li>.17?"high":"";
+  // sentence feedback
+  const bad=new Set(f.bad.map(x=>x.toLowerCase())),fx=f.fix||[];
+  const sents=S.map(x=>{let iss=0;const lx=x.toLowerCase();(x.match(/[A-Za-z][A-Za-z'-]*/g)||[]).forEach(t=>{if(bad.has(t.toLowerCase()))iss++;});fx.forEach(q=>{if(lx.includes(q[0].toLowerCase()))iss++;});if(/^[a-z]/.test(x))iss++;if(/(^|\s)i(\s|'|,|$)/.test(x))iss++;if(/\b(\w+)\s+\1\b/i.test(x))iss++;
+    const w=words(x),simple=w<5||(f.k>=2&&w<8&&!/\b(because|when|if|although|which|who|that|but|so)\b/i.test(x));return{t:x,c:iss>=2?"r":iss===1||simple||w>(f.k<2?25:f.k<4?35:45)?"y":"g"};});
+  return Object.assign(f,{lvl:LV[li],li,band,raw:Math.round(raw*100)/100,sentFb:sents,lex:Math.round(lex*10)/10,struct:Math.round(struct*10)/10});
+}
+function wMarkText(t,f){
+  const bad=new Set((f.bad||[]).map(x=>x.toLowerCase())),fix={};(f.fix||[]).forEach(q=>{if(!/\s/.test(q[0]))fix[q[0].toLowerCase()]=q[1];});
+  return esc(t).replace(/[A-Za-z][A-Za-z'-]*/g,w=>{const lw=w.toLowerCase();if(fix[lw])return`<mark class="wm g" tabindex="0" data-tip="Grammar/word form → ${esc(fix[lw])}">${w}</mark>`;if(bad.has(lw))return`<mark class="wm s" tabindex="0" data-tip="Check the spelling · Revisa la ortografía">${w}</mark>`;return w;});
 }
 function wFbHtml(l,sub){
-  const f=sub.fb||wFeedback(l,sub.text);const st=f.score>=85?"🌟🌟🌟":f.score>=65?"🌟🌟":f.score>=40?"🌟":"💪";
+  const f=sub.fb&&sub.fb.lvl?sub.fb:wFeedback(l,sub.text);const LV=["A1","A2","B1","B2","C1","C2"],li=f.li,ti=LV.indexOf(l.level);
+  const msg=li>ti?"🎉 Great! Your writing is above the level of this lesson. · ¡Excelente! Tu texto está por encima del nivel de la lección.":li===ti?"👍 Well done! Your writing matches the level of this lesson. · ¡Bien! Tu texto corresponde al nivel de la lección.":"💪 Keep going! Use the feedback below to reach the lesson level. · ¡Sigue así! Usa la retroalimentación para llegar al nivel.";
+  const hist=(sub.hist||[]).slice(-8);
+  const graph=hist.length>1?`<div class="wi-graph"><div class="flabel">Your progress · Tu progreso</div><svg viewBox="0 0 ${Math.max(360,hist.length*60)} 130" aria-label="Level by version">${[0,1,2,3,4,5].map(i=>`<line x1="22" x2="${Math.max(360,hist.length*60)}" y1="${115-i*20}" y2="${115-i*20}" stroke="#e3e7ee"/><text x="2" y="${112-i*20}" font-size="9" fill="#8a93a6">${LV[i]}</text>`).join("")}<polyline fill="none" stroke="#2F4FD6" stroke-width="3" points="${hist.map((h,i)=>`${i*60+30},${115-h.r*20}`).join(" ")}"/>${hist.map((h,i)=>`<circle cx="${i*60+30}" cy="${115-h.r*20}" r="5" fill="#2F4FD6"/><text x="${i*60+30}" y="128" font-size="9" text-anchor="middle" fill="#5d6779">v${i+1}</text>`).join("")}</svg></div>`:"";
+  const sents=(f.sentFb||[]).map(x=>`<span class="ws ${x.c}">${wMarkText(x.t,f)}</span>`).join(" ");
+  return`<div class="card wfb wi"><div class="wi-top"><div class="wi-lv"><small>Your level · Tu nivel</small><b class="wi-badge" style="background:var(--${f.lvl.toLowerCase()})">${f.lvl}</b><em>${f.band==="high"?"high · alto":f.band==="low"?"low · bajo":""}</em></div>
+    <div class="wi-scale">${LV.map((L,i)=>`<i class="${i===li?"on":""} ${L}">${L}</i>`).join("")}</div></div>
+    <p class="wi-msg">${msg}</p><p class="sub">Submitted ${new Date(sub.at).toLocaleDateString(undefined,{day:"numeric",month:"short"})} · ${words(sub.text)} words · Version ${(sub.hist||[1]).length}</p>${graph}
+    <div class="flabel" style="margin-top:12px">Your text with feedback · Tu texto con retroalimentación</div>
+    <div class="wi-key"><span class="ws g">Good sentence · Bien</span><span class="ws y">Could be improved · Se puede mejorar</span><span class="ws r">Needs attention · Revísala</span><span><mark class="wm s">word</mark> spelling</span><span><mark class="wm g">word</mark> grammar · tap it</span></div>
+    <div class="wi-text" lang="en">${sents}</div>
+    <details class="wi-more"><summary>📋 More details · Más detalles (${f.score}/100)</summary>${wBaseHtml(l,f)}</details>
+    <p class="sub">Automatic feedback estimate. Your teacher can also read your text. · Estimación automática; tu maestro también puede leer tu texto.</p></div>`;
+}
+function wBaseHtml(l,f){const st=f.score>=85?"🌟🌟🌟":f.score>=65?"🌟🌟":f.score>=40?"🌟":"💪";
   const row=(ok,t,es,d)=>`<li class="${ok===2?"wg":ok===1?"wy":"wr"}"><b>${ok===2?"✅":ok===1?"🟡":"🔴"} ${t}</b> <span class="sub">${es}</span>${d?`<div>${d}</div>`:""}</li>`;
   const keys=Object.keys(l.g);
-  return`<div class="card wfb"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Feedback · Retroalimentación</h2><span class="wfb-sc">${st} ${f.score}/100</span></div>
-  <ul class="wfb-l">
+  return`<ul class="wfb-l">
   ${row(f.pts.len,`Length: ${f.n} words (${l.min}–${l.max})`,"· Extensión",f.n<l.min?"Write a little more to reach the minimum. · Escribe un poco más.":f.n>l.max*1.3?"Your text is long. Try to be more concise. · Intenta ser más breve.":"Good length! · ¡Buena extensión!")}
   ${row(f.pts.voc,`Lesson vocabulary: ${f.used.length} of ${keys.length}`,"· Vocabulario de la lección",f.used.length?`You used: <span class="wfb-ok">${f.used.map(esc).join(", ")}</span>`+(keys.length>f.used.length?`<br>Try also: ${keys.filter(w=>!f.used.includes(w)).slice(0,4).map(esc).join(", ")}`:""):`Try to use some of these words: ${keys.slice(0,5).map(esc).join(", ")}`)}
   ${row(f.pts.link,`Linking words: ${f.links.length}`,"· Conectores",f.links.length?`You used: ${f.links.map(esc).join(", ")}`+(f.pts.link<2?` · Add more to connect your ideas.`:""):`Connect your ideas with words like: ${({0:"and, but, because, then",1:"because, so, then, after, finally",2:"however, although, first, then, finally",3:"however, moreover, therefore, on the other hand",4:"nevertheless, furthermore, consequently, in contrast",5:"nevertheless, furthermore, consequently, albeit"})[f.k]}`)}
   ${row(f.pts.acc,`Spelling, grammar and punctuation`,"· Ortografía, gramática y puntuación",((f.fix||[]).length?`Correct these · Corrige: ${f.fix.map(x=>`<span class="wfb-bad">${esc(x[0])}</span> → <span class="wfb-ok">${esc(x[1])}</span>`).join(" · ")}<br>`:"")+(f.bad.length?`Check the spelling of: <span class="wfb-bad">${f.bad.map(esc).join(", ")}</span><br>`:"")+(f.mech.length?f.mech.map(esc).join("<br>"):"")+(!f.bad.length&&!f.mech.length&&!(f.fix||[]).length?"No problems found. Great! · ¡Sin errores detectados!":""))}
   ${row(f.pts.var,`Word variety: ${f.variety}%`,"· Variedad de palabras",f.pts.var<2?"Try not to repeat the same words. Use synonyms. · Evita repetir palabras.":"Good range of words. · Buena variedad.")}
   <li class="wb"><b>📐 Grammar focus: ${esc(l.gr.t)}</b> <span class="sub">· Revisa que la usaste</span><div>${esc(l.gr.r)} <i>${esc(l.gr.ex[0]||"")}</i></div></li>
-  </ul><p class="sub">This feedback is automatic. Your teacher can also read your text. · Esta retroalimentación es automática; tu maestro también puede leer tu texto.</p></div>`;
+  </ul>`;
 }
 
 /* ---------- progress ---------- */
