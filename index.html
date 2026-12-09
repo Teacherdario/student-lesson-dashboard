@@ -262,6 +262,7 @@ textarea{width:100%;min-height:220px;border:1px solid var(--line);background:var
   .trow .tog{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.wfb{border:2px solid #2F4FD6}.wfb-sc{font-weight:900;font-size:1.2rem}.wfb-l{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.wfb-l li{border-radius:10px;padding:8px 12px;background:#f3f6ff}.wfb-l li{color:inherit}.wfb-l li.wg{background:#e8f8ee}.wfb-l li.wy{background:#fff8dd}.wfb-l li.wr{background:#ffecec}.wfb-l li.wb{background:#eef2ff}.wfb-l li div{margin-top:4px}.wfb-bad{color:#c4262c;font-weight:700}.wfb-ok{color:#1e7a40;font-weight:700}
 </style>
 </head>
 <body>
@@ -998,28 +999,21 @@ function openLesson(id){stopSpeak();play.i=0;glossOpen=null;S.cur=id;S.wcur=id;S
 
 /* ---------- writing ---------- */
 function renderWriting(){
-  const l=byId(S.wcur)||LESSONS[0];const sub=S.subs[l.id];const draft=S.drafts[l.id]||"";const af=audioFiles[l.id];
+  const l=byId(S.wcur)||LESSONS[0];const sub=S.subs[l.id];const draft=S.drafts[l.id]||(sub?sub.text:"");
   const n=words(draft);
   $("#v-writing").innerHTML=`
   <div class="head"><h1>Writing assignment</h1>${pill(l.id)}</div>
   <div class="field"><label for="w-pick">Lesson</label><select class="sel" id="w-pick">${LESSONS.map(x=>`<option value="${x.id}" ${x.id===l.id?"selected":""}>${x.level} · ${esc(x.title)}${S.subs[x.id]?" (submitted)":""}</option>`).join("")}</select></div>
   <div class="card"><div class="row"><span class="lvl ${l.level}">${l.level}</span><span class="flabel">Task</span></div><p style="margin-top:8px;max-width:65ch">${esc(l.prompt)}</p><p class="sub" style="margin-top:6px">${l.min} to ${l.max} words</p></div>
-  ${sub?`<div class="card sent"><div class="row" style="justify-content:space-between"><span class="pill done">Submitted ${new Date(sub.at).toLocaleDateString(undefined,{day:"numeric",month:"short"})}</span><span class="sub">${words(sub.text)} words${sub.audio?" · audio: "+esc(sub.audio):""}</span></div><pre>${esc(sub.text)}</pre></div>
-  <h2>${"Revise and resubmit"}</h2>`:""}
+  ${sub?`${wFbHtml(l,sub)}<div class="card sent"><div class="row" style="justify-content:space-between"><span class="pill done">Submitted ${new Date(sub.at).toLocaleDateString(undefined,{day:"numeric",month:"short"})}</span><span class="sub">${words(sub.text)} words</span></div><pre>${esc(sub.text)}</pre></div>
+  <h2>Revise and resubmit · Corrige y vuelve a enviar</h2>`:""}
   <form id="w-form" class="field" novalidate style="gap:16px">
     <div class="field"><label for="w-text">Your text</label>
       <textarea id="w-text" placeholder="Write your answer here" spellcheck="true" lang="en">${esc(draft)}</textarea>
       <div class="wc"><span id="w-count"></span><span id="w-saved">Draft saves as you type</span></div>
     </div>
-    <div class="field"><label for="w-audio">Audio recording <span class="sub" style="font-weight:400">(optional, read your text aloud)</span></label>
-      <div class="drop" id="w-drop">
-        ${af?`<div class="file"><strong>${esc(af.name)}</strong><span class="sub">${(af.size/1048576).toFixed(1)} MB</span><audio controls src="${af.url}"></audio><button type="button" class="btn" data-act="rmaudio">Remove</button></div>`
-        :`<span>Choose an audio file or drop it here</span><input type="file" id="w-audio" accept="audio/*"><span class="sub">MP3, M4A, WAV or OGG, up to 25 MB</span>`}
-      </div>
-    </div>
     ${wErr?`<p class="err" role="alert">${esc(wErr)}</p>`:""}
-    <div class="row"><button class="btn primary" type="submit">${sub?"Resubmit":"Submit assignment"}</button><button class="btn ghost" type="button" data-act="open" data-id="${l.id}">Back to the text</button></div>
-    <p class="tip">Demo build: submissions stay in this browser and are not sent to a teacher yet.</p>
+    <div class="row"><button class="btn primary" type="submit">${sub?"Resubmit · Reenviar":"Finish and get feedback · Terminar y ver retroalimentación"}</button></div>
   </form>`;
   updCount();
 }
@@ -1040,8 +1034,62 @@ function keepDraft(){const t=$("#w-text");if(t){S.drafts[S.wcur]=t.value;save();
 function submit(){
   const l=byId(S.wcur);keepDraft();const text=(S.drafts[l.id]||"").trim();const n=words(text);
   if(n<l.min){wErr=`Your text has ${n} words. Write at least ${l.min} before you submit.`;renderWriting();return;}
-  wErr="";S.subs[l.id]={text,audio:audioFiles[l.id]?audioFiles[l.id].name:"",at:Date.now()};
-  S.drafts[l.id]="";setStep(l.id,"write",1);save();render();
+  wErr="";const fb=wFeedback(l,text);S.subs[l.id]={text,audio:"",at:Date.now(),fb};
+  S.drafts[l.id]="";setStep(l.id,"write",1);save();render();try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
+}
+
+/* ---------- automatic writing feedback ---------- */
+let WDICT=null,WIRR=null;
+function wIrr(){if(WIRR)return WIRR;WIRR={};try{["A1","A2","B1","B2","C1","C2"].forEach(L=>(window.VERBS?VERBS.units(L):[]).forEach(a=>(a||[]).forEach(v=>{if(!v.b||!v.pa)return;const pa=v.pa.split("/")[0];const reg=[v.b+"ed",v.b+"d",v.b+v.b.slice(-1)+"ed"].concat(/y$/.test(v.b)?[v.b.replace(/y$/,"ied")]:[]).filter(r=>r!==v.b&&!(window.LEX_IPA&&LEX_IPA[r]));if(!v.pa.split("/").some(x=>reg.includes(x)))reg.forEach(r=>{if(r!==pa)WIRR[r]=pa;});})));}catch(e){}
+  Object.assign(WIRR,{buyed:"bought",goed:"went",eated:"ate",drinked:"drank",runned:"ran",swimmed:"swam",teached:"taught",thinked:"thought",catched:"caught",bringed:"brought",writed:"wrote",speaked:"spoke",taked:"took",maked:"made",sayed:"said",payed:"paid",leaved:"left",feeled:"felt",keeped:"kept",sleeped:"slept",meeted:"met",telled:"told",selled:"sold",finded:"found",comed:"came",becomed:"became",gived:"gave",knowed:"knew",seed:"saw",getted:"got",forgetted:"forgot",understanded:"understood",standed:"stood",sitted:"sat",flied:"flew",drived:"drove",rided:"rode",breaked:"broke",choosed:"chose",fighted:"fought",holded:"held",hurted:"hurt",putted:"put",cutted:"cut",setted:"set",spended:"spent",builded:"built",sended:"sent",lended:"lent",losed:"lost",winned:"won",beginned:"began",singed:"sang",growed:"grew",throwed:"threw",drawed:"drew",wored:"wore",weared:"wore",falled:"fell",feeded:"fed",hided:"hid",shaked:"shook",stealed:"stole",waked:"woke",childs:"children",mans:"men",womans:"women",foots:"feet",tooths:"teeth",mouses:"mice",persons:"people",informations:"information",advices:"advice",furnitures:"furniture",homeworks:"homework",peoples:"people",luggages:"luggage",equipments:"equipment"});return WIRR;}
+function wDict(){if(WDICT)return WDICT;WDICT=new Set();const add=w=>{if(w)String(w).toLowerCase().split(/[^a-z']+/).forEach(x=>x&&WDICT.add(x));};
+  try{Object.keys(window.LEX_IPA||{}).forEach(w=>WDICT.add(w));}catch(e){}
+  try{(window.DICT_DATA&&DICT_DATA.entries||[]).forEach(r=>add(r[0]));}catch(e){}
+  try{LESSONS.forEach(x=>{x.s.forEach(add);Object.keys(x.g).forEach(add);});}catch(e){}
+  try{["A1","A2","B1","B2","C1","C2"].forEach(L=>{(window.VOCAB?VOCAB.units(L):[]).forEach(u=>(u.words||[]).forEach(w=>{add(w.w);add(w.e);}));(window.VERBS?VERBS.units(L):[]).forEach(a=>(a||[]).forEach(v=>{add(v.b);add(v.pa);add(v.pp);add(v.s);}));});}catch(e){}
+  "a an i me my mine you your yours he him his she her hers it its we us our they them their is am are was were be been being do does did done have has had not no yes and or but so because if when then than that this these those there here what who whom whose which where why how to of in on at for with from by about into over after before up down out off very too also just only really ok okay".split(" ").forEach(w=>WDICT.add(w));return WDICT;}
+function wFeedback(l,text){
+  const k={A1:0,A2:1,B1:2,B2:3,C1:4,C2:5}[l.level]??2,n=words(text);
+  const sents=text.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean);
+  const toks=(text.match(/[A-Za-z][A-Za-z'-]*/g)||[]);
+  const low=toks.map(t=>t.toLowerCase());
+  const uniq=new Set(low).size, variety=low.length?uniq/low.length:0;
+  const used=Object.keys(l.g).filter(w=>new RegExp("\\b"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\s+/g,"\\s+"),"i").test(text));
+  const LINK={0:["and","but","because","then","also","or","so"],1:["and","but","because","then","so","first","after","when","later","finally"],2:["however","although","because","so","when","while","first","then","finally","also","for example"],3:["however","although","whereas","moreover","therefore","in addition","on the other hand","for instance","despite","as a result"],4:["nevertheless","furthermore","consequently","whereas","notwithstanding","in contrast","admittedly","that said","moreover","not only"],5:["nevertheless","furthermore","consequently","whereas","notwithstanding","in contrast","admittedly","that said","moreover","not only","albeit","hence"]}[k];
+  const links=LINK.filter(w=>new RegExp("\\b"+w+"\\b","i").test(text));
+  const D=wDict(),bad=[],IR=wIrr(),fix=[];
+  low.forEach(w=>{if(IR[w]&&!fix.some(x=>x[0]===w))fix.push([w,IR[w]]);});
+  toks.forEach(t=>{const w=t.toLowerCase();const m=w.match(/^(.+(?:ch|sh|x|ss))s$/);if(m&&D.has(m[1])&&!D.has(w)&&!fix.some(x=>x[0]===w))fix.push([w,m[1]+"es"]);});
+  const GR=[[/\b(we|they|you)\s+was\b/i,"were"],[/\b(he|she|it)\s+don'?t\b/i,"doesn't"],[/\b(he|she|it)\s+were\b/i,"was"],[/\bi\s+(?:am|'m)\s+agree\b/i,"I agree"],[/\bmore\s+(better|worse|bigger|easier)\b/i,"(no “more”)"],[/\b(he|she|it)\s+have\b/i,"has"],[/\bdid\s+not\s+went\b|\bdidn'?t\s+went\b/i,"didn't go"],[/\ba\s+[aeiou]\w+/i,"an"],[/\bi\s+has\b/i,"I have"],[/\bpeople\s+is\b/i,"people are"]];
+  GR.forEach(([re,c])=>{const m=text.match(re);if(m&&!(c==="an"&&/^a\s+(uni|use|eu|one|once)/i.test(m[0])))fix.push([m[0],c]);});
+  toks.forEach((t,i)=>{if(fix.some(x=>x[0]===t.toLowerCase()))return;const w=t.toLowerCase().replace(/'s$|s'$/,"").replace(/^'+|'+$/g,"");if(w.length<3||/^[A-Z]/.test(t)&&i>0&&!/[.!?]\s*$/.test(text.slice(0,text.indexOf(t))))return;
+    const base=w.replace(/n't$/,"").replace(/'(ll|re|ve|d|m)$/,"");if(D.has(w)||D.has(base))return;
+    const stems=[w.replace(/ies$/,"y"),w.replace(/es$/,""),w.replace(/s$/,""),w.replace(/ed$/,""),w.replace(/ed$/,"e"),w.replace(/d$/,""),w.replace(/ing$/,""),w.replace(/ing$/,"e"),w.replace(/([a-z])\1ing$/,"$1"),w.replace(/([a-z])\1ed$/,"$1"),w.replace(/ly$/,""),w.replace(/ily$/,"y"),w.replace(/er$/,""),w.replace(/est$/,""),w.replace(/ied$/,"y")];
+    if(stems.some(x=>x.length>=2&&D.has(x)))return;for(let c=3;c<=w.length-3;c++)if(D.has(w.slice(0,c))&&D.has(w.slice(c)))return;if(!bad.includes(t))bad.push(t);});
+  const mech=[];
+  const noCap=sents.filter(x=>/^[a-z]/.test(x));if(noCap.length)mech.push(`Start every sentence with a capital letter (${noCap.length}). · Empieza cada oración con mayúscula.`);
+  if(/(^|\s)i(\s|'|,|$)/.test(text))mech.push(`Write “I” with a capital letter. · Escribe “I” siempre con mayúscula.`);
+  if(text.trim()&&!/[.!?]["')]?$/.test(text.trim()))mech.push(`End your text with a full stop. · Termina con punto.`);
+  const rep=text.match(/\b(\w+)\s+\1\b/i);if(rep)mech.push(`You repeated “${rep[1]} ${rep[1]}”. · Palabra repetida.`);
+  const longS=sents.filter(x=>words(x)>(k<2?25:k<4?35:45));if(longS.length)mech.push(`${longS.length} sentence(s) are very long. Try splitting them. · Oraciones muy largas.`);
+  const avg=sents.length?n/sents.length:0;
+  const pts={len:n<l.min?0:n>l.max*1.3?1:2,voc:used.length>=Math.min(3,Object.keys(l.g).length)?2:used.length?1:0,link:links.length>=(k<2?2:3)?2:links.length?1:0,acc:bad.length+mech.length+fix.length===0?2:bad.length+mech.length+fix.length<=2?1:0,var:variety>=(k<2?.5:.55)?2:variety>=.42?1:0};
+  const score=Math.round(100*(pts.len+pts.voc+pts.link+pts.acc+pts.var)/10);
+  return{score,n,sents:sents.length,avg:Math.round(avg*10)/10,used,links,bad:bad.slice(0,12),fix:fix.slice(0,10),mech,variety:Math.round(variety*100),pts,k};
+}
+function wFbHtml(l,sub){
+  const f=sub.fb||wFeedback(l,sub.text);const st=f.score>=85?"🌟🌟🌟":f.score>=65?"🌟🌟":f.score>=40?"🌟":"💪";
+  const row=(ok,t,es,d)=>`<li class="${ok===2?"wg":ok===1?"wy":"wr"}"><b>${ok===2?"✅":ok===1?"🟡":"🔴"} ${t}</b> <span class="sub">${es}</span>${d?`<div>${d}</div>`:""}</li>`;
+  const keys=Object.keys(l.g);
+  return`<div class="card wfb"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Feedback · Retroalimentación</h2><span class="wfb-sc">${st} ${f.score}/100</span></div>
+  <ul class="wfb-l">
+  ${row(f.pts.len,`Length: ${f.n} words (${l.min}–${l.max})`,"· Extensión",f.n<l.min?"Write a little more to reach the minimum. · Escribe un poco más.":f.n>l.max*1.3?"Your text is long. Try to be more concise. · Intenta ser más breve.":"Good length! · ¡Buena extensión!")}
+  ${row(f.pts.voc,`Lesson vocabulary: ${f.used.length} of ${keys.length}`,"· Vocabulario de la lección",f.used.length?`You used: <span class="wfb-ok">${f.used.map(esc).join(", ")}</span>`+(keys.length>f.used.length?`<br>Try also: ${keys.filter(w=>!f.used.includes(w)).slice(0,4).map(esc).join(", ")}`:""):`Try to use some of these words: ${keys.slice(0,5).map(esc).join(", ")}`)}
+  ${row(f.pts.link,`Linking words: ${f.links.length}`,"· Conectores",f.links.length?`You used: ${f.links.map(esc).join(", ")}`+(f.pts.link<2?` · Add more to connect your ideas.`:""):`Connect your ideas with words like: ${({0:"and, but, because, then",1:"because, so, then, after, finally",2:"however, although, first, then, finally",3:"however, moreover, therefore, on the other hand",4:"nevertheless, furthermore, consequently, in contrast",5:"nevertheless, furthermore, consequently, albeit"})[f.k]}`)}
+  ${row(f.pts.acc,`Spelling, grammar and punctuation`,"· Ortografía, gramática y puntuación",((f.fix||[]).length?`Correct these · Corrige: ${f.fix.map(x=>`<span class="wfb-bad">${esc(x[0])}</span> → <span class="wfb-ok">${esc(x[1])}</span>`).join(" · ")}<br>`:"")+(f.bad.length?`Check the spelling of: <span class="wfb-bad">${f.bad.map(esc).join(", ")}</span><br>`:"")+(f.mech.length?f.mech.map(esc).join("<br>"):"")+(!f.bad.length&&!f.mech.length&&!(f.fix||[]).length?"No problems found. Great! · ¡Sin errores detectados!":""))}
+  ${row(f.pts.var,`Word variety: ${f.variety}%`,"· Variedad de palabras",f.pts.var<2?"Try not to repeat the same words. Use synonyms. · Evita repetir palabras.":"Good range of words. · Buena variedad.")}
+  <li class="wb"><b>📐 Grammar focus: ${esc(l.gr.t)}</b> <span class="sub">· Revisa que la usaste</span><div>${esc(l.gr.r)} <i>${esc(l.gr.ex[0]||"")}</i></div></li>
+  </ul><p class="sub">This feedback is automatic. Your teacher can also read your text. · Esta retroalimentación es automática; tu maestro también puede leer tu texto.</p></div>`;
 }
 
 /* ---------- progress ---------- */
