@@ -71,7 +71,7 @@
     ["mem", "🃏", "Memory", "Memorama", "Match each English word with its Spanish meaning."],
     ["tet", "🧱", "Word Blocks", "Bloques de palabras", "Stack the falling word-blocks. Every line you clear opens a word challenge!"],
     ["mun", "🐝", "Word Muncher", "Come-palabras", "Eat the right English word in the maze — and escape the 👾!"],
-    ["run", "🛹", "Word Runner", "Corre y aprende", "Run, jump and switch lanes — go through the sign with the right word. Faster and faster!"],
+    ["run", "🏃", "Word Runner", "Corre y aprende", "Run, jump and switch lanes — go through the sign with the right word. Faster and faster!"],
     ["cross", "🐔", "Word Crossing", "Cruza la calle", "Help the chicken cross the road: grab the simple past of the verb or the English word for the Spanish one. Watch out for cars!"]
   ];
   const gName = id => (GAMES.find(g => g[0] === id) || [])[2] || id;
@@ -538,7 +538,7 @@
   /* ---- 🛹 Word Runner: endless run, switch lanes, jump, go through the right word ---- */
   const PZ_ = .9;
   function runNew() {
-    G.st = { lane: 1, jump: 0, objs: [], dist: 0, next: 10, v: 9, score: 0, lives: 3, right: 0, lvl: 1, q: null, gateOn: false, sinceGate: 0, inv: 0, flashT: 0, flashC: "", pool: crossPool(), vocab: crossVocab(), t: 0 };
+    G.st = { lane: 1, lx: 1, tilt: 0, coins: 0, pops: [], jump: 0, objs: [], dist: 0, next: 10, v: 9, score: 0, lives: 3, right: 0, lvl: 1, q: null, gateOn: false, sinceGate: 0, inv: 0, flashT: 0, flashC: "", pool: crossPool(), vocab: crossVocab(), t: 0 };
     const s = G.st; s.q = makeQ(s, 3); s.paint = runPaint; G.arc = arcLoop(runStep, () => 33); if (s.q.kind === "past") say(s.q.w);
   }
   function runSpawn(s) {
@@ -556,10 +556,11 @@
       if (pz > PZ_ && o.z <= PZ_ && !o.done) { o.done = true; runCross(s, o); if (G.st !== s || s.done) return; } }
     s.objs = s.objs.filter(o => o.z > -2);
     s.v = Math.min(30, s.v + dt * .06);
+    const dl = s.lane - s.lx; s.lx += Math.sign(dl) * Math.min(Math.abs(dl), dt * 9); s.tilt *= .85; s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0);
     if (Math.floor(s.t * 10) % 5 === 0) { setTxt("gm-sc", s.score); }
   }
   function runCross(s, o) {
-    if (o.k === "coin") { if (o.lane === s.lane && s.jump < .45) { s.score += 5; } return; }
+    if (o.k === "coin") { if (o.lane === s.lane) { o.got = true; s.coins++; s.score += 10; s.pops.push({ t: "+10 🪙", life: .7, lane: s.lane }); setTxt("gm-sc", s.score); setTxt("gm-coins", s.coins); coinSnd(); } return; }
     if (o.k === "gate") { s.gateOn = false; const w = o.words[s.lane], tr = s.q.kind === "tr", lbl = tr ? `${s.q.es} = ${s.q.ans}` : `${s.q.w} → ${s.q.ans}`;
       if (w === s.q.ans) { s.right++; s.score += 100 * s.lvl; s.flashT = 8; s.flashC = "#3DC46B"; say(tr ? s.q.ans : `${s.q.w}, ${s.q.ans}`); flashMsg = `✅ ${lbl} · 💨 Faster! · ¡Más rápido!`; s.v = Math.min(30, s.v * 1.1 + .6); s.lvl = 1 + Math.floor(s.right / 3); hit(true, lbl); }
       else { hit(false, lbl); runHurt(s, `❌ ${lbl}`); }
@@ -571,7 +572,31 @@
   function runHurt(s, m) { s.lives--; s.inv = 1.4; s.flashT = 12; s.flashC = "#F04A4A"; flashMsg = m; setTxt("gm-fm", esc(m)); setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives)));
     if (s.lives <= 0) { finish(s.score, `${s.right} correct ✅ · ${Math.round(s.dist)} m`); draw(); } }
   function runMove(a) { const s = G.st; if (!s || s.done || G.paused) return;
-    if (a === "left") s.lane = Math.max(0, s.lane - 1); else if (a === "right") s.lane = Math.min(2, s.lane + 1); else if ((a === "up" || a === "rot" || a === "drop") && s.jump <= 0) s.jump = .75; }
+    if (a === "left") { s.lane = Math.max(0, s.lane - 1); s.tilt = -1; } else if (a === "right") { s.lane = Math.min(2, s.lane + 1); s.tilt = 1; } else if ((a === "up" || a === "rot" || a === "drop") && s.jump <= 0) s.jump = .75; }
+  let AC = null;
+  function coinSnd() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = "square"; o.frequency.setValueAtTime(988, t); o.frequency.setValueAtTime(1319, t + .07); g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .23); } catch (e) { } }
+  /* Original mascot "Lexi": a kid with a blue cap, yellow hoodie and a green book-backpack, seen from behind while running */
+  function drawRunner(x, cx, footY, h, t, air, tilt) {
+    const u = h / 100, ph = t * 15, sw = Math.sin(ph), bob = air ? 0 : Math.abs(Math.cos(ph)) * 4 * u;
+    x.save(); x.translate(cx, footY - bob); x.rotate((tilt || 0) * .18); x.lineCap = "round"; x.lineJoin = "round";
+    const leg = (side, lift) => { const hx = side * 9 * u, hy = -48 * u; const kneeY = hy + (24 - lift * 10) * u, footY2 = air ? hy + 30 * u : -lift * 16 * u;
+      x.strokeStyle = "#1b2a5c"; x.lineWidth = 11 * u; x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx + side * 2 * u, kneeY); x.lineTo(hx, footY2 - 4 * u); x.stroke();
+      x.fillStyle = "#fff"; x.strokeStyle = "#d6336c"; x.lineWidth = 2.5 * u; x.beginPath(); x.ellipse(hx, footY2 - 2 * u, 8 * u, 5 * u, 0, 0, 7); x.fill(); x.stroke(); };
+    const L = air ? .8 : Math.max(0, sw), Rr = air ? .8 : Math.max(0, -sw);
+    leg(-1, L); leg(1, Rr);
+    const arm = (side, up) => { x.strokeStyle = "#F5C518"; x.lineWidth = 9 * u; const sx = side * 18 * u, sy = -84 * u, ex = side * (27 + (air ? 6 : 0)) * u, ey = air ? sy - 26 * u : sy + (22 - up * 18) * u;
+      x.beginPath(); x.moveTo(sx, sy); x.lineTo(ex, (sy + ey) / 2); x.lineTo(ex - side * 3 * u, ey); x.stroke(); x.fillStyle = "#f1c27d"; x.beginPath(); x.arc(ex - side * 3 * u, ey, 4.5 * u, 0, 7); x.fill(); };
+    x.fillStyle = "#F5C518"; x.strokeStyle = "#c99a00"; x.lineWidth = 2 * u; x.beginPath(); x.roundRect ? x.roundRect(-18 * u, -92 * u, 36 * u, 46 * u, 10 * u) : x.rect(-18 * u, -92 * u, 36 * u, 46 * u); x.fill(); x.stroke();
+    arm(-1, air ? 1 : Math.max(0, -sw)); arm(1, air ? 1 : Math.max(0, sw));
+    x.fillStyle = "#3DC46B"; x.strokeStyle = "#1e7a40"; x.beginPath(); x.roundRect ? x.roundRect(-14 * u, -88 * u, 28 * u, 30 * u, 7 * u) : x.rect(-14 * u, -88 * u, 28 * u, 30 * u); x.fill(); x.stroke();
+    x.fillStyle = "#fff"; x.font = `900 ${Math.max(6, 11 * u)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("ABC", 0, -73 * u);
+    x.fillStyle = "#f1c27d"; x.beginPath(); x.arc(0, -104 * u, 14 * u, 0, 7); x.fill();
+    x.fillStyle = "#5a3a22"; x.beginPath(); x.arc(0, -101 * u, 14 * u, .15 * Math.PI, .85 * Math.PI); x.fill();
+    x.fillStyle = "#2F4FD6"; x.beginPath(); x.arc(0, -108 * u, 15 * u, Math.PI, 2 * Math.PI); x.fill(); x.fillRect(-15 * u, -109 * u, 30 * u, 4 * u);
+    x.fillStyle = "#1e3aa8"; x.beginPath(); x.ellipse(0, -96 * u + 0, 9 * u, 3 * u, 0, 0, 7); x.fill();
+    x.fillStyle = "#F04A4A"; x.beginPath(); x.arc(0, -123 * u, 3.5 * u, 0, 7); x.fill();
+    x.restore();
+  }
   function runPaint(cv) {
     const s = G.st, r = root(), W = Math.min(520, (r ? r.clientWidth : 360) - 8), H = Math.max(300, Math.min(Math.round(W * 1.15), window.innerHeight - (window.innerWidth < 700 ? 330 : 280)));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d");
@@ -586,9 +611,12 @@
       const bw = Math.min(W - 10, x.measureText(tx).width + 30); x.fillStyle = "#13285fe6"; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, 8, bw, fs * 1.8, fs * .9) : x.rect((W - bw) / 2, 8, bw, fs * 1.8); x.fill(); x.fillStyle = "#fff"; x.textBaseline = "middle"; x.fillText(tx, W / 2, 8 + fs * .9); }
     const objs = s.objs.filter(o => o.z > -1 && o.z < 42).sort((a, b) => b.z - a.z);
     let playerDrawn = false;
-    const drawPlayer = () => { playerDrawn = true; const sc = proj(PZ_), jy = s.jump > 0 ? Math.sin((1 - s.jump / .75) * Math.PI) * H * .16 : 0; x.globalAlpha = s.inv > 0 && Math.floor(s.inv * 10) % 2 ? .35 : 1; x.font = `${Math.floor(W * .14 * sc)}px system-ui`; x.textBaseline = "bottom"; x.textAlign = "center";
-      x.fillStyle = "#0003"; x.beginPath(); x.ellipse(LX(s.lane, PZ_), Y(PZ_) - 4, W * .06, W * .015, 0, 0, 7); x.fill(); x.fillStyle = "#000"; x.fillText("🛹", LX(s.lane, PZ_), Y(PZ_) - jy + W * .02); x.fillText("🏃", LX(s.lane, PZ_), Y(PZ_) - jy - W * .03); x.globalAlpha = 1; };
+    const drawPlayer = () => { playerDrawn = true; const sc = proj(PZ_), px = W / 2 + (s.lx - 1) * W * .3 * sc, py = Y(PZ_), jt = s.jump > 0 ? 1 - s.jump / .75 : 0, jy = s.jump > 0 ? Math.sin(jt * Math.PI) * H * .17 : 0;
+      x.fillStyle = "#0003"; x.beginPath(); x.ellipse(px, py - 3, W * .055 * (1 - jy / H), W * .014, 0, 0, 7); x.fill();
+      x.globalAlpha = s.inv > 0 && Math.floor(s.inv * 10) % 2 ? .35 : 1; drawRunner(x, px, py - jy, W * .2 * sc, s.t, s.jump > 0, s.tilt); x.globalAlpha = 1;
+      s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 2); x.fillStyle = "#F5C518"; x.strokeStyle = "#7a5200"; x.lineWidth = 3; x.font = `900 ${Math.floor(W * .05)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; const yy = py - W * .26 - (0.7 - p.life) * 70; x.strokeText(p.t, px, yy); x.fillText(p.t, px, yy); x.globalAlpha = 1; }); };
     for (const o of objs) {
+      if (o.got) continue;
       if (!playerDrawn && o.z < PZ_) drawPlayer();
       const sc = proj(o.z), yy = Y(o.z); x.textAlign = "center"; x.textBaseline = "bottom";
       if (o.k === "gate") { for (let l = 0; l < 3; l++) { const cx = LX(l, o.z), w = W * .27 * sc, h = W * .09 * sc; x.fillStyle = "#555"; x.fillRect(cx - w / 2, yy - h * 2.2, 3 * sc + 1, h * 2.2); x.fillRect(cx + w / 2 - 3 * sc, yy - h * 2.2, 3 * sc + 1, h * 2.2);
@@ -601,10 +629,10 @@
     x.fillStyle = "#fff"; x.font = "800 13px system-ui"; x.textAlign = "right"; x.textBaseline = "bottom"; x.fillText(`${Math.round(s.dist)} m · ${Math.round(s.v * 3.6)} km/h`, W - 8, H - 6);
   }
   function runHTML() { const s = G.st;
-    return `<div class="gm-top"><b>🛹 Word Runner · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    return `<div class="gm-top"><b>🏃 Word Runner · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>🪙 <b id="gm-coins">${s.coins}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv"></canvas></div></div><div class="gm-pad run"><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="up">▲ Jump</button><button type="button" data-g="ak" data-v="right">▶</button></div>
-    <p class="gm-help">Run through the yellow sign with the right answer (the <b>simple past</b> or the <b>English word</b>). ◀ ▶ change lanes, ▲ jump over 🚧, dodge the 🚃. Every right answer makes you faster! · Pasa por el letrero correcto; cada acierto te hace más rápido.</p>`; }
+    <p class="gm-help">Run through the yellow sign with the right answer (the <b>simple past</b> or the <b>English word</b>). ◀ ▶ change lanes, ▲ jump over 🚧, dodge the 🚃, collect 🪙 (+10). Every right answer makes you faster! · Pasa por el letrero correcto; cada acierto te hace más rápido.</p>`; }
   function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "run") { runMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
   function arcAnswer(i) { const s = G.st; if (!s || !s.quiz) return; const q = s.quiz;
     if (i === q.a) { s.score += s.gain * 2; s.right++; s.lvl = Math.max(1, s.lvl - 1); say(q.ans); hit(true, q.w); s.msg = `✅ ${q.ans}`; }
