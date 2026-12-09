@@ -100,16 +100,18 @@
       <div class="co-lvs">${levels.map(L => { const s2 = lessonsOf(L).map(unitState), d = s2.filter(s => s.test).length; return `<button type="button" class="co-lv" data-co="lv" data-v="${L}" aria-pressed="${V.lv === L}" style="--lc:var(--${L.toLowerCase()})"><b>${L}</b><small>${d}/${s2.length}</small></button>`; }).join("")}</div>
       <div class="co-prog"><div class="co-bar"><i style="width:${ls.length ? Math.round(100 * done / ls.length) : 0}%;background:var(--${V.lv.toLowerCase()})"></i></div><span>${done} / ${ls.length} units passed · unidades aprobadas</span></div>
       ${all ? `<div class="card co-certc"><span>🏆</span><div><b>Level ${V.lv} complete! · ¡Nivel terminado!</b><p class="sub">${cert ? "You earned your certificate." : "Get your certificate."}</p></div><button class="btn primary" data-co="cert">🎓 ${cert ? "View" : "Get"} certificate · Certificado</button></div>` : ""}
-      <div class="co-path">${ls.map((l, i) => { const s = st[i], cur = i === next, cls = s.n === 4 ? "done" : cur ? "cur" : s.n ? "half" : ""; const ph = typeof PHOTOS !== "undefined" && PHOTOS[l.id];
+      ${[0, 5].filter(b => b < ls.length).map(b0 => { const idx = ls.map((_, i) => i).filter(i => i >= b0 && i < b0 + 5), dn = idx.filter(i => st[i].n === 4).length, k = V.lv + b0, op = OPENB[k] != null ? OPENB[k] : (next < 0 ? b0 === 0 : next >= b0 && next < b0 + 5);
+        return `<details class="acc co-blk" data-cob="${k}" ${op ? "open" : ""}><summary>${b0 === 0 ? "🚩 Part 1" : "🏁 Part 2"} · Units ${b0 + 1}–${idx[idx.length - 1] + 1} <span class="sub">${idx.map(i => st[i].n === 4 ? "✅" : i === next ? "▶️" : "⚪").join("")}</span><span class="sub">${dn}/${idx.length}</span></summary><div class="acc-b">
+      <div class="co-path">${idx.map(i => { const l = ls[i], s = st[i], cur = i === next, cls = s.n === 4 ? "done" : cur ? "cur" : s.n ? "half" : ""; const ph = typeof PHOTOS !== "undefined" && PHOTOS[l.id];
         return `<button type="button" class="co-node ${cls} ${i % 2 ? "r" : "l"}" data-co="unit" data-v="${l.id}" style="--lc:var(--${V.lv.toLowerCase()})">
-          <span class="co-dot">${s.n === 4 ? "✓" : i + 1}</span><span class="co-card">${ph ? `<img src="${ph.src}" alt="" loading="lazy" width="80" height="60">` : ""}<span><small>Unit ${i + 1} · ${E(l.topic)}</small><b>${E(l.title)}</b><span class="co-st">${["📖", "🎤", "🎮", "📝"].map((ic, k) => `<i class="${[s.path, s.speak, s.game, s.test][k] ? "on" : ""}">${ic}</i>`).join("")}<em>${s.best ? starTxt(s.stars) : ""}</em></span>${cur ? `<span class="co-go">▶ Continue · Continuar</span>` : ""}</span></span></button>`; }).join("")}</div></div>`;
+          <span class="co-dot">${s.n === 4 ? "✓" : i + 1}</span><span class="co-card">${ph ? `<img src="${ph.src}" alt="" loading="lazy" width="80" height="60">` : ""}<span><small>Unit ${i + 1} · ${E(l.topic)}</small><b>${E(l.title)}</b><span class="co-st">${["📖", "🎤", "🎮", "📝"].map((ic, k) => `<i class="${[s.path, s.speak, s.game, s.test][k] ? "on" : ""}">${ic}</i>`).join("")}<em>${s.best ? starTxt(s.stars) : ""}</em></span>${cur ? `<span class="co-go">▶ Continue · Continuar</span>` : ""}</span></span></button>`; }).join("")}</div></div></details>`; }).join("")}</div>`;
   }
   function unitHTML(l) {
     const s = unitState(l), u = U(l.id), i = lessonsOf(l.level).indexOf(l), ph = typeof PHOTOS !== "undefined" && PHOTOS[l.id];
     const st = (n, ic, t, es, d, sub, btn, act) => `<div class="co-sta ${d ? "done" : ""}"><span class="co-num">${d ? "✓" : n}</span><div class="co-sb"><b>${ic} ${t}</b> <span class="sub">${es}</span><p class="sub">${sub}</p></div><button type="button" class="btn ${d ? "" : "primary"}" data-co="${act}">${btn}</button></div>`;
     return `<div class="co"><button type="button" class="co-back" data-co="map">← My course · Mi curso</button>
       <div class="card co-uh" style="--lc:var(--${l.level.toLowerCase()})">${ph ? `<img src="${ph.src}" alt="" width="600" height="400">` : ""}<div><small><span class="lvl ${l.level}">${l.level}</span> Unit ${i + 1} · ${E(l.topic)}</small><h1>${E(l.title)}</h1>
-        <p class="flabel">🎯 In this unit · En esta unidad</p><ul class="co-can">${canDo(l).map(t => `<li>${E(t)}</li>`).join("")}</ul><p class="sub">⏱ About 40–60 minutes · Unos 40–60 minutos</p></div></div>
+        <details class="co-goals"><summary>🎯 In this unit · En esta unidad <span class="sub">(${canDo(l).length})</span></summary><ul class="co-can">${canDo(l).map(t => `<li>${E(t)}</li>`).join("")}</ul></details><p class="sub">⏱ About 40–60 minutes · Unos 40–60 minutos</p></div></div>
       <div class="co-stas">
       ${st(1, "📖", "Lesson step by step", "· Lección paso a paso", s.path, `Read, listen, vocabulary, grammar, speaking and writing (${s.pathN}/${s.pathT} steps).`, s.path ? "Review · Repasar" : s.pathN ? "Continue · Continuar" : "Start · Empezar", "lesson")}
       ${st(2, "🎤", "Speaking lab", "· Laboratorio de habla", s.speak, REC ? `Read sentences aloud and answer a question. The app checks your pronunciation.${u.speak != null ? ` Best: <b>${u.speak}%</b>` : ""}` : "Speaking check needs Chrome or Edge (computer or Android). · Necesita Chrome o Edge.", s.speak ? "Again · Otra vez" : "Start · Empezar", "speak")}
@@ -171,6 +173,8 @@
   }
   const top = () => { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { } };
 
+  const OPENB = {};
+  document.addEventListener("click", e => { const sm = e.target.closest && e.target.closest(".co-blk>summary"); if (!sm) return; const d = sm.parentElement; setTimeout(() => { OPENB[d.dataset.cob] = d.open; }, 0); });
   /* ---------- actions ---------- */
   document.addEventListener("click", ev => {
     const b = ev.target.closest("#v-course [data-co]"); if (!b) return; const a = b.dataset.co, v = b.dataset.v, l = V.unit && byId(V.unit);
@@ -224,6 +228,7 @@
 .co-card{display:flex;gap:10px;align-items:center;flex:1;background:var(--surface,#fff);border:1.5px solid var(--line);border-radius:16px;padding:10px;transition:transform .15s}.co-node:hover .co-card{transform:translateY(-2px);border-color:var(--lc)}.co-node.cur .co-card{border:2px solid var(--lc)}.co-card img{width:70px;height:56px;object-fit:cover;border-radius:10px;flex:none}
 .co-card>span{display:flex;flex-direction:column;gap:2px;min-width:0}.co-card small{color:var(--muted);font-weight:700;font-size:.72rem;text-transform:uppercase}.co-card b{font-size:1rem}.co-st{display:flex;gap:4px;align-items:center}.co-st i{font-style:normal;filter:grayscale(1);opacity:.35}.co-st i.on{filter:none;opacity:1}.co-st em{font-style:normal;color:#d99a00;margin-left:4px;letter-spacing:1px}.co-go{color:var(--lc);font-weight:800;font-size:.85rem}
 @media(max-width:640px){.co-path::before{left:22px}.co-node{width:100%}.co-node.l,.co-node.r{justify-self:stretch;flex-direction:row;padding:0 0 0 54px}.co-node.l .co-dot,.co-node.r .co-dot{left:0;right:auto}}
+.co-blk .co-path{margin:6px 0}.co-goals>summary{cursor:pointer;font-weight:800;margin:6px 0}.co-head .sub{max-width:60ch}
 .co-back{border:0;background:none;color:#2f5bea;font:inherit;font-weight:700;cursor:pointer;padding:4px 0;margin-bottom:6px}
 .co-uh{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:16px;border-top:6px solid var(--lc)}.co-uh img{width:100%;height:100%;max-height:220px;object-fit:cover;border-radius:12px}.co-uh h1{margin:4px 0 8px}@media(max-width:640px){.co-uh{grid-template-columns:1fr}}
 .co-can{margin:4px 0;padding-left:0;list-style:none}.co-can li{padding:3px 0}.co-can li::before{content:"✔ ";color:#1e9e4b;font-weight:900}
