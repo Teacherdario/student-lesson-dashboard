@@ -213,6 +213,8 @@
   /* ================= the Grammar view ================= */
   let VLV = "", VQ = "";
   function myLv() { const c = window.TD_CODES || []; const l = c.find(x => LV.includes(x)); return l || "A1"; }
+  const GACC = {};
+  document.addEventListener("click", e => { const sm = e.target.closest && e.target.closest(".gr-acc>summary"); if (!sm) return; const d = sm.parentElement; setTimeout(() => { GACC[d.dataset.gacc] = d.open; }, 0); });
   function drawView() {
     const sec = document.getElementById("v-grammar"); if (!sec) return; if (!VLV) VLV = myLv();
     const g = st() || {}; const q = VQ.toLowerCase();
@@ -220,9 +222,10 @@
     const card = t => { const r = (g[t.id] || {}).r || {}; const n = Object.keys(r).length; const avg = n ? Math.round(Object.values(r).reduce((a, x) => a + x.best, 0) / n) : 0;
       return `<button type="button" class="gr-tc ${n === 10 ? "all" : ""}" data-gv="open" data-id="${t.id}"><span class="gr-em">${t.em || "📐"}</span><span class="gr-tt"><b>${esc(t.t)}</b><small class="es">${esc(t.es)}</small></span><span class="gr-pr">${n ? `${n}/10 · <b class="${cls(avg)}">${avg}%</b>` : '<span class="gr-sub">new</span>'}</span><i style="width:${n * 10}%"></i></button>`; };
     const cnt = l => TOP.filter(t => t.lv === l).length;
-    sec.innerHTML = `<div class="gr-view"><div class="gr-head"><div><h1>📐 Grammar · Gramática</h1><p class="gr-sub">Every grammar topic from A1 to C2: explanation in English and Spanish, all the forms, and 10 practice sets. Tap any word to translate it. · Toda la gramática de A1 a C2 con explicación en inglés y español y 10 prácticas.</p></div><input id="gr-q" type="search" placeholder="🔍 Search a topic · Busca un tema" value="${esc(VQ)}"></div>
+    sec.innerHTML = `<div class="gr-view"><div class="gr-head"><div><h1>📐 Grammar · Gramática</h1><p class="gr-sub gr-desc">Every grammar topic from A1 to C2: explanation in English and Spanish, all the forms, and 10 practice sets. Tap any word to translate it. · Toda la gramática de A1 a C2 con explicación en inglés y español y 10 prácticas.</p></div><input id="gr-q" type="search" placeholder="🔍 Search a topic · Busca un tema" value="${esc(VQ)}"></div>
       <div class="gr-lvs">${LV.map(l => `<button type="button" data-gv="lv" data-v="${l}" style="--lc:var(--${l.toLowerCase()})" aria-pressed="${!q && VLV === l}">${l}<small>${cnt(l) ? cnt(l) + " topics" : "soon"}</small></button>`).join("")}</div>
-      ${list.length ? `<div class="gr-grid">${list.map(card).join("")}</div>` : `<div class="gr-card"><p>${q ? "No topics found. · No hay temas." : `Level ${VLV} topics are coming soon. · Los temas de ${VLV} llegan pronto.`}</p></div>`}</div>`;
+      ${list.length ? (q ? `<div class="gr-grid">${list.map(card).join("")}</div>` : (() => { const done = t => Object.keys(((g[t.id] || {}).r) || {}).length >= 10; const bs = []; for (let i = 0; i < list.length; i += 6) bs.push(list.slice(i, i + 6)); const first = bs.findIndex(b => b.some(t => !done(t)));
+        return bs.map((b, i) => { const k = VLV + i, d = b.filter(done).length, op = GACC[k] != null ? GACC[k] : i === (first < 0 ? 0 : first); return `<details class="acc gr-acc" data-gacc="${k}" ${op ? "open" : ""}><summary>📚 Topics ${i * 6 + 1}–${i * 6 + b.length} · Temas <span class="sub">${b.map(t => t.em || "📐").join(" ")}</span><span class="sub">${d}/${b.length} ✓</span></summary><div class="acc-b"><div class="gr-grid">${b.map(card).join("")}</div></div></details>`; }).join(""); })()) : `<div class="gr-card"><p>${q ? "No topics found. · No hay temas." : `Level ${VLV} topics are coming soon. · Los temas de ${VLV} llegan pronto.`}</p></div>`}</div>`;
     const inp = sec.querySelector("#gr-q"); inp.oninput = () => { VQ = inp.value; drawView(); const i2 = document.getElementById("gr-q"); i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); };
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-gv]"); if (!b) return; if (b.dataset.gv === "lv") { VLV = b.dataset.v; VQ = ""; drawView(); } if (b.dataset.gv === "open") open(b.dataset.id); });

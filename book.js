@@ -137,7 +137,12 @@ BOOK.words = list => list.forEach(r => { BOOK.extra[r[0].toLowerCase()] = { w: r
     else h += renderCourse(b.c);
     return h;
   }
-  function draw() { const s = document.getElementById("v-book"); if (s) s.innerHTML = html(); }
+  const ACCO = {};
+  function accify(h) { const b = B(), key = b.u || b.c; let i = 0;
+    return h.replace(/<section class="card bk-sec">(<h2 class="bk-h">[\s\S]*?<\/h2>)([\s\S]*?)<\/section>/g, (m, hd, body) => { const k = key + ":" + i, op = ACCO[k] != null ? ACCO[k] : (b.u ? i === 0 : false); i++;
+      return `<details class="card bk-sec bk-acc" data-acck="${k}" ${op ? "open" : ""}><summary>${hd}</summary>${body}</details>`; }); }
+  document.addEventListener("click", e => { const sm = e.target.closest && e.target.closest(".bk-acc>summary"); if (!sm) return; const d = sm.parentElement; setTimeout(() => { ACCO[d.dataset.acck] = d.open; }, 0); });
+  function draw() { const s = document.getElementById("v-book"); if (s) s.innerHTML = accify(html()); }
   BOOK.draw = draw; BOOK.renderCourse = renderCourse; BOOK.renderUnit = renderUnit; BOOK.allowed = allowed; BOOK.lessonsOf = lessonsOf; BOOK.cName = cName;
 
   document.addEventListener("click", e => {
@@ -226,7 +231,8 @@ BOOK.words = list => list.forEach(r => { BOOK.extra[r[0].toLowerCase()] = { w: r
 .bk-cb{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--sunken);cursor:pointer}.bk-cb input{width:20px;height:20px;margin-top:2px}
 .bk-score{font-weight:800;font-size:1.2rem;color:var(--good)}
 .bk-intro{font-size:1.02rem}
-.bk-tr summary{cursor:pointer;color:var(--accent);font-weight:600}`;
+.bk-tr summary{cursor:pointer;color:var(--accent);font-weight:600}
+.bk-acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center}.bk-acc>summary::-webkit-details-marker{display:none}.bk-acc>summary .bk-h{margin:0;flex:1}.bk-acc>summary::after{content:"▾";font-size:1.3rem;color:var(--muted);transition:transform .2s}.bk-acc:not([open])>summary::after{transform:rotate(-90deg)}.bk-acc[open]>summary{margin-bottom:10px}.bk-acc:not([open]){padding-top:12px;padding-bottom:12px}`;
   document.head.appendChild(css);
 
   if (!VIEWS.some(x => x[0] === "book")) {
