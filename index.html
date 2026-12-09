@@ -910,16 +910,17 @@ function sentenceHtml(l,txt){
   });
   return out;
 }
-const TABS=[["read","Read and listen"],["grammar","Grammar"],["vocab","Vocabulary"]];
+const TABS=[["path","🧭 Step by step"],["read","Read and listen"],["grammar","Grammar"],["vocab","Vocabulary"]];
 function renderReader(){
   const l=byId(S.cur)||LESSONS[0];const p=S.p[l.id]||{};
-  const tab=TABS.some(t=>t[0]===S.tab)?S.tab:"read";
+  const tab=TABS.some(t=>t[0]===S.tab)&&(S.tab!=="path"||window.PATH)?S.tab:(window.PATH?"path":"read");
   const qs=exQs(l),ans=(S.ex&&S.ex[l.id])||{};
   const sc=k=>{const a=qs.filter(q=>q.kind===k);return a.filter(q=>ans[q.k]===q.a).length+"/"+a.length;};
-  const badge={read:((p.read?1:0)+(p.listen?1:0))+"/2",grammar:sc("g"),vocab:sc("v")};
+  const badge={path:window.PATH?PATH.badge(l):"",read:((p.read?1:0)+(p.listen?1:0))+"/2",grammar:sc("g"),vocab:sc("v")};
   let body;
   const ph=PHOTOS[l.id];const lo=l.level[0]==="A",hi=l.level[0]==="C";
-  if(tab==="read")body=`
+  if(tab==="path")body=PATH.html(l);
+  else if(tab==="read")body=`
   <div class="card warm"><div class="flabel">Before you read</div>
     ${ph?`<figure><img src="${ph.src}" alt="Photo for the reading “${esc(l.title)}”" width="600" height="400"><figcaption>Photo by ${ph.page?`<a href="${esc(ph.page)}">${esc(ph.by)}</a>`:esc(ph.by)} on Unsplash</figcaption></figure>`:""}
     <ol class="wq">
@@ -993,7 +994,7 @@ function exHtml(l,kind){
   <div class="row">${all?(kind==="g"?`<button class="btn primary" data-act="tab" data-v="vocab">Go to vocabulary</button>`:`<button class="btn primary" data-act="write" data-id="${l.id}">Go to the writing task</button>`):""}<button class="btn" data-act="exreset" data-kind="${kind}" ${started?"":"disabled"}>Start again</button></div>`;
 }
 function glossHtml(l){return glossOpen&&l.g[glossOpen]?`<div class="note" role="status"><b>${esc(glossOpen)}</b> · ${esc(l.g[glossOpen])}</div>`:"";}
-function openLesson(id){stopSpeak();play.i=0;glossOpen=null;S.cur=id;S.wcur=id;S.tab="read";S.sub="learn";prog(id).open=1;save();go("reader");}
+function openLesson(id){stopSpeak();play.i=0;glossOpen=null;S.cur=id;S.wcur=id;S.tab=window.PATH?"path":"read";S.sub="learn";prog(id).open=1;save();go("reader");}
 
 /* ---------- writing ---------- */
 function renderWriting(){
@@ -1133,7 +1134,7 @@ render();
 <script src="weld-1.js?v=918c7404"></script>
 <script src="weld-2.js?v=988b4675"></script>
 <script src="weld-3.js?v=caf9549f"></script>
-<script src="weld-4.js?v=f5fa0ee2"></script><script src="work.js?v=da341b39"></script><script src="track.js?v=ad8020b0"></script><script src="minis.js?v=79891716"></script><script src="gram-a1.js?v=cd3097e8"></script><script src="gram-a2.js?v=3d45ce6e"></script><script src="gram-b1.js?v=33dbd92a"></script><script src="gram-b2.js?v=5195954a"></script><script src="gram-c1.js?v=45263226"></script><script src="gram-c2.js?v=015cac2f"></script><script src="gram.js?v=718ce89a"></script><script src="tools-more.js?v=503c48c4"></script><script src="tools-lex.js?v=f253c339"></script><script src="games.js?v=e0118877"></script>
+<script src="weld-4.js?v=f5fa0ee2"></script><script src="work.js?v=da341b39"></script><script src="track.js?v=ad8020b0"></script><script src="minis.js?v=79891716"></script><script src="gram-a1.js?v=cd3097e8"></script><script src="gram-a2.js?v=3d45ce6e"></script><script src="gram-b1.js?v=33dbd92a"></script><script src="gram-b2.js?v=5195954a"></script><script src="gram-c1.js?v=45263226"></script><script src="gram-c2.js?v=015cac2f"></script><script src="gram.js?v=718ce89a"></script><script src="tools-more.js?v=503c48c4"></script><script src="tools-lex.js?v=f253c339"></script><script src="games.js?v=e0118877"></script><script src="path.js?v=f0c20442"></script>
 
 <!-- Sign-in and cloud saving (Firebase). Added for the GitHub Pages copy. -->
 <style>
