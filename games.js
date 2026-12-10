@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -74,6 +74,8 @@
     ["inv", "👾", "Verb Invaders", "Invasores de verbos", "The verb appears in Spanish — shoot the English verb before it lands. Dodge the bombs!"],
     ["cmd", "🪖", "Word Commando", "Comando de palabras", "Run, jump and shoot! Hit the stick-man enemy carrying the right English word. Bosses, power-ups and 2-player mode!"],
     ["myth", "⚔️", "Myth Warrior", "Guerrero mítico", "Sword-and-shield battle! Strike the warrior with the right English word, fill your Fury, defeat the Cyclops. 1–2 players."],
+    ["nin", "🥷", "Ninja Blade", "Espada ninja", "Swipe to slice the scroll with the right English word. Avoid wrong scrolls and bombs, build combos!"],
+    ["snp", "🎯", "Word Sniper", "Francotirador", "Look through the scope and hit the bandit holding the right English word. Hold your breath, mind the wind!"],
     ["kart", "🏎️", "Verb Kart", "Carrera de verbos", "Kart race! Drive through the gate with the English verb for a turbo. Beat 5 rivals in 3 laps!"],
     ["pkart", "🏁", "Phrasal Kart", "Carrera de phrasal verbs", "Kart race with phrasal verbs: the right gate gives you a turbo, the wrong one makes you spin!"],
     ["pinv", "🛸", "Phrasal Verbs Invaders", "Invasores de phrasal verbs", "The meaning appears in Spanish — shoot the right phrasal verb. Similar ones try to trick you!"],
@@ -309,7 +311,7 @@
     const render = () => { const c = root() && root().querySelector("#gm-cv"); if (c && G.st && G.st.paint) G.st.paint(c); };
     requestAnimationFrame(f); return { stop() { alive = false; } };
   }
-  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth"];
+  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp"];
   const PHONE = () => matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) < 820;
   const FULL = () => document.body.classList.contains("gm-full");
   /* canvas size that always fits the screen (phone: everything visible without scrolling) */
@@ -1149,6 +1151,118 @@
     <div class="gm-arc"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
     <div class="gm-pad run cmd myth"><button type="button" data-ck="l">◀</button><button type="button" data-ck="r">▶</button><button type="button" data-ck="j">⤒ Jump</button><button type="button" data-ck="f">⚔️ Strike</button><button type="button" data-ck="x">⚡ Fury</button></div>
     <p class="gm-help">The word appears in Spanish at the top. <b>Strike the warrior whose shield has the right English word</b> — the whole wave falls! Hitting a wrong one: its shield blocks you 🛡️ and it gets angry 😡. Press Strike 3 times for a combo. Every right answer fills your <b>⚡ Fury</b> — at 100% press Fury: 7 seconds unstoppable, faster and with longer reach. Jump over arrows, boulders and shock waves; jump to reach the harpies 🦅. Every 5th wave a <b>CYCLOPS</b>: strike the gem with the right word 3 times. Treasures: 🔥 fire blade · 🪽 winged sandals · ❤️ +1 life.<br><b>1 player:</b> ◀ ▶ / A D move · W jump · F / Space strike · E fury. <b>2 players:</b> P1 = A D W + F + E · P2 = ← → ↑ + L + O. · Golpea al guerrero cuyo escudo tiene la palabra correcta en inglés.</p>`; }
+  function teamBar(x, W, u, by) { if (!(G.live && G.team && G.team.goal)) return; const tm = G.team, k = Math.min(1, tm.done / tm.goal), bw = Math.min(W * .6, 320 * u), bx = (W - bw) / 2; x.fillStyle = "#13285fcc"; x.fillRect(bx, by, bw, 16 * u); x.fillStyle = k >= 1 ? "#ffd54a" : "#3DC46B"; x.fillRect(bx + 2, by + 2, (bw - 4) * k, 16 * u - 4); x.fillStyle = "#fff"; x.font = `800 ${10 * u}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(k >= 1 ? `🏆 Class mission complete! (${tm.done})` : `🤝 Class mission: ${tm.done}/${tm.goal} · 👥 ${tm.n}`, W / 2, by + 8 * u + 1); }
+  function promptBar(x, W, u, s, bg, fg) { if (!s.q) return 0; const tx = `🇲🇽 ${s.q.es} → ${s.q.t === "verb" ? "English verb?" : "English?"}`; let fs = Math.floor(16 * u); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 30 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
+    const bw = Math.min(W - 10, x.measureText(tx).width + 30); x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, 6, bw, fs * 1.8, fs * .9) : x.rect((W - bw) / 2, 6, bw, fs * 1.8); x.fill(); x.fillStyle = fg; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(tx, W / 2, 6 + fs * .9); return 6 + fs * 1.8; }
+  const curName = () => { if (!G.live) G.cur = { name: G.src === "verbs" ? "Verbs · Verbos" : G.src === "vocab" ? "Vocabulary · Vocabulario" : "Verbs + vocabulary", words: [] }; };
+  function arcLives(s) { setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives))); }
+  function arcHurt(s, m, detail) { s.lives--; s.shake = 12; s.flashT = 10; flashMsg = m; setTxt("gm-fm", esc(m)); arcLives(s); if (s.lives <= 0) { finish(s.score, detail()); draw(); return true; } return false; }
+
+  /* ---- 🥷 Ninja Blade: swipe to slice the scroll with the right English word ---- */
+  function ninNew() { curName(); G.st = { items: [], trail: [], parts: [], halves: [], pops: [], lives: 3, score: 0, right: 0, combo: 0, wave: 0, t: 0, next: .8, q: null, pool: cmdPool(), shake: 0, flashT: 0, slashT: 0, missed: false };
+    G.st.paint = ninPaint; G.arc = arcLoop(ninStep, () => 33); }
+  function ninVolley(s) { s.wave++; s.missed = false; s.q = cmdQ(s); const n = Math.min(5, 3 + Math.floor(s.right / 4)), words = shuf([s.q.w, ...s.q.d.slice(0, n - 1)]), lw = LW(), g = 300 + Math.min(220, s.right * 12);
+    words.forEach((w, i) => { const x0 = lw * (.15 + .7 * (i + .5) / words.length) + (Math.random() - .5) * 30, peak = 70 + Math.random() * 70, vy = -Math.sqrt(2 * g * (330 - peak)); s.items.push({ w, ok: w === s.q.w, x: x0, y: 330 + i * 8, vx: (lw / 2 - x0) * .12 + (Math.random() - .5) * 40, vy, g, rot: 0, vr: (Math.random() - .5) * 2, delay: i * .18 + Math.random() * .15, r: 30 }); });
+    if (s.wave >= 2 && Math.random() < .5) { const x0 = lw * (.2 + Math.random() * .6); s.items.push({ bomb: true, w: "💣", x: x0, y: 330, vx: (Math.random() - .5) * 60, vy: -Math.sqrt(2 * g * (330 - 110)), g, rot: 0, vr: 3, delay: .3 + Math.random() * .4, r: 18 }); } }
+  function ninStep() { const s = G.st, dt = .033; s.t += dt; if (s.shake > 0) s.shake--; if (s.slashT > 0) s.slashT -= dt; const det = () => `${s.right} correct ✅ · best combo ${s.best || 0}`;
+    for (const it of s.items) { if (it.delay > 0) { it.delay -= dt; continue; } it.vy += it.g * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.rot += it.vr * dt;
+      if (it.y > 345 && it.vy > 0 && !it.gone) { it.gone = true; if (it.ok && !it.cut) { s.combo = 0; if (!s.missed) { s.missed = true; hit(false, `${s.q.es} = ${s.q.w}`); } if (arcHurt(s, `⬇️ Missed! · ¡Se cayó! ${s.q.es} = ${s.q.w}`, det)) return; } } }
+    s.items = s.items.filter(it => !it.gone && !it.cut);
+    s.halves.forEach(h => { h.vy += 600 * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; }); s.halves = s.halves.filter(h => h.y < 360);
+    s.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 400 * dt; p.life -= dt; }); s.parts = s.parts.filter(p => p.life > 0); s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0);
+    s.trail = s.trail.filter(p => s.t - p.t < .18);
+    if (!s.items.length) { s.next -= dt; if (s.next <= 0) { ninVolley(s); s.next = .7; setTxt("gm-lv", s.wave); } } }
+  function segHit(ax, ay, bx, by, cx, cy, r) { const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((cx - ax) * dx + (cy - ay) * dy) / l2)), px = ax + k * dx - cx, py = ay + k * dy - cy; return px * px + py * py < r * r; }
+  function ninCut(s, a, b) { const det = () => `${s.right} correct ✅ · best combo ${s.best || 0}`;
+    for (const it of s.items) { if (it.cut || it.delay > 0 || it.y > 320) continue; if (!segHit(a.x, a.y, b.x, b.y, it.x, it.y, it.r)) continue; it.cut = true; s.slashT = .2;
+      const ang = Math.atan2(b.y - a.y, b.x - a.x); [-1, 1].forEach(sd => s.halves.push({ w: it.w, side: sd, x: it.x, y: it.y, vx: it.vx + Math.cos(ang + sd * 1.57) * 90, vy: it.vy * .3 + Math.sin(ang + sd * 1.57) * 90 - 60, rot: it.rot, vr: sd * 4, ang, bomb: it.bomb, ok: it.ok }));
+      for (let i = 0; i < 16; i++) s.parts.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 300, vy: (Math.random() - .7) * 300, life: .5, c: it.bomb ? "#ff8a3d" : it.ok ? "#ffd54a" : "#ff6b6b" });
+      if (it.bomb) { boomAt(s, it.x, it.y, "#ff8a3d", 30); s.combo = 0; if (arcHurt(s, "💥 You cut a bomb! · ¡Cortaste una bomba!", det)) return; continue; }
+      if (it.ok) { s.right++; s.combo++; s.best = Math.max(s.best || 0, s.combo); const pts = 100 * Math.min(5, s.combo); s.score += pts; s.pops.push({ t: s.combo > 1 ? `+${pts} ×${s.combo} COMBO` : `+${pts}`, x: it.x, y: it.y - 20, life: 1 }); say(s.q.w); flashMsg = `✅ ${s.q.es} = ${s.q.w}`; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-sc", s.score); hit(true, `${s.q.es} = ${s.q.w}`); if (G.st !== s) return;
+        s.items.forEach(o => { if (!o.cut && !o.bomb) { o.cut = true; s.parts.push({ x: o.x, y: o.y, vx: 0, vy: -40, life: .6, c: "#cfd6df" }); } }); s.next = .7; }
+      else { s.combo = 0; if (!s.missed) { s.missed = true; hit(false, `${s.q.es} = ${s.q.w}`); } if (G.st !== s) return; if (arcHurt(s, `❌ ${it.w} ✗ · ${s.q.es} = ${s.q.w}`, det)) return; } } }
+  function ninPaint(cv) { const s = G.st, [W, H] = arcDims(620, 1.0, 300); const x = fitCv(cv, W, H), u = H / 300, sh = s.shake > 0 ? (Math.random() - .5) * s.shake : 0; s.u = u;
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0c1033"); g.addColorStop(1, "#3a2457"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#f5e6b8"; x.beginPath(); x.arc(W * .78, H * .26, 34 * u, 0, 7); x.fill(); x.fillStyle = "#0c1033"; x.beginPath(); x.arc(W * .78 + 10 * u, H * .26 - 6 * u, 30 * u, 0, 7); x.fill();
+    x.fillStyle = "#1c2a1c"; for (let i = 0; i < 9; i++) { const bx = (i * 61 + 20) * u % W; x.fillRect(bx, H * .35, 5 * u, H); for (let k = 0; k < 6; k++) x.fillRect(bx - 1, H * .35 + k * 40 * u, 7 * u, 2 * u); x.beginPath(); x.ellipse(bx + 10 * u, H * .35 + 20 * u + i * 7 * u, 12 * u, 3 * u, .5, 0, 7); x.fill(); }
+    x.fillStyle = "#2b1b12"; x.fillRect(0, H - 22 * u, W, 22 * u);
+    x.save(); x.translate(40 * u, H - 22 * u); x.strokeStyle = "#111"; x.lineCap = "round"; x.lineWidth = 3 * u; const sl = s.slashT > 0;
+    x.beginPath(); x.moveTo(0, -16 * u); x.lineTo(-6 * u, -8 * u); x.lineTo(-9 * u, 0); x.moveTo(0, -16 * u); x.lineTo(7 * u, -8 * u); x.lineTo(10 * u, 0); x.moveTo(0, -16 * u); x.lineTo(0, -34 * u); x.stroke();
+    x.beginPath(); x.moveTo(0, -31 * u); x.lineTo(sl ? 14 * u : 9 * u, sl ? -40 * u : -22 * u); x.stroke(); x.strokeStyle = "#e9edf2"; x.lineWidth = 2.5 * u; x.beginPath(); x.moveTo(sl ? 14 * u : 9 * u, sl ? -40 * u : -22 * u); x.lineTo(sl ? 34 * u : 24 * u, sl ? -52 * u : -40 * u); x.stroke();
+    x.fillStyle = "#111"; x.beginPath(); x.arc(0, -41 * u, 7 * u, 0, 7); x.fill(); x.fillStyle = "#c0392b"; x.fillRect(-7 * u, -43 * u, 14 * u, 3 * u); x.fillRect(-12 * u, -43 * u + Math.sin(s.t * 9) * u, 6 * u, 2 * u); x.fillStyle = "#fff"; x.fillRect(1 * u, -42 * u, 4 * u, 1.5 * u); x.restore();
+    const drawScroll = (it, half) => { x.save(); x.translate(it.x * u + sh, it.y * u); x.rotate(it.rot); if (it.bomb) { x.font = `${32 * u}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; if (half) { x.beginPath(); x.rect(half < 0 ? -30 * u : 0, -30 * u, 30 * u, 60 * u); x.clip(); } x.fillText("💣", 0, 0); x.restore(); return; }
+      let fs = Math.max(10, 14 * u); x.font = `900 ${fs}px system-ui`; const tw = x.measureText(it.w).width + 22 * u, th = 26 * u; it.r = Math.max(24, tw / u / 2 + 4);
+      if (half) { x.rotate(it.ang - it.rot); x.beginPath(); x.rect(-80 * u, half < 0 ? -80 * u : 0, 160 * u, 80 * u); x.clip(); x.rotate(it.rot - it.ang); }
+      x.fillStyle = "#f3e3b5"; x.strokeStyle = "#8a6a2a"; x.lineWidth = 2; x.beginPath(); x.roundRect ? x.roundRect(-tw / 2, -th / 2, tw, th, 4 * u) : x.rect(-tw / 2, -th / 2, tw, th); x.fill(); x.stroke(); x.fillStyle = "#7a1d1d"; x.fillRect(-tw / 2 - 4 * u, -th / 2 - 2 * u, 5 * u, th + 4 * u); x.fillRect(tw / 2 - 1 * u, -th / 2 - 2 * u, 5 * u, th + 4 * u);
+      x.fillStyle = "#2b1b12"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.w, 0, 1); x.restore(); };
+    s.items.forEach(it => { if (it.delay <= 0) drawScroll(it); }); s.halves.forEach(h => drawScroll(h, h.side));
+    s.parts.forEach(p => { x.globalAlpha = Math.max(0, p.life * 2); x.fillStyle = p.c; x.fillRect(p.x * u - 2, p.y * u - 2, 4, 4); }); x.globalAlpha = 1;
+    if (s.trail.length > 1) { x.strokeStyle = "#ffffffdd"; x.lineCap = "round"; for (let i = 1; i < s.trail.length; i++) { x.lineWidth = Math.max(1, i / s.trail.length * 7 * u); x.beginPath(); x.moveTo(s.trail[i - 1].x * u, s.trail[i - 1].y * u); x.lineTo(s.trail[i].x * u, s.trail[i].y * u); x.stroke(); } }
+    s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 2); x.font = `900 ${15 * u}px system-ui`; x.textAlign = "center"; x.fillStyle = "#ffd54a"; x.strokeStyle = "#000a"; x.lineWidth = 3; const yy = (p.y - (1 - p.life) * 30) * u; x.strokeText(p.t, p.x * u, yy); x.fillText(p.t, p.x * u, yy); }); x.globalAlpha = 1;
+    const pb = promptBar(x, W, u, s, "#0c1033e6", "#ffe9b0"); teamBar(x, W, u, pb + 6);
+    if (s.flashT > 0) { s.flashT--; x.globalAlpha = .25; x.fillStyle = "#F04A4A"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
+  function ninHTML() { const s = G.st; return `<div class="gm-top"><b>🥷 Ninja Blade · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Round <b id="gm-lv">${s.wave}</b></span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p><div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
+    <p class="gm-help">Scrolls fly into the air. <b>Swipe across the scroll with the English word</b> for the Spanish word at the top — slice it before it falls! Don't cut the wrong scrolls or the 💣 bombs. Cut several rounds in a row for a <b>COMBO</b> (up to ×5). Mouse: hold the button and drag · Phone: swipe with your finger. · Desliza para cortar el pergamino con la palabra correcta.</p>`; }
+  let NSW = null;
+  const ninPt = ev => { const c = document.getElementById("gm-cv"), s = G.st; if (!c || !s || !s.u) return null; const r = c.getBoundingClientRect(); return { x: (ev.clientX - r.left) / s.u, y: (ev.clientY - r.top) / s.u, t: s.t }; };
+  document.addEventListener("pointerdown", ev => { if (G.game !== "nin" || !G.st || G.st.done || !ev.target || ev.target.id !== "gm-cv") return; NSW = ev.pointerId; const p = ninPt(ev); if (p) G.st.trail = [p]; ev.preventDefault(); });
+  document.addEventListener("pointermove", ev => { if (NSW !== ev.pointerId || G.game !== "nin" || !G.st || G.st.done) return; const p = ninPt(ev); if (!p) return; const tr = G.st.trail, a = tr[tr.length - 1]; tr.push(p); if (a) ninCut(G.st, a, p); ev.preventDefault(); }, { passive: false });
+  document.addEventListener("pointerup", ev => { if (NSW === ev.pointerId) NSW = null; });
+
+  /* ---- 🎯 Word Sniper: aim through the scope and hit the bandit holding the right English word ---- */
+  function snpNew() { curName(); G.st = { tg: [], parts: [], pops: [], lives: 3, score: 0, right: 0, wave: 0, t: 0, next: .8, q: null, pool: cmdPool(), ax: 200, ay: 150, sway: 0, breath: 0, bcd: 0, wind: 0, timer: 0, shake: 0, flashT: 0, recoil: 0, missed: false, win: [] };
+    const s = G.st; for (let b = 0; b < 3; b++) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) s.win.push({ x: 40 + b * 130 + c * 34, y: 70 + r * 52 }); s.paint = snpPaint; G.arc = arcLoop(snpStep, () => 33); }
+  function snpRound(s) { s.wave++; s.missed = false; s.q = cmdQ(s); const n = Math.min(5, 3 + Math.floor(s.right / 3)), words = shuf([s.q.w, ...s.q.d.slice(0, n - 1)]), wins = shuf(s.win.slice()).slice(0, words.length);
+    s.tg = words.map((w, i) => ({ w, ok: w === s.q.w, wx: wins[i].x, wy: wins[i].y, up: 0, st: "rise", mv: s.right >= 6 && Math.random() < .4 ? (Math.random() < .5 ? -1 : 1) : 0, base: wins[i].x }));
+    s.timer = Math.max(5, 11 - s.right * .3); s.wind = s.right >= 4 ? (Math.random() - .5) * Math.min(1, s.right / 12) * 2 : 0; setTxt("gm-lv", s.wave); }
+  function snpStep() { const s = G.st, dt = .033; s.t += dt; if (s.shake > 0) s.shake--; if (s.recoil > 0) s.recoil -= dt; if (s.breath > 0) s.breath -= dt; if (s.bcd > 0) s.bcd -= dt;
+    const amp = (s.breath > 0 ? 1.2 : 6 + Math.min(6, s.right * .4)); s.sx = Math.sin(s.t * 1.3) * amp + Math.sin(s.t * 2.9) * amp * .4; s.sy = Math.cos(s.t * 1.7) * amp * .8;
+    for (const tg of s.tg) { if (tg.st === "rise") { tg.up = Math.min(1, tg.up + dt * 3); if (tg.up >= 1) tg.st = "on"; } else if (tg.st === "down") { tg.up -= dt * 3; }
+      if (tg.mv && tg.st === "on") { tg.wx += tg.mv * 20 * dt; if (Math.abs(tg.wx - tg.base) > 20) tg.mv *= -1; } if (tg.st === "fall") { tg.fy = (tg.fy || 0) + dt * 220; tg.rot = (tg.rot || 0) + dt * 5; } }
+    s.tg = s.tg.filter(tg => !(tg.st === "down" && tg.up <= 0) && !(tg.st === "fall" && tg.fy > 120));
+    s.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; p.life -= dt; }); s.parts = s.parts.filter(p => p.life > 0); s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0);
+    if (s.q && s.tg.some(t => t.st === "on" || t.st === "rise") && s.tg.some(t => t.ok && t.st !== "fall")) { s.timer -= dt; setTxt("gm-time", Math.max(0, Math.ceil(s.timer)) + "s");
+      if (s.timer <= 0) { s.tg.forEach(t => t.st = "down"); if (!s.missed) { s.missed = true; hit(false, `${s.q.es} = ${s.q.w}`); } if (G.st !== s) return; if (arcHurt(s, `⏰ Time's up! · ¡Se acabó el tiempo! ${s.q.es} = ${s.q.w}`, () => `${s.right} correct ✅ · round ${s.wave}`)) return; s.next = 1.2; s.q = null; } }
+    if (!s.tg.length || !s.q && !s.tg.some(t => t.st !== "down")) { s.next -= dt; if (s.next <= 0) { snpRound(s); s.next = 1; } } }
+  function snpFire() { const s = G.st; if (!s || s.done || s.recoil > 0) return; s.recoil = .45; s.shake = 6;
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime, len = .25, b = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = b; g.gain.value = .2; src.connect(g); g.connect(AC.destination); src.start(t); } catch (e) { }
+    const hx = s.ax + s.sx + s.wind * 14, hy = s.ay + s.sy; s.parts.push({ x: hx, y: hy, vx: 0, vy: 0, life: .4, c: "#fff", ring: 1 });
+    for (const tg of s.tg) { if (tg.st !== "on" && tg.st !== "rise") continue; const top = tg.wy + 34 - 40 * tg.up; if (Math.abs(hx - tg.wx) < 12 && hy > top - 22 && hy < tg.wy + 34) {
+        if (tg.ok) { tg.st = "fall"; s.right++; const pts = 100 + Math.max(0, Math.round(s.timer * 10)); s.score += pts; s.pops.push({ t: `🎯 +${pts}`, x: tg.wx, y: top - 20, life: 1 }); say(s.q.w); flashMsg = `✅ ${s.q.es} = ${s.q.w}`; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-sc", s.score); hit(true, `${s.q.es} = ${s.q.w}`); if (G.st !== s) return; s.tg.forEach(o => { if (o !== tg) o.st = "down"; }); s.q = null; s.next = 1; }
+        else { tg.st = "down"; if (!s.missed) { s.missed = true; hit(false, `${s.q.es} = ${s.q.w}`); } if (G.st !== s) return; arcHurt(s, `❌ ${tg.w} ✗ · ${s.q.es} = ${s.q.w}`, () => `${s.right} correct ✅ · round ${s.wave}`); }
+        return; } } s.pops.push({ t: "miss", x: hx, y: hy - 10, life: .6 }); }
+  function snpScene(x, u, s, lw) { const g = x.createLinearGradient(0, 0, 0, 300 * u); g.addColorStop(0, "#f7a76c"); g.addColorStop(.6, "#f6d49a"); g.addColorStop(1, "#c9b58e"); x.fillStyle = g; x.fillRect(0, 0, lw * u, 300 * u);
+    for (let b = 0; b < 3; b++) { const bx = 26 + b * 130; x.fillStyle = ["#8d6e63", "#7b8794", "#a1887f"][b]; x.fillRect(bx * u, 40 * u, 110 * u, 260 * u); x.fillStyle = "#0002"; x.fillRect(bx * u, 40 * u, 110 * u, 6 * u); }
+    s.win.forEach(w => { x.fillStyle = "#2b2f3a"; x.fillRect((w.x - 13) * u, (w.y - 6) * u, 26 * u, 40 * u); });
+    s.tg.forEach(tg => { x.save(); x.beginPath(); x.rect((tg.base - 34) * u, (tg.wy - 60) * u, 68 * u, 94 * u); if (tg.st !== "fall") x.clip(); const top = tg.wy + 34 - 40 * tg.up + (tg.fy || 0); x.translate(tg.wx * u, top * u); x.rotate(tg.rot || 0);
+      x.strokeStyle = "#111"; x.lineWidth = 2.5 * u; x.lineCap = "round"; x.beginPath(); x.moveTo(0, 8 * u); x.lineTo(0, 30 * u); x.moveTo(0, 14 * u); x.lineTo(-9 * u, 2 * u); x.moveTo(0, 14 * u); x.lineTo(9 * u, 2 * u); x.stroke();
+      x.fillStyle = "#fff"; x.beginPath(); x.arc(0, 0, 7 * u, 0, 7); x.fill(); x.stroke(); x.fillStyle = "#333"; x.fillRect(-7 * u, -3 * u, 14 * u, 3.5 * u); x.fillStyle = "#fff"; x.fillRect(-4 * u, -2.5 * u, 2 * u, 2 * u); x.fillRect(2 * u, -2.5 * u, 2 * u, 2 * u); x.fillStyle = "#222"; x.beginPath(); x.ellipse(0, -6 * u, 9 * u, 3 * u, 0, 0, 7); x.fill();
+      x.restore(); if (tg.st !== "fall" && tg.up > .5) { let fs = Math.max(9, 11 * u); x.font = `900 ${fs}px system-ui`; const tw = x.measureText(tg.w).width + 8 * u, sy = (tg.wy + 34 - 40 * tg.up - 18) * u; x.fillStyle = "#fffaf0"; x.strokeStyle = "#13285f"; x.lineWidth = 1.5; x.fillRect(tg.wx * u - tw / 2, sy - 7 * u, tw, 14 * u); x.strokeRect(tg.wx * u - tw / 2, sy - 7 * u, tw, 14 * u); x.fillStyle = "#13285f"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(tg.w, tg.wx * u, sy + .5); } });
+    s.parts.forEach(p => { x.globalAlpha = Math.max(0, p.life * 2); if (p.ring) { x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(p.x * u, p.y * u, (1 - p.life / .4) * 14 * u + 2, 0, 7); x.stroke(); } x.globalAlpha = 1; }); }
+  function snpPaint(cv) { const s = G.st, [W, H] = arcDims(760, .72, 260); const x = fitCv(cv, W, H), lw0 = 420, u = Math.min(W / lw0, H / 300), ox = (W - lw0 * u) / 2, lw = lw0; s.u = u; s.ox = ox;
+    x.fillStyle = "#111"; x.fillRect(0, 0, W, H); x.save(); x.translate(ox, 0); snpScene(x, u, s, lw); x.restore(); x.fillStyle = "#0007"; x.fillRect(0, 0, W, H);
+    const Z = 2.4, hx = s.ax + s.sx, hy = s.ay + s.sy + (s.recoil > 0 ? -s.recoil * 30 : 0), R = Math.min(W, H) * .3, cx = ox + hx * u, cy = hy * u;
+    x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip(); x.translate(cx, cy); x.scale(Z, Z); x.translate(-cx, -cy); x.translate(ox, 0); snpScene(x, u, s, lw); x.restore();
+    x.strokeStyle = "#111"; x.lineWidth = 6; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke(); x.strokeStyle = "#e33"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx - 6, cy); x.moveTo(cx + 6, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy - 6); x.moveTo(cx, cy + 6); x.lineTo(cx, cy + R); x.stroke(); x.beginPath(); x.arc(cx, cy, 3, 0, 7); x.stroke();
+    if (s.wind) { x.fillStyle = "#fff"; x.font = `800 ${11 * u}px system-ui`; x.textAlign = "left"; x.textBaseline = "bottom"; x.fillText(`🌬️ Wind ${s.wind > 0 ? "→" : "←"} ${Math.abs(s.wind).toFixed(1)} · aim ${s.wind > 0 ? "left" : "right"}`, 10, H - 8); }
+    x.fillStyle = s.breath > 0 ? "#7fd3ff" : s.bcd > 0 ? "#888" : "#fff"; x.font = `800 ${11 * u}px system-ui`; x.textAlign = "right"; x.textBaseline = "bottom"; x.fillText(s.breath > 0 ? "🫁 Steady…" : s.bcd > 0 ? "🫁 recovering" : "🫁 Hold breath ready", W - 10, H - 8);
+    s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 2); x.font = `900 ${15 * u}px system-ui`; x.textAlign = "center"; x.fillStyle = "#ffd54a"; x.strokeStyle = "#000a"; x.lineWidth = 3; x.strokeText(p.t, ox + p.x * u, (p.y - (1 - p.life) * 20) * u); x.fillText(p.t, ox + p.x * u, (p.y - (1 - p.life) * 20) * u); }); x.globalAlpha = 1;
+    const pb = promptBar(x, W, u, s, "#13285fe6", "#fff"); teamBar(x, W, u, pb + 6);
+    if (s.flashT > 0) { s.flashT--; x.globalAlpha = .25; x.fillStyle = "#F04A4A"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
+  function snpBreath() { const s = G.st; if (!s || s.bcd > 0 || s.done) return; s.breath = 2.2; s.bcd = 5; }
+  function snpHTML() { const s = G.st; return `<div class="gm-top"><b>🎯 Word Sniper · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>⏱ <b id="gm-time">–</b></span><span>Round <b id="gm-lv">${s.wave}</b></span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p><div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
+    <div class="gm-pad run snp"><button type="button" data-sn="breath">🫁 Hold breath</button><button type="button" data-sn="fire">🎯 Fire</button></div>
+    <p class="gm-help">Bandits pop up in the windows holding words. <b>Aim with the scope and hit the one with the English word</b> for the Spanish word at the top — before the time runs out! The scope moves a little: use 🫁 <b>Hold breath</b> to keep it steady. Later rounds have moving targets and 🌬️ wind (aim a little against it). Faster hits = more points. Mouse: move to aim, click to fire, Shift = hold breath · Phone: drag on the screen to aim, then tap 🎯 Fire. · Apunta y dispara al bandido con la palabra correcta en inglés.</p>`; }
+  let SNP = null;
+  document.addEventListener("pointermove", ev => { if (G.game !== "snp" || !G.st || G.st.done || !ev.target || ev.target.id !== "gm-cv") return; const s = G.st, c = ev.target.getBoundingClientRect();
+    if (ev.pointerType === "mouse") { s.ax = Math.max(0, Math.min(420, (ev.clientX - c.left - (s.ox || 0)) / s.u)); s.ay = Math.max(0, Math.min(300, (ev.clientY - c.top) / s.u)); }
+    else if (SNP && SNP.id === ev.pointerId) { s.ax = Math.max(0, Math.min(420, SNP.ax + (ev.clientX - SNP.x) / s.u * .7)); s.ay = Math.max(0, Math.min(300, SNP.ay + (ev.clientY - SNP.y) / s.u * .7)); ev.preventDefault(); } }, { passive: false });
+  document.addEventListener("pointerdown", ev => { if (G.game !== "snp" || !G.st || G.st.done) return; const b = ev.target.closest && ev.target.closest("[data-sn]"); if (b) { if (b.dataset.sn === "fire") snpFire(); else snpBreath(); ev.preventDefault(); return; }
+    if (ev.target && ev.target.id === "gm-cv") { if (ev.pointerType === "mouse") { snpFire(); } else { SNP = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, ax: G.st.ax, ay: G.st.ay }; } ev.preventDefault(); } });
+  document.addEventListener("pointerup", ev => { if (SNP && SNP.id === ev.pointerId) SNP = null; });
+  document.addEventListener("keydown", ev => { if (G.game !== "snp" || !G.st || G.st.done) return; const k = ev.key.toLowerCase(); if (k === " " || k === "f" || k === "enter") { snpFire(); ev.preventDefault(); } else if (k === "shift" || k === "b") snpBreath(); else if (k.startsWith("arrow") || "wasd".includes(k)) { const s = G.st, d = 8; if (k === "arrowleft" || k === "a") s.ax -= d; if (k === "arrowright" || k === "d") s.ax += d; if (k === "arrowup" || k === "w") s.ay -= d; if (k === "arrowdown" || k === "s") s.ay += d; ev.preventDefault(); } });
   function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "run") { runMove(a); return; } if (G.game === "inv" || G.game === "pinv") { invMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
   function arcAnswer(i) { const s = G.st; if (!s || !s.quiz) return; const q = s.quiz;
     if (i === q.a) { s.score += s.gain * 2; s.right++; s.lvl = Math.max(1, s.lvl - 1); say(q.ans); hit(true, q.w); s.msg = `✅ ${q.ans}`; }
@@ -1169,8 +1283,8 @@
   /* ---------- render ---------- */
   let flashMsg = "", flashT = null;
   function flash(m) { flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ""; draw(); }, 1600); }
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML };
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -1184,7 +1298,7 @@
       ${isTeacher() ? `<div class="gm-tip">🎮 <b>Class mode:</b> open <a href="#live">Live</a>, choose <b>Vocabulary</b> or <b>Verbs</b> + a level, and the game type <b>🔤 Anagram</b>, <b>🎯 Missing letters</b> or <b>🧩 Sentence builder</b>. Your signed-in students join with the PIN.</div>` : ""}`;
   }
   function topChart() {
-    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
+    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
     const mx = Math.max(1, log[0].score), last = (r.log || [])[(r.log || []).length - 1];
     return `<div class="gm-chart"><h4>🏆 Your top scores · Tus mejores puntajes (${G.lv})</h4>${log.map((x, i) => `<div class="gm-cr${x === last ? " me" : ""}"><span>${["🥇", "🥈", "🥉", "4", "5"][i]}</span><i style="width:${Math.max(6, Math.round(x.score / mx * 100))}%"></i><b>${x.score}</b>${x === last ? "<em>← now</em>" : ""}</div>`).join("")}</div>`;
   }
@@ -1211,7 +1325,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth";
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp";
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
@@ -1302,7 +1416,7 @@
   window.addEventListener("hashchange", () => { if (G.live) return; if (curView() !== "games") { stopTimer(); if (G.game) setAct(null); } else draw(); });
 
   /* ---------- styles ---------- */
-  setTimeout(() => { const c3 = document.createElement("style"); c3.textContent = `.gm-pad.cmd{grid-template-columns:1fr 1fr 1.2fr 1.4fr}.gm-pad.cmd.myth{grid-template-columns:1fr 1fr 1.1fr 1.3fr 1.1fr}.gm-pad.cmd button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.85rem,3.6vw,1.2rem);white-space:nowrap}`; document.head.appendChild(c3); }, 0);
+  setTimeout(() => { const c3 = document.createElement("style"); c3.textContent = `.gm-pad.cmd{grid-template-columns:1fr 1fr 1.2fr 1.4fr}.gm-pad.snp{display:grid;grid-template-columns:1fr 1.4fr;max-width:520px;width:100%;margin:6px auto}.gm-pad.snp button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.9rem,3.8vw,1.2rem)}.gm-pad.cmd.myth{grid-template-columns:1fr 1fr 1.1fr 1.3fr 1.1fr}.gm-pad.cmd button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.85rem,3.6vw,1.2rem);white-space:nowrap}`; document.head.appendChild(c3); }, 0);
   setTimeout(() => { const c4 = document.createElement("style"); c4.textContent = `
 body.gm-full{overflow:hidden;overscroll-behavior:none}
 body.gm-full:not(.gm-inlive) #v-games>.gm,body.gm-full #lv-race{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#f4f6fb);overflow-y:auto;overscroll-behavior:contain;padding:max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));margin:0;box-sizing:border-box}
