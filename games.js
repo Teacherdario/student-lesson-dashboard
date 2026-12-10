@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0, zip: 0, mz: 0 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -76,6 +76,8 @@
     ["myth", "⚔️", "Myth Warrior", "Guerrero mítico", "Sword-and-shield battle! Strike the warrior with the right English word, fill your Fury, defeat the Cyclops. 1–2 players."],
     ["nin", "🥷", "Ninja Blade", "Espada ninja", "Swipe to slice the scroll with the right English word. Avoid wrong scrolls and bombs, build combos!"],
     ["snp", "🎯", "Word Sniper", "Francotirador", "Look through the scope and hit the bandit holding the right English word. Hold your breath, mind the wind!"],
+    ["zip", "⚡", "Turbo Zip", "Súper velocidad", "Run super fast with Zip! Dash through the box with the right English word for a boost. Collect stars, jump on bots."],
+    ["mz", "🌀", "Word Maze 3D", "Laberinto 3D", "Tilt the 3D board and roll the ball onto the pad with the right English word. Watch out for holes!"],
     ["kart", "🏎️", "Verb Kart", "Carrera de verbos", "Kart race! Drive through the gate with the English verb for a turbo. Beat 5 rivals in 3 laps!"],
     ["pkart", "🏁", "Phrasal Kart", "Carrera de phrasal verbs", "Kart race with phrasal verbs: the right gate gives you a turbo, the wrong one makes you spin!"],
     ["pinv", "🛸", "Phrasal Verbs Invaders", "Invasores de phrasal verbs", "The meaning appears in Spanish — shoot the right phrasal verb. Similar ones try to trick you!"],
@@ -311,7 +313,7 @@
     const render = () => { const c = root() && root().querySelector("#gm-cv"); if (c && G.st && G.st.paint) G.st.paint(c); };
     requestAnimationFrame(f); return { stop() { alive = false; } };
   }
-  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp"];
+  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz"];
   const PHONE = () => matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) < 820;
   const FULL = () => document.body.classList.contains("gm-full");
   /* canvas size that always fits the screen (phone: everything visible without scrolling) */
@@ -1021,8 +1023,8 @@
     <div class="gm-arc"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
     <div class="gm-pad run cmd"><button type="button" data-ck="l">◀</button><button type="button" data-ck="r">▶</button><button type="button" data-ck="j">⤒ Jump</button><button type="button" data-ck="f">🔫 Fire</button></div>
     <p class="gm-help">The word appears in Spanish at the top. <b>Shoot the enemy carrying the English word</b> — the whole wave goes down! Shooting a wrong enemy makes it angry 😡 (faster, shoots more). Jump over bullets and missiles, jump to reach the jetpack enemies. Every 6th wave a <b>BOSS</b>: hit the right panel 3 times (jump for the high panels). Crates: ⚡ rapid fire · ✳️ spread shot · ♥ +1 life.<br><b>1 player:</b> ◀ ▶ / A D move · ▲ / W jump · Space / F fire. <b>2 players:</b> P1 = A D W + F · P2 = ← → ↑ + L. · Dispara al enemigo que lleva la palabra correcta en inglés.</p>`; }
-  const isCmd = () => G.game === "cmd" || G.game === "myth";
-  const CKM = { e: ["p1", "x"], o: ["p2", "x"], a: ["p1", "l"], d: ["p1", "r"], w: ["p1", "j"], f: ["p1", "f"], " ": ["p1", "f"], arrowleft: ["p2", "l"], arrowright: ["p2", "r"], arrowup: ["p2", "j"], l: ["p2", "f"], enter: ["p2", "f"], k: ["p1", "j"], j: ["p1", "f"] };
+  const isCmd = () => G.game === "cmd" || G.game === "myth" || G.game === "zip" || G.game === "mz";
+  const CKM = { s: ["p1", "dn"], arrowdown: ["p2", "dn"], e: ["p1", "x"], o: ["p2", "x"], a: ["p1", "l"], d: ["p1", "r"], w: ["p1", "j"], f: ["p1", "f"], " ": ["p1", "f"], arrowleft: ["p2", "l"], arrowright: ["p2", "r"], arrowup: ["p2", "j"], l: ["p2", "f"], enter: ["p2", "f"], k: ["p1", "j"], j: ["p1", "f"] };
   const ckSet = (ev, v) => { if (!isCmd() || !G.st || G.st.done) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; const m = CKM[ev.key.toLowerCase()]; if (!m) return; CK[m[0]][m[1]] = v; ev.preventDefault(); };
   document.addEventListener("keydown", ev => ckSet(ev, true)); document.addEventListener("keyup", ev => ckSet(ev, false));
   document.addEventListener("pointerdown", ev => { if (!isCmd()) return; const b = ev.target.closest && ev.target.closest("[data-ck]"); if (b) { CK.p1[b.dataset.ck] = true; b.setPointerCapture && b.setPointerCapture(ev.pointerId); b.dataset.pid = ev.pointerId; ev.preventDefault(); } });
@@ -1263,6 +1265,129 @@
     if (ev.target && ev.target.id === "gm-cv") { if (ev.pointerType === "mouse") { snpFire(); } else { SNP = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, ax: G.st.ax, ay: G.st.ay }; } ev.preventDefault(); } });
   document.addEventListener("pointerup", ev => { if (SNP && SNP.id === ev.pointerId) SNP = null; });
   document.addEventListener("keydown", ev => { if (G.game !== "snp" || !G.st || G.st.done) return; const k = ev.key.toLowerCase(); if (k === " " || k === "f" || k === "enter") { snpFire(); ev.preventDefault(); } else if (k === "shift" || k === "b") snpBreath(); else if (k.startsWith("arrow") || "wasd".includes(k)) { const s = G.st, d = 8; if (k === "arrowleft" || k === "a") s.ax -= d; if (k === "arrowright" || k === "d") s.ax += d; if (k === "arrowup" || k === "w") s.ay -= d; if (k === "arrowdown" || k === "s") s.ay += d; ev.preventDefault(); } });
+  /* ---- ⚡ Turbo Zip: original high-speed platformer. Dash through the word box with the right English word ---- */
+  const zH = x => 250 - 22 * Math.sin(x / 260) - 14 * Math.sin(x / 117 + 1) - 8 * Math.sin(x / 61);
+  function zipNew() { curName(); G.st = { x: 40, y: zH(40), vx: 0, vy: 0, air: false, jumps: 0, stars: 0, lives: 3, score: 0, right: 0, wave: 0, t: 0, cam: 0, q: null, pool: cmdPool(), gates: [], foes: [], items: [], parts: [], pops: [], loose: [], inv: 0, shake: 0, flashT: 0, nextGate: 500, nextFoe: 350, nextStar: 160, boost: 0, msgT: 0, hold: { l: false, r: false } };
+    G.st.paint = zipPaint; G.arc = arcLoop(zipStep, () => 33); }
+  function zipStep() { const s = G.st, dt = .033, k = Object.assign({}, CK.p1, { l: CK.p1.l || CK.p2.l, r: CK.p1.r || CK.p2.r }); s.t += dt; if (s.shake > 0) s.shake--; ["inv", "boost"].forEach(f => { if (s[f] > 0) s[f] -= dt; });
+    const top = 300 + Math.min(260, s.right * 14) + (s.boost > 0 ? 200 : 0), target = k.r ? top * 1.15 : k.l ? top * .55 : top; s.vx += (target - s.vx) * Math.min(1, dt * (s.vx < target ? 1.4 : 3));
+    s.x += s.vx * dt; s.vy += 1100 * dt; s.y += s.vy * dt; const gy = zH(s.x); if (s.y >= gy) { s.y = gy; s.vy = 0; s.air = false; s.jumps = 0; } else s.air = true;
+    const lw = LW(); s.cam = s.x - lw * .3;
+    /* spawn */
+    while (s.nextStar < s.x + lw * 1.5) { const n = 5, h = Math.random() < .5 ? 0 : 60; for (let i = 0; i < n; i++) s.items.push({ x: s.nextStar + i * 22, y: zH(s.nextStar + i * 22) - 22 - h - (h ? Math.sin(i / (n - 1) * Math.PI) * 30 : 0) }); s.nextStar += 260 + Math.random() * 200; }
+    while (s.nextFoe < s.x + lw * 1.5) { if (Math.abs(s.nextFoe - s.nextGate) > 160) s.foes.push({ x: s.nextFoe, vx: -40 - Math.random() * 40, ph: Math.random() * 6 }); s.nextFoe += 420 + Math.random() * 380 - Math.min(200, s.right * 10); }
+    if (s.nextGate < s.x + lw * 1.3 && !s.gates.some(g => !g.done)) { s.q = cmdQ(s); s.wave++; const o = shuf([s.q.w, ...s.q.d.slice(0, 2)]); const gx = s.nextGate, gy = zH(gx); s.gates.push({ x: gx, q: s.q, boxes: o.map((w, i) => ({ w, y: gy - 24 - i * 62 })), done: false }); s.nextGate += 1100 + Math.random() * 300; setTxt("gm-lv", s.wave); }
+    /* gate hit */
+    for (const g of s.gates) { if (g.done) continue; for (const b of g.boxes) { if (Math.abs(s.x - g.x) < 22 && Math.abs((s.y - 16) - b.y) < 26) { g.done = true; const lbl = `${g.q.es} = ${g.q.w}`;
+          if (b.w === g.q.w) { s.right++; s.boost = 2.5; const pts = 150 + Math.round(s.vx / 4); s.score += pts; s.stars += 5; s.pops.push({ t: `✅ +${pts} ⚡BOOST`, x: g.x, y: b.y - 30, life: 1.1 }); say(g.q.w); flashMsg = `✅ ${lbl}`; setTxt("gm-fm", esc(flashMsg)); hit(true, lbl); if (G.st !== s) return; boomAt(s, g.x, b.y, "#ffd54a", 20); }
+          else { hit(false, lbl); if (G.st !== s) return; zipHurt(s, `❌ ${b.w} ✗ · ${lbl}`); if (G.st !== s || s.done) return; }
+          setTxt("gm-sc", s.score); setTxt("gm-stars", s.stars); break; } }
+      if (!g.done && s.x > g.x + 30) { g.done = true; hit(false, `${g.q.es} = ${g.q.w}`); if (G.st !== s) return; zipHurt(s, `⏭️ You missed the boxes! · ¡Pasaste sin elegir! ${g.q.es} = ${g.q.w}`); if (G.st !== s || s.done) return; } }
+    s.gates = s.gates.filter(g => g.x > s.cam - 60);
+    /* stars */
+    for (const it of s.items) if (!it.got && Math.abs(it.x - s.x) < 16 && Math.abs(it.y - (s.y - 16)) < 22) { it.got = true; s.stars++; s.score += 10; coinSnd(); setTxt("gm-stars", s.stars); setTxt("gm-sc", s.score); }
+    s.items = s.items.filter(it => !it.got && it.x > s.cam - 40);
+    s.loose.forEach(l => { l.vy += 600 * dt; l.x += l.vx * dt; l.y += l.vy * dt; if (l.y > zH(l.x) - 6) { l.y = zH(l.x) - 6; l.vy *= -.6; } l.life -= dt; if (s.inv < 1.6 && l.life < 2.6 && Math.abs(l.x - s.x) < 16 && Math.abs(l.y - (s.y - 16)) < 22) { l.got = true; s.stars++; setTxt("gm-stars", s.stars); } }); s.loose = s.loose.filter(l => !l.got && l.life > 0);
+    /* foes */
+    for (const f of s.foes) { if (f.dead) continue; f.x += f.vx * dt; const fy = zH(f.x) - 12; if (Math.abs(f.x - s.x) < 20 && Math.abs(fy - (s.y - 14)) < 22) { if (s.vy > 50 || (s.air && s.y < fy - 4)) { f.dead = true; s.vy = -380; s.score += 50; s.pops.push({ t: "+50", x: f.x, y: fy - 20, life: .7 }); boomAt(s, f.x, fy, "#cfd6df", 14); setTxt("gm-sc", s.score); } else if (s.inv <= 0) { zipHurt(s, "💥 Bot crash! Jump on them · ¡Salta encima de ellos!"); if (G.st !== s || s.done) return; } } }
+    s.foes = s.foes.filter(f => !f.dead && f.x > s.cam - 60);
+    s.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; p.life -= dt; }); s.parts = s.parts.filter(p => p.life > 0); s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0); }
+  function zipHurt(s, m) { if (s.inv > 0) return; s.inv = 2; s.shake = 10; s.flashT = 10; flashMsg = m; setTxt("gm-fm", esc(m)); s.vx *= .4;
+    if (s.stars > 0) { const lost = Math.max(1, Math.ceil(s.stars / 2)); s.stars -= lost; s.pops.push({ t: `-${lost} ⭐`, x: s.x, y: s.y - 50, life: 1 }); setTxt("gm-stars", s.stars); }
+    else { s.lives--; setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives))); if (s.lives <= 0) { finish(s.score, `${s.right} correct ✅ · ${Math.round(s.x / 10)} m`); draw(); } } }
+  function zipJump() { const s = G.st; if (!s || s.done) return; if (!s.air) { s.vy = -460; s.air = true; s.jumps = 1; } else if (s.jumps < 2) { s.vy = -420; s.jumps = 2; for (let i = 0; i < 8; i++) s.parts.push({ x: s.x, y: s.y - 10, vx: (Math.random() - .5) * 120, vy: 60, life: .3, c: "#7fffd4" }); } }
+  function drawZip(x, X, Y, u, s) { x.save(); x.translate(X, Y); const sp = s.vx, spin = false, air = s.air;
+    if (sp > 380 && !spin) { x.globalAlpha = .25; for (let i = 1; i <= 3; i++) { x.fillStyle = "#1abc9c"; x.beginPath(); x.arc(-i * 10 * u, -16 * u, 13 * u, 0, 7); x.fill(); } x.globalAlpha = 1; }
+    if (!spin) { const ph = s.t * (8 + sp / 40); x.strokeStyle = "#333"; x.lineWidth = 3 * u; x.lineCap = "round"; if (air) { [1, -1].forEach(sd => { x.beginPath(); x.moveTo(0, -8 * u); x.lineTo(sd * 6 * u, -2 * u); x.lineTo(sd * 9 * u, -7 * u); x.stroke(); }); } else if (sp > 380) { x.beginPath(); x.ellipse(0, -5 * u, 9 * u, 5 * u, 0, 0, 7); x.stroke(); } else [1, -1].forEach(sd => { x.beginPath(); x.moveTo(0, -8 * u); x.lineTo(Math.sin(ph) * sd * 8 * u, 0); x.stroke(); }); }
+    x.rotate(spin ? s.t * 18 : 0); x.fillStyle = s.boost > 0 ? "#f1c40f" : "#1abc9c"; x.beginPath(); x.arc(0, spin ? -14 * u : -16 * u, 13 * u, 0, 7); x.fill(); x.strokeStyle = "#0e6655"; x.lineWidth = 2; x.stroke();
+    if (!spin) { x.fillStyle = "#fff"; x.beginPath(); x.ellipse(5 * u, -19 * u, 5 * u, 6 * u, 0, 0, 7); x.fill(); x.fillStyle = "#222"; x.beginPath(); x.arc(7 * u, -19 * u, 2.5 * u, 0, 7); x.fill();
+      x.strokeStyle = "#0e6655"; x.lineWidth = 2; x.beginPath(); x.moveTo(-3 * u, -28 * u); x.lineTo(-6 * u, -36 * u); x.stroke(); x.fillStyle = "#ffd54a"; x.beginPath(); x.moveTo(-6 * u, -40 * u); x.lineTo(-3 * u, -36 * u); x.lineTo(-8 * u, -35 * u); x.lineTo(-5 * u, -31 * u); x.fill();
+      x.fillStyle = "#e74c3c"; x.beginPath(); x.moveTo(-6 * u, -10 * u); x.lineTo(-24 * u - Math.min(10, sp / 60) * u, -14 * u + Math.sin(s.t * 20) * 3 * u); x.lineTo(-6 * u, -6 * u); x.fill(); }
+    else { x.fillStyle = "#0e6655"; x.fillRect(-2 * u, -26 * u, 4 * u, 6 * u); }
+    x.restore(); }
+  function zipPaint(cv) { const s = G.st, [W, H] = arcDims(900, .62, 220); const x = fitCv(cv, W, H), u = H / 300, lw = W / u, cam = s.cam, sh = s.shake > 0 ? (Math.random() - .5) * s.shake : 0, X = wx => (wx - cam) * u + sh;
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#4fa3ff"); g.addColorStop(1, "#bde3ff"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#fff"; for (let i = 0; i < 6; i++) { const cx = ((i * 190 - cam * .1) % (lw + 200) + lw + 200) % (lw + 200) - 100; x.beginPath(); x.ellipse(cx * u, (40 + (i % 3) * 25) * u, 34 * u, 10 * u, 0, 0, 7); x.fill(); }
+    for (let i = -1; i < 8; i++) { const bx = i * 220 - ((cam * .3) % 220); x.fillStyle = "#7fb069"; x.beginPath(); x.ellipse((bx + 80) * u, 175 * u, 90 * u, 40 * u, 0, Math.PI, 0); x.fill(); x.fillStyle = "#8d6e63"; x.beginPath(); x.moveTo((bx + 20) * u, 175 * u); x.lineTo((bx + 80) * u, 215 * u); x.lineTo((bx + 140) * u, 175 * u); x.fill(); }
+    x.fillStyle = "#6d4c2f"; x.beginPath(); x.moveTo(0, H); for (let sx = 0; sx <= W + 8; sx += 8) x.lineTo(sx, zH(cam + sx / u) * u + sh); x.lineTo(W, H); x.fill();
+    x.strokeStyle = "#5a3d24"; x.lineWidth = 2; for (let k = 1; k <= 3; k++) { x.beginPath(); for (let sx = 0; sx <= W + 8; sx += 8) x[sx ? "lineTo" : "moveTo"](sx, (zH(cam + sx / u) + k * 14) * u + sh); x.stroke(); }
+    x.strokeStyle = "#3fae49"; x.lineWidth = 6 * u; x.beginPath(); for (let sx = 0; sx <= W + 8; sx += 8) x[sx ? "lineTo" : "moveTo"](sx, zH(cam + sx / u) * u + sh); x.stroke();
+    x.font = `${16 * u}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; s.items.forEach(it => { const sc = 1 + Math.sin(s.t * 6 + it.x) * .12; x.save(); x.translate(X(it.x), it.y * u); x.scale(sc, 1); x.fillText("⭐", 0, 0); x.restore(); });
+    s.loose.forEach(l => { x.globalAlpha = Math.min(1, l.life); x.fillText("⭐", X(l.x), l.y * u); }); x.globalAlpha = 1;
+    s.gates.forEach(gt => { if (gt.done && !gt.fade) gt.fade = 1; gt.boxes.forEach((b, i) => { const bx = X(gt.x), by = b.y * u; let fs = Math.max(9, 11 * u); x.font = `900 ${fs}px system-ui`; const tw = Math.max(46 * u, x.measureText(b.w).width + 14 * u), th = 30 * u; x.globalAlpha = gt.done ? .35 : 1;
+      x.fillStyle = "#2c3e50"; x.fillRect(bx - tw / 2 - 3, by - th / 2 - 3, tw + 6, th + 6); x.fillStyle = ["#ffd54a", "#7fffd4", "#ffb3e6"][i]; x.fillRect(bx - tw / 2, by - th / 2, tw, th); x.fillStyle = "#13285f"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b.w, bx, by + 1); x.globalAlpha = 1;
+      x.fillStyle = "#13285f99"; x.font = `700 ${8 * u}px system-ui`; x.fillText(["run", "jump", "double jump"][i], bx, by + th / 2 + 8 * u); }); });
+    s.foes.forEach(f => { const fx = X(f.x), fy = (zH(f.x) - 12) * u; x.save(); x.translate(fx, fy); x.rotate(-s.t * 6); x.fillStyle = "#7f8c8d"; x.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = (i % 2 ? 9 : 13) * u; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); x.restore(); x.fillStyle = "#e74c3c"; x.beginPath(); x.arc(fx - 3 * u, fy - 2 * u, 2.5 * u, 0, 7); x.fill(); });
+    if (!(s.inv > 0 && Math.floor(s.inv * 12) % 2)) drawZip(x, X(s.x), s.y * u + sh, u, s);
+    s.parts.forEach(p => { x.globalAlpha = Math.max(0, p.life * 1.8); x.fillStyle = p.c; x.fillRect(X(p.x) - 2, p.y * u - 2, 4, 4); }); x.globalAlpha = 1;
+    s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 2); x.font = `900 ${14 * u}px system-ui`; x.textAlign = "center"; x.fillStyle = "#ffd54a"; x.strokeStyle = "#000a"; x.lineWidth = 3; const yy = (p.y - (1.1 - p.life) * 30) * u; x.strokeText(p.t, X(p.x), yy); x.fillText(p.t, X(p.x), yy); }); x.globalAlpha = 1;
+    const pb = promptBar(x, W, u, s, "#13285fe6", "#fff"); teamBar(x, W, u, pb + 6);
+    x.font = `800 ${11 * u}px system-ui`; x.textAlign = "right"; x.textBaseline = "bottom"; x.fillStyle = "#fff"; x.strokeStyle = "#0008"; x.lineWidth = 3; const spd = `${Math.round(s.vx / 3)} km/h${s.boost > 0 ? " ⚡" : ""}`; x.strokeText(spd, W - 10, H - 8); x.fillText(spd, W - 10, H - 8);
+    if (s.flashT > 0) { s.flashT--; x.globalAlpha = .22; x.fillStyle = "#F04A4A"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
+  function zipHTML() { const s = G.st; return `<div class="gm-top"><b>⚡ Turbo Zip · ${esc(lvLabel())}</b><span>⭐ <b id="gm-stars">${s.stars}</b></span><span>Score <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Gate <b id="gm-lv">${s.wave}</b></span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p><div class="gm-arc"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
+    <div class="gm-pad run cmd zip"><button type="button" data-ck="l">◀ Slow</button><button type="button" data-ck="r">Fast ▶</button><button type="button" data-zj="1">⤒ Jump</button></div>
+    <p class="gm-help">Zip runs super fast! The word appears in Spanish at the top. <b>Dash through the box with the English word</b>: the low box (just run), the middle box (jump) or the high box (jump twice in the air). Right box = ⚡ BOOST + 5 ⭐. Wrong box, missing the boxes or hitting a spiky bot = you lose half your ⭐ — with 0 ⭐ you lose a ❤️. Jump on the bots to break them. ◀ ▶ / A D slow down or go faster · W / ▲ / Space jump (press again in the air = double jump). · Atraviesa la caja con la palabra correcta en inglés.</p>`; }
+  document.addEventListener("pointerdown", ev => { if (G.game !== "zip" || !G.st || G.st.done) return; const b = ev.target.closest && ev.target.closest("[data-zj]"); if (b || (ev.target && ev.target.id === "gm-cv")) { zipJump(); ev.preventDefault(); } });
+  document.addEventListener("keydown", ev => { if (G.game !== "zip" || !G.st || G.st.done || ev.repeat) return; const k = ev.key.toLowerCase(); if (k === " " || k === "w" || k === "arrowup") { zipJump(); ev.preventDefault(); } });
+
+  /* ---- 🌀 Word Maze 3D: tilt the board and roll the ball onto the pad with the right English word ---- */
+  function mzBuild(N) { const g = Array.from({ length: N * 2 + 1 }, () => Array(N * 2 + 1).fill(1)); const st = [[0, 0]], seen = new Set(["0,0"]); g[1][1] = 0;
+    while (st.length) { const [cx, cy] = st[st.length - 1]; const nb = shuf([[1, 0], [-1, 0], [0, 1], [0, -1]]).map(([dx, dy]) => [cx + dx, cy + dy, dx, dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < N && ny < N && !seen.has(nx + "," + ny));
+      if (!nb.length) { st.pop(); continue; } const [nx, ny, dx, dy] = nb[0]; seen.add(nx + "," + ny); g[cy * 2 + 1 + dy][cx * 2 + 1 + dx] = 0; g[ny * 2 + 1][nx * 2 + 1] = 0; st.push([nx, ny]); }
+    for (let i = 0; i < N; i++) { const x0 = 1 + 2 * Math.floor(Math.random() * N), y0 = 1 + 2 * Math.floor(Math.random() * N), d = Math.random() < .5 ? [1, 0] : [0, 1]; const wx = x0 + d[0], wy = y0 + d[1]; if (wx < N * 2 && wy < N * 2) g[wy][wx] = 0; }
+    return g; }
+  function mzNew() { curName(); G.st = { lives: 3, score: 0, right: 0, wave: 0, t: 0, q: null, pool: cmdPool(), tx: 0, ty: 0, ttx: 0, tty: 0, parts: [], pops: [], flashT: 0, fall: 0, tiltOn: false };
+    mzRound(G.st); G.st.paint = mzPaint; G.arc = arcLoop(mzStep, () => 33); }
+  function mzRound(s) { s.wave++; s.q = cmdQ(s); const N = Math.min(7, 4 + Math.floor(s.right / 3)); s.N = N; s.g = mzBuild(N); const M = N * 2 + 1; s.M = M;
+    const cells = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) cells.push([x, y]); const far = cells.filter(([x, y]) => x + y >= N - 1).sort(() => Math.random() - .5);
+    const o = shuf([s.q.w, ...s.q.d.slice(0, 2)]); s.pads = o.map((w, i) => { const [cx, cy] = far[i]; return { w, x: cx * 2 + 1.5, y: cy * 2 + 1.5, ok: w === s.q.w }; });
+    s.holes = []; const hn = Math.min(6, Math.floor(s.right / 2)); for (const [cx, cy] of shuf(cells.filter(([x, y]) => x + y > 1 && !far.slice(0, 3).some(f => f[0] === x && f[1] === y))).slice(0, hn)) s.holes.push({ x: cx * 2 + 1.5, y: cy * 2 + 1.5 });
+    s.bx = 1.5; s.by = 1.5; s.vx = 0; s.vy = 0; s.missed = false; setTxt("gm-lv", s.wave); }
+  function mzStep() { const s = G.st, dt = .033; s.t += dt; if (s.flashT > 0) s.flashT--;
+    const kx = (CK.p1.r || CK.p2.r ? 1 : 0) - (CK.p1.l || CK.p2.l ? 1 : 0), ky = (CK.p1.dn || CK.p2.dn ? 1 : 0) - (CK.p1.j || CK.p2.j ? 1 : 0); if (kx || ky) { s.ttx = kx * .22; s.tty = ky * .22; } else if (!s.drag && !s.tiltOn) { s.ttx *= .85; s.tty *= .85; }
+    s.tx += (s.ttx - s.tx) * .25; s.ty += (s.tty - s.ty) * .25;
+    if (s.fall > 0) { s.fall -= dt; if (s.fall <= 0) { s.bx = 1.5; s.by = 1.5; s.vx = s.vy = 0; } return; }
+    const acc = 26 + Math.min(14, s.right); s.vx += Math.sin(s.tx) * acc * dt; s.vy += Math.sin(s.ty) * acc * dt; s.vx *= .985; s.vy *= .985; const r = .32;
+    const wall = (gx, gy) => gx < 0 || gy < 0 || gx >= s.M || gy >= s.M || s.g[gy][gx] === 1;
+    let nx = s.bx + s.vx * dt; if (wall(Math.floor(nx + Math.sign(s.vx) * r), Math.floor(s.by - r * .7)) || wall(Math.floor(nx + Math.sign(s.vx) * r), Math.floor(s.by + r * .7))) { s.vx *= -.35; nx = s.bx; } s.bx = nx;
+    let ny = s.by + s.vy * dt; if (wall(Math.floor(s.bx - r * .7), Math.floor(ny + Math.sign(s.vy) * r)) || wall(Math.floor(s.bx + r * .7), Math.floor(ny + Math.sign(s.vy) * r))) { s.vy *= -.35; ny = s.by; } s.by = ny;
+    for (const h of s.holes) if (Math.hypot(h.x - s.bx, h.y - s.by) < .42) { s.fall = 1; s.lives--; s.flashT = 10; flashMsg = "🕳️ The ball fell in a hole! · ¡Se cayó en un hoyo!"; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives))); if (s.lives <= 0) { finish(s.score, `${s.right} correct ✅ · maze ${s.wave}`); draw(); } return; }
+    for (const p of s.pads) { if (p.gone) continue; if (Math.hypot(p.x - s.bx, p.y - s.by) < .55) { const lbl = `${s.q.es} = ${s.q.w}`;
+        if (p.ok) { s.right++; const pts = 150 + s.wave * 10; s.score += pts; say(s.q.w); flashMsg = `✅ ${lbl}`; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-sc", s.score); hit(true, lbl); if (G.st !== s) return; mzRound(s); return; }
+        else { p.gone = true; s.flashT = 10; s.lives--; setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives))); flashMsg = `❌ ${p.w} ✗ · ${lbl}`; setTxt("gm-fm", esc(flashMsg)); if (!s.missed) { s.missed = true; hit(false, lbl); } if (G.st !== s) return; if (s.lives <= 0) { finish(s.score, `${s.right} correct ✅ · maze ${s.wave}`); draw(); return; } } } } }
+  function mzPaint(cv) { const s = G.st, [W, H] = arcDims(640, 1.0, 300); const x = fitCv(cv, W, H);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1d2b53"); g.addColorStop(1, "#3b5998"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const M = s.M, cs = Math.min(W * .9, H * .78) / M, A = .55, D = M * cs * 2.2, ox = W / 2, oy = H * .55, ca = Math.cos(A), sa = Math.sin(A);
+    const P = (bx, by, z) => { const X = (bx - M / 2) * cs, Y = (by - M / 2) * cs, Z = z * cs; const cx = Math.cos(s.tx), sx = Math.sin(s.tx), cy = Math.cos(s.ty), sy = Math.sin(s.ty);
+      const X1 = X * cx + Z * sx, Z1 = -X * sx + Z * cx; const Y1 = Y * cy + Z1 * sy, Z2 = -Y * sy + Z1 * cy; const zv = D - Y1 * sa - Z2 * ca, f = D / zv; return [ox + X1 * f, oy + (Y1 * ca - Z2 * sa) * f]; };
+    const quad = (pts, fill, stroke) => { x.beginPath(); pts.forEach((p, i) => x[i ? "lineTo" : "moveTo"](p[0], p[1])); x.closePath(); x.fillStyle = fill; x.fill(); if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1; x.stroke(); } };
+    quad([P(0, 0, 0), P(M, 0, 0), P(M, M, 0), P(0, M, 0)], "#d9c7a3", "#a8916a"); quad([P(0, M, 0), P(M, M, 0), P(M, M, -.6), P(0, M, -.6)], "#8a6d45");
+    x.strokeStyle = "#c9b48c"; x.lineWidth = 1; for (let i = 1; i < M; i++) { const a = P(i, 0, 0), b = P(i, M, 0), c = P(0, i, 0), d = P(M, i, 0); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.moveTo(c[0], c[1]); x.lineTo(d[0], d[1]); x.stroke(); }
+    s.holes.forEach(h => { const c = P(h.x, h.y, 0), e = P(h.x + .42, h.y, 0), e2 = P(h.x, h.y + .42, 0); x.fillStyle = "#111"; x.beginPath(); x.ellipse(c[0], c[1], Math.abs(e[0] - c[0]), Math.abs(e2[1] - c[1]) + 1, 0, 0, 7); x.fill(); });
+    s.pads.forEach((p, i) => { if (p.gone) return; const pts = [P(p.x - .5, p.y - .5, .01), P(p.x + .5, p.y - .5, .01), P(p.x + .5, p.y + .5, .01), P(p.x - .5, p.y + .5, .01)]; quad(pts, ["#ffd54a", "#7fffd4", "#ffb3e6"][i], "#13285f"); });
+    const rows = []; for (let y = 0; y < M; y++) rows.push(y);
+    const drawBall = () => { const c = P(s.bx, s.by, s.fall > 0 ? -s.fall * 0 : .32), sh2 = P(s.bx + .1, s.by + .1, 0), rr = Math.abs(P(s.bx + .32, s.by, .32)[0] - c[0]) * (s.fall > 0 ? s.fall : 1); x.fillStyle = "#0004"; x.beginPath(); x.ellipse(sh2[0], sh2[1], rr, rr * .5, 0, 0, 7); x.fill(); const gg = x.createRadialGradient(c[0] - rr * .35, c[1] - rr * .35, rr * .1, c[0], c[1], rr); gg.addColorStop(0, "#fff"); gg.addColorStop(.3, "#c0c7d1"); gg.addColorStop(1, "#4a5260"); x.fillStyle = gg; x.beginPath(); x.arc(c[0], c[1], Math.max(1, rr), 0, 7); x.fill(); };
+    let ballDrawn = false;
+    for (const y of rows) { for (let xx = 0; xx < M; xx++) { if (s.g[y][xx] !== 1) continue; const h = .9, t = [P(xx, y, h), P(xx + 1, y, h), P(xx + 1, y + 1, h), P(xx, y + 1, h)], fr = [P(xx, y + 1, h), P(xx + 1, y + 1, h), P(xx + 1, y + 1, 0), P(xx, y + 1, 0)];
+        if (y + 1 >= M || s.g[y + 1][xx] !== 1) quad(fr, "#5d4632"); if (xx + 1 < M && xx + .5 < M / 2 && s.g[y][xx + 1] !== 1) quad([P(xx + 1, y, h), P(xx + 1, y + 1, h), P(xx + 1, y + 1, 0), P(xx + 1, y, 0)], "#4b3826"); if (xx > 0 && xx + .5 > M / 2 && s.g[y][xx - 1] !== 1) quad([P(xx, y, h), P(xx, y + 1, h), P(xx, y + 1, 0), P(xx, y, 0)], "#4b3826"); quad(t, "#7a5c3e", "#5d4632"); }
+      if (!ballDrawn && s.by < y + 1) { drawBall(); ballDrawn = true; } }
+    if (!ballDrawn) drawBall();
+    s.pads.forEach(p => { if (p.gone) return; const c = P(p.x, p.y, 1.2); let fs = Math.max(10, cs * .55); x.font = `900 ${fs}px system-ui`; const tw = x.measureText(p.w).width + 10; x.fillStyle = "#fffaf0"; x.strokeStyle = "#13285f"; x.lineWidth = 2; x.beginPath(); x.roundRect ? x.roundRect(c[0] - tw / 2, c[1] - fs * .8, tw, fs * 1.6, 6) : x.rect(c[0] - tw / 2, c[1] - fs * .8, tw, fs * 1.6); x.fill(); x.stroke(); x.fillStyle = "#13285f"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(p.w, c[0], c[1] + 1); const b = P(p.x, p.y, .05); x.strokeStyle = "#13285f88"; x.beginPath(); x.moveTo(c[0], c[1] + fs * .8); x.lineTo(b[0], b[1]); x.stroke(); });
+    const u = H / 300, pb = promptBar(x, W, u, s, "#13285fe6", "#fff"); teamBar(x, W, u, pb + 6);
+    const jx = W - 46, jy = H - 46; x.strokeStyle = "#ffffff55"; x.lineWidth = 2; x.beginPath(); x.arc(jx, jy, 30, 0, 7); x.stroke(); x.fillStyle = "#ffffffaa"; x.beginPath(); x.arc(jx + s.tx / .22 * 22, jy + s.ty / .22 * 22, 9, 0, 7); x.fill();
+    if (s.flashT > 0) { x.globalAlpha = .22; x.fillStyle = "#F04A4A"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
+  function mzHTML() { const s = G.st; const tiltable = "DeviceOrientationEvent" in window && matchMedia("(pointer:coarse)").matches;
+    return `<div class="gm-top"><b>🌀 Word Maze 3D · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Maze <b id="gm-lv">${s.wave}</b></span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p><div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
+    ${tiltable ? `<div class="gm-row" style="justify-content:center;margin:4px 0"><button type="button" class="gm-btn" data-mz="tilt">📱 ${s.tiltOn ? "Tilt ON" : "Use phone tilt · Inclinar el celular"}</button></div>` : ""}
+    <p class="gm-help">Tilt the board to roll the ball. <b>Roll it onto the pad with the English word</b> for the Spanish word at the top. Wrong pad = lose a ❤️. Bigger mazes and 🕳️ holes come later — don't fall in! Keyboard: arrows / WASD · Mouse or finger: drag on the board like a joystick · Phone: tap 📱 to tilt your phone. · Inclina el tablero y lleva la bola a la palabra correcta.</p>`; }
+  let MZD = null;
+  document.addEventListener("pointerdown", ev => { if (G.game !== "mz" || !G.st || G.st.done) return; const b = ev.target.closest && ev.target.closest("[data-mz]"); if (b) { mzTilt(); return; } if (ev.target && ev.target.id === "gm-cv") { MZD = { id: ev.pointerId, x: ev.clientX, y: ev.clientY }; G.st.drag = true; ev.preventDefault(); } });
+  document.addEventListener("pointermove", ev => { if (!MZD || MZD.id !== ev.pointerId || G.game !== "mz" || !G.st) return; const s = G.st; s.ttx = Math.max(-.3, Math.min(.3, (ev.clientX - MZD.x) / 300)); s.tty = Math.max(-.3, Math.min(.3, (ev.clientY - MZD.y) / 300)); ev.preventDefault(); }, { passive: false });
+  document.addEventListener("pointerup", ev => { if (MZD && MZD.id === ev.pointerId) { MZD = null; if (G.st) G.st.drag = false; } });
+  function mzTilt() { const s = G.st; const on = () => { s.tiltOn = true; window.addEventListener("deviceorientation", e => { if (G.game !== "mz" || !G.st || !G.st.tiltOn) return; const lsc = screen.orientation && Math.abs(screen.orientation.angle) === 90; const a = (lsc ? e.beta : e.gamma) || 0, b = ((lsc ? -e.gamma : e.beta) || 0) - (lsc ? 0 : 35); G.st.ttx = Math.max(-.3, Math.min(.3, a / 90)); G.st.tty = Math.max(-.3, Math.min(.3, b / 90)); }); draw(); };
+    try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(r => { if (r === "granted") on(); }).catch(() => { }); else on(); } catch (e) { } }
   function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "run") { runMove(a); return; } if (G.game === "inv" || G.game === "pinv") { invMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
   function arcAnswer(i) { const s = G.st; if (!s || !s.quiz) return; const q = s.quiz;
     if (i === q.a) { s.score += s.gain * 2; s.right++; s.lvl = Math.max(1, s.lvl - 1); say(q.ans); hit(true, q.w); s.msg = `✅ ${q.ans}`; }
@@ -1283,8 +1408,8 @@
   /* ---------- render ---------- */
   let flashMsg = "", flashT = null;
   function flash(m) { flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ""; draw(); }, 1600); }
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML };
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew, zip: zipNew, mz: mzNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML, zip: zipHTML, mz: mzHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -1298,7 +1423,7 @@
       ${isTeacher() ? `<div class="gm-tip">🎮 <b>Class mode:</b> open <a href="#live">Live</a>, choose <b>Vocabulary</b> or <b>Verbs</b> + a level, and the game type <b>🔤 Anagram</b>, <b>🎯 Missing letters</b> or <b>🧩 Sentence builder</b>. Your signed-in students join with the PIN.</div>` : ""}`;
   }
   function topChart() {
-    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
+    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
     const mx = Math.max(1, log[0].score), last = (r.log || [])[(r.log || []).length - 1];
     return `<div class="gm-chart"><h4>🏆 Your top scores · Tus mejores puntajes (${G.lv})</h4>${log.map((x, i) => `<div class="gm-cr${x === last ? " me" : ""}"><span>${["🥇", "🥈", "🥉", "4", "5"][i]}</span><i style="width:${Math.max(6, Math.round(x.score / mx * 100))}%"></i><b>${x.score}</b>${x === last ? "<em>← now</em>" : ""}</div>`).join("")}</div>`;
   }
@@ -1325,7 +1450,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp";
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz";
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
@@ -1416,7 +1541,7 @@
   window.addEventListener("hashchange", () => { if (G.live) return; if (curView() !== "games") { stopTimer(); if (G.game) setAct(null); } else draw(); });
 
   /* ---------- styles ---------- */
-  setTimeout(() => { const c3 = document.createElement("style"); c3.textContent = `.gm-pad.cmd{grid-template-columns:1fr 1fr 1.2fr 1.4fr}.gm-pad.snp{display:grid;grid-template-columns:1fr 1.4fr;max-width:520px;width:100%;margin:6px auto}.gm-pad.snp button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.9rem,3.8vw,1.2rem)}.gm-pad.cmd.myth{grid-template-columns:1fr 1fr 1.1fr 1.3fr 1.1fr}.gm-pad.cmd button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.85rem,3.6vw,1.2rem);white-space:nowrap}`; document.head.appendChild(c3); }, 0);
+  setTimeout(() => { const c3 = document.createElement("style"); c3.textContent = `.gm-pad.cmd{grid-template-columns:1fr 1fr 1.2fr 1.4fr}.gm-pad.cmd.zip{grid-template-columns:1fr 1fr 1.6fr}.gm-pad.snp{display:grid;grid-template-columns:1fr 1.4fr;max-width:520px;width:100%;margin:6px auto}.gm-pad.snp button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.9rem,3.8vw,1.2rem)}.gm-pad.cmd.myth{grid-template-columns:1fr 1fr 1.1fr 1.3fr 1.1fr}.gm-pad.cmd button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.85rem,3.6vw,1.2rem);white-space:nowrap}`; document.head.appendChild(c3); }, 0);
   setTimeout(() => { const c4 = document.createElement("style"); c4.textContent = `
 body.gm-full{overflow:hidden;overscroll-behavior:none}
 body.gm-full:not(.gm-inlive) #v-games>.gm,body.gm-full #lv-race{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#f4f6fb);overflow-y:auto;overscroll-behavior:contain;padding:max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));margin:0;box-sizing:border-box}
