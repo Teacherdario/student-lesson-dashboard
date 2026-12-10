@@ -176,7 +176,7 @@
   async function loadRoster() { if (roster || !F()) return; try { const fb = F(); const qs = await fb.getDocs(fb.collection(fb.db, "roster")); roster = []; qs.forEach(d => { const v = d.data(); if (v.name && v.role !== "teacher") roster.push(v.name); }); roster.sort(); draw(); } catch (e) { roster = []; } }
 
   /* ---------- host ---------- */
-  const RG = [["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"], ["tet", "🧱", "Word Blocks · Bloques"], ["mun", "🐝", "Word Muncher · Come-palabras"], ["cross", "🐔", "Word Crossing · Cruza la calle"], ["run", "🏃", "Word Runner · Corre y aprende"], ["inv", "👾", "Verb Invaders · Invasores de verbos"]];
+  const RG = [["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"], ["tet", "🧱", "Word Blocks · Bloques"], ["mun", "🐝", "Word Muncher · Come-palabras"], ["cross", "🐔", "Word Crossing · Cruza la calle"], ["run", "🏃", "Word Runner · Corre y aprende"], ["inv", "👾", "Verb Invaders · Invasores de verbos"], ["pinv", "🛸", "Phrasal Verbs Invaders · Invasores de phrasal verbs"]];
   const rgName = id => { const r = RG.find(x => x[0] === id); return r ? r[1] + " " + r[2] : id; };
   const rgList = gs => gs.length === 1 ? rgName(gs[0]) : gs.map(x => (RG.find(r => r[0] === x) || [])[1] || "").join(" ") + ` ${gs.length} games · juegos`;
   const RLV = LV.concat(["PET", "FCE"]);
@@ -454,12 +454,18 @@
   }
   function raceTop() { const g = L.game, me = String(window.TD_ME || ""), pos = rank().findIndex(p => p.name === me) + 1;
     return `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span class="lv-rclock">⏱ <b id="lv-rtime">${clockS(L.qRecv + g.dur * 60000 - now())}</b></span><span>${isGold() && L.me && L.me.ch ? `<i class="lv-ch">${L.me.ch}</i> ` : ""}<b>${esc(me)}</b> · ${L.me ? sc(meP()) : 0} ${unit()} · #${pos || "–"}</span></div>`; }
+  function miniRank() {
+    const r = rank(), me = String(window.TD_ME || ""); if (r.length < 2) return ""; const mx = Math.max(1, sc(r[0])); const pos = r.findIndex(p => p.name === me);
+    const show = r.slice(0, 5); if (pos >= 5) show.push(r[pos]);
+    return `<details class="lv-mini" ${MINI ? "open" : ""}><summary>🏆 Ranking · Posiciones — you are #${pos + 1 || "–"} of ${r.length}</summary>${show.map(p => { const i = r.indexOf(p); return `<div class="lv-mr${p.name === me ? " me" : ""}"><span>${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)}</span><b>${esc(p.name)}</b><i style="width:${Math.max(4, Math.round(sc(p) / mx * 100))}%"></i><em>${sc(p)}</em></div>`; }).join("")}</details>`;
+  }
+  let MINI = true; document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("lv-mini")) MINI = e.target.open; }, true);
   function raceDraw(s) {
     const g = L.game; let box = document.getElementById("lv-race");
     if (!box) { s.innerHTML = `<div id="lv-race"><div id="lv-rtop"></div><div id="lv-rgame"></div><div id="lv-rchest"></div></div>`; box = document.getElementById("lv-race"); }
     const el = document.getElementById("lv-rgame"), st = window.GAMES && GAMES.state();
     if (window.GAMES && (!st.live || st.live.el !== el)) { let wl = null; try { wl = JSON.parse(g.wl || "[]"); } catch (e) { } GAMES.startLive({ el, games: g.games || [g.game], words: wl, lv: g.lv, src: g.wsrc, label: g.lvTxt || g.lv, on: onHit, onRound: (gn, th) => { const now2 = `${gn} · ${th}`; L.me = Object.assign({}, L.me || {}, { now: now2 }); wsave({ now: now2 }); } }); }
-    document.getElementById("lv-rtop").innerHTML = raceTop();
+    document.getElementById("lv-rtop").innerHTML = raceTop() + miniRank();
     const c = document.getElementById("lv-rchest"); c.innerHTML = RC ? `<div class="lv-rmodal"><div>${chestHTML()}</div></div>` : "";
   }
   function progHTML() {
@@ -541,6 +547,7 @@
 .lv-opt span{font-size:1.4rem}.lv-opts.host .lv-opt{cursor:default;min-height:90px}
 .lv-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end;height:220px;margin:10px 0}.lv-bars>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}.lv-bars i{width:70%;min-height:4px;border-radius:8px 8px 0 0}.lv-bars .no{opacity:.45}.lv-bars span{font-size:.85rem;text-align:center;font-weight:700}
 .lv-board{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.lv-board li{display:flex;gap:10px;align-items:center;background:var(--surface,var(--bg));border:1px solid var(--line);border-radius:12px;padding:8px 12px}.lv-board li.me{border-color:#1c7ed6;background:#1c7ed61a}.lv-board span{width:28px;font-weight:900}.lv-board b{flex:1}.lv-board em{font-style:normal;font-weight:900}
+.lv-mini{background:var(--surface,#fff);border:1px solid var(--line,#dfe5ee);border-radius:12px;padding:6px 10px;margin:6px 0}.lv-mini summary{font-weight:800;cursor:pointer}.lv-mr{display:grid;grid-template-columns:34px minmax(60px,110px) 1fr 52px;align-items:center;gap:6px;margin:3px 0;font-size:.92rem}.lv-mr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv-mr i{display:block;height:12px;border-radius:6px;background:#7048e8}.lv-mr.me{background:#fff4d6;border-radius:8px}.lv-mr.me i{background:#f5a524}.lv-mr em{font-style:normal;text-align:right;font-weight:800}
 .lv-podium{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:10px;height:260px;margin:10px 0}.lv-podium>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-radius:14px 14px 0 0;color:#fff;padding:8px;text-align:center}
 .lv-podium .p1{height:100%;background:#d89e00}.lv-podium .p2{height:75%;background:#8a8f98}.lv-podium .p3{height:55%;background:#b0642a}.lv-podium span{font:900 2rem system-ui}.lv-podium em{font-style:normal}
 .lv-wait,.lv-join{text-align:center}.lv-spin{font-size:3rem;animation:lvb 1s infinite alternate}@keyframes lvb{to{transform:translateY(-8px)}}

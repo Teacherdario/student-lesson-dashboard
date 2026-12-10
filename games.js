@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cross" || id === "run";
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv";
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -72,6 +72,7 @@
     ["tet", "🧱", "Word Blocks", "Bloques de palabras", "Stack the falling word-blocks. Every line you clear opens a word challenge!"],
     ["mun", "🐝", "Word Muncher", "Come-palabras", "Eat the right English word in the maze — and escape the 👾!"],
     ["inv", "👾", "Verb Invaders", "Invasores de verbos", "The verb appears in Spanish — shoot the English verb before it lands. Dodge the bombs!"],
+    ["pinv", "🛸", "Phrasal Verbs Invaders", "Invasores de phrasal verbs", "The meaning appears in Spanish — shoot the right phrasal verb. Similar ones try to trick you!"],
     ["run", "🏃", "Word Runner", "Corre y aprende", "Run, jump and switch lanes — go through the sign with the right word. Faster and faster!"],
     ["cross", "🐔", "Word Crossing", "Cruza la calle", "Help the chicken cross the road: grab the simple past of the verb or the English word for the Spanish one. Watch out for cars!"]
   ];
@@ -644,15 +645,21 @@
     const seen = new Set(); return p.filter(x => { const k = x.w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
   }
   const esOf = x => String(x.es || "").split(/[,;\/(]/)[0].trim();
+  function pvPool() { const P = window.PHRASAL || {}; return (P[G.lv] || P.B1 || []).map(([w, es]) => ({ w, es })); }
   function invNew() {
-    G.st = { x: .5, tx: .5, cool: 0, shots: [], bombs: [], words: [], parts: [], stars: Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7 })), score: 0, lives: 3, right: 0, lvl: 1, sp: .055, t: 0, inv: 0, flashT: 0, flashC: "", q: null, pool: invPool(), pops: [] };
+    const pv = G.game === "pinv"; if (pv) G.cur = { name: "Phrasal verbs", words: [] };
+    G.st = { kind: pv ? "pv" : "verb", x: .5, tx: .5, cool: 0, shots: [], bombs: [], words: [], parts: [], stars: Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7 })), score: 0, lives: 3, right: 0, lvl: 1, sp: .055, t: 0, inv: 0, flashT: 0, flashC: "", q: null, pool: pv ? pvPool() : invPool(), pops: [], narrow: false };
     invWave(G.st); G.st.paint = invPaint; G.arc = arcLoop(invStep, () => 33);
   }
   function invWave(s) {
     const prev = s.q && s.q.w; const x = pickR(s.pool.filter(v => v.w !== prev)) || pickR(s.pool);
-    const n = Math.min(6, 3 + Math.floor(s.lvl / 2));
-    const d = shuf(s.pool.filter(v => v.w.toLowerCase() !== x.w.toLowerCase() && esOf(v) !== esOf(x))).slice(0, n - 1).map(v => v.w);
-    s.q = { w: x.w, es: esOf(x) }; const all = shuf([x.w, ...d]);
+    const n = Math.min(s.narrow ? 5 : 7, 3 + Math.floor(s.right / 2));
+    const pv = s.kind === "pv", hd = w => w.split(" ")[0], pt = w => w.split(" ").slice(1).join(" ");
+    const sim = v => pv ? (hd(v.w) === hd(x.w) ? 3 : 0) + (pt(v.w) === pt(x.w) ? 2 : 0) + (v.w.split(" ").length === x.w.split(" ").length ? 1 : 0) : (v.w[0] === x.w[0] ? 2 : 0) + (Math.abs(v.w.length - x.w.length) <= 1 ? 1 : 0);
+    const cand = shuf(s.pool.filter(v => v.w.toLowerCase() !== x.w.toLowerCase() && esOf(v) !== esOf(x)));
+    const hardN = Math.min(n - 1, Math.floor(s.right / 3) + 1);
+    const hard = cand.slice().sort((a, b) => sim(b) - sim(a)).slice(0, hardN), d = hard.concat(cand.filter(v => !hard.includes(v))).slice(0, n - 1).map(v => v.w);
+    s.q = { w: x.w, es: pv ? x.es : esOf(x) }; const all = shuf([x.w, ...d]);
     const cols = all.length; s.words = all.map((w, i) => ({ w, ok: w === x.w, x: (i + .5) / cols * .84 + .08, y: -.05 - Math.random() * .25 - (i % 2) * .1, ph: Math.random() * 6, hw: .1, alive: true }));
   }
   function invStep() {
@@ -664,7 +671,7 @@
     s.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }); s.parts = s.parts.filter(p => p.life > 0);
     s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0);
     for (const o of s.words) { if (!o.alive) continue; o.y += s.sp * dt * (1 + .25 * Math.sin(s.t + o.ph)); o.x += Math.sin(s.t * 1.6 + o.ph) * .0022;
-      if (s.lvl >= 3 && o.y > 0 && o.y < .7 && Math.random() < .0016 * s.lvl) s.bombs.push({ x: o.x, y: o.y + .03 });
+      if (s.right >= 4 && o.y > 0 && o.y < .7 && Math.random() < .0012 * (1 + s.right / 3)) s.bombs.push({ x: o.x, y: o.y + .03 });
       for (const b of s.shots) { if (!b.used && Math.abs(b.x - o.x) < o.hw && b.y < o.y + .03 && b.y > o.y - .04) { b.used = true; invHit(s, o); if (G.st !== s || s.done) return; break; } }
       if (o.alive && o.y > .86) { o.alive = false; if (o.ok) { invHurt(s, `⬇️ Missed! · ¡Se escapó! ${s.q.es} = ${s.q.w}`); hit(false, `${s.q.es} = ${s.q.w}`); if (G.st !== s || s.done) return; invWave(s); return; } } }
     for (const b of s.bombs) if (!b.used && b.y > .88 && Math.abs(b.x - s.x) < .06 && s.inv <= 0) { b.used = true; invHurt(s, "💥 Hit by a bomb! · ¡Te dio una bomba!"); if (G.st !== s || s.done) return; }
@@ -674,7 +681,7 @@
   function invHit(s, o) {
     o.alive = false; const lbl = `${s.q.es} = ${s.q.w}`;
     if (o.ok) { boom(s, o, "#ffd54a"); s.right++; s.score += 100 * s.lvl; s.flashT = 6; s.flashC = "#3DC46B"; s.pops.push({ t: `+${100 * s.lvl}`, x: o.x, y: o.y, life: .8 }); say(s.q.w); flashMsg = `✅ ${lbl} · 🚀 Faster! · ¡Más rápido!`; setTxt("gm-fm", esc(flashMsg)); hit(true, lbl);
-      if (G.st !== s || s.done) return; s.sp = Math.min(.3, s.sp * 1.1 + .004); s.lvl = 1 + Math.floor(s.right / 3); setTxt("gm-sc", s.score); setTxt("gm-lv", s.lvl); s.words.forEach(w => { if (w.alive) { w.alive = false; boom(s, w, "#7fb3ff"); } }); s.bombs = []; invWave(s); }
+      if (G.st !== s || s.done) return; s.sp = Math.min(.34, s.sp * 1.12 + .005); s.lvl = 1 + Math.floor(s.right / 3); setTxt("gm-sc", s.score); setTxt("gm-lv", s.lvl); s.words.forEach(w => { if (w.alive) { w.alive = false; boom(s, w, "#7fb3ff"); } }); s.bombs = []; invWave(s); }
     else { boom(s, o, "#ff6b6b"); hit(false, lbl); if (G.st !== s || s.done) return; invHurt(s, `❌ ${o.w} ≠ ${s.q.es} · ${lbl}`); }
   }
   function invHurt(s, m) { s.lives--; s.inv = 1.2; s.flashT = 12; s.flashC = "#F04A4A"; flashMsg = m; setTxt("gm-fm", esc(m)); setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives)));
@@ -688,7 +695,7 @@
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#070b24"); g.addColorStop(1, "#1a1046"); x.fillStyle = g; x.fillRect(0, 0, W, H);
     s.stars.forEach(st => { x.globalAlpha = st.z; x.fillStyle = "#fff"; x.fillRect(st.x * W, st.y * H, st.z * 2, st.z * 2); }); x.globalAlpha = 1;
     x.fillStyle = "#3DC46B55"; x.fillRect(0, H * .86, W, 2);
-    for (const o of s.words) { if (!o.alive || o.y < -.1) continue; const cx = o.x * W, cy = o.y * H; let fs = Math.max(11, Math.floor(W * .042)); x.font = `900 ${fs}px system-ui`; const tw = x.measureText(o.w).width, bw = tw + fs * 1.4, bh = fs * 1.7; o.hw = bw / 2 / W + .01;
+    for (const o of s.words) { if (!o.alive || o.y < -.1) continue; const cx = o.x * W, cy = o.y * H; s.narrow = W < 480; let fs = Math.max(10, Math.floor(W * (s.kind === "pv" ? .036 : .042))); x.font = `900 ${fs}px system-ui`; const tw = x.measureText(o.w).width, bw = tw + fs * 1.4, bh = fs * 1.7; o.hw = bw / 2 / W + .01;
       x.fillStyle = "#7d3cff"; x.strokeStyle = "#c9a8ff"; x.lineWidth = 2; x.beginPath(); x.roundRect ? x.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, bh / 2) : x.rect(cx - bw / 2, cy - bh / 2, bw, bh); x.fill(); x.stroke();
       x.strokeStyle = "#c9a8ff"; x.lineWidth = 2; [-1, 1].forEach(sd => { x.beginPath(); x.moveTo(cx + sd * bw * .22, cy - bh / 2); x.lineTo(cx + sd * bw * .3, cy - bh * .95); x.stroke(); x.fillStyle = "#ffd54a"; x.beginPath(); x.arc(cx + sd * bw * .3, cy - bh * .95, 3, 0, 7); x.fill(); });
       const legs = Math.floor(s.t * 4 + o.ph) % 2; x.fillStyle = "#7d3cff"; [-.3, -.1, .1, .3].forEach((k, i) => x.fillRect(cx + k * bw - 2, cy + bh / 2 - 1, 4, (i + legs) % 2 ? 6 : 3));
@@ -702,23 +709,24 @@
     x.fillStyle = "#2F4FD6"; x.beginPath(); x.moveTo(sx - sw, sy + sw * .5); x.lineTo(sx - sw * .35, sy); x.lineTo(sx + sw * .35, sy); x.lineTo(sx + sw, sy + sw * .5); x.fill();
     x.fillStyle = "#e8eefc"; x.beginPath(); x.moveTo(sx, sy - sw * .9); x.lineTo(sx + sw * .38, sy + sw * .45); x.lineTo(sx - sw * .38, sy + sw * .45); x.fill();
     x.fillStyle = "#3DC46B"; x.beginPath(); x.arc(sx, sy - sw * .05, sw * .15, 0, 7); x.fill(); x.globalAlpha = 1;
-    if (s.q) { const tx = `🇲🇽 ${s.q.es} → English?`; let fs = Math.floor(W * .058); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 30 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
+    if (s.q) { const tx = s.kind === "pv" ? `🇲🇽 ${s.q.es} → phrasal verb?` : `🇲🇽 ${s.q.es} → English?`; let fs = Math.floor(W * .058); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 30 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
       const bw = Math.min(W - 10, x.measureText(tx).width + 30); x.fillStyle = "#13285fe6"; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, 6, bw, fs * 1.8, fs * .9) : x.rect((W - bw) / 2, 6, bw, fs * 1.8); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(tx, W / 2, 6 + fs * .9); }
     if (s.flashT > 0) { s.flashT--; x.globalAlpha = .22; x.fillStyle = s.flashC; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
   }
   function invHTML() { const s = G.st;
-    return `<div class="gm-top"><b>👾 Verb Invaders · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    const pv = s.kind === "pv";
+    return `<div class="gm-top"><b>👾 ${pv ? "Phrasal Verbs Invaders" : "Verb Invaders"} · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div><div class="gm-pad run"><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="fire">🔥 Fire</button><button type="button" data-g="ak" data-v="right">▶</button></div>
-    <p class="gm-help">The verb appears in Spanish at the top. Shoot the <b>English verb (present)</b> that means the same — don't shoot the wrong ones! If the right verb reaches the green line, you lose a ❤️. Every hit makes them faster. ◀ ▶ / A D to move, Space / ▲ to fire · on the phone, touch or drag on the screen to move and shoot. · Dispara al verbo en inglés que significa lo mismo que el verbo en español.</p>`; }
-  function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "run") { runMove(a); return; } if (G.game === "inv") { invMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
+    ${pv ? `<p class="gm-help">The meaning appears in Spanish at the top. Shoot the <b>phrasal verb</b> that means the same — careful, the wrong ones look very similar (look after / look for / look up…)! If the right one reaches the green line, you lose a ❤️. Every hit makes them faster and adds more invaders. ◀ ▶ / A D to move, Space / ▲ to fire · on the phone, touch or drag to move and shoot. · Dispara al phrasal verb que significa lo mismo que la frase en español.</p>` : `<p class="gm-help">The verb appears in Spanish at the top. Shoot the <b>English verb (present)</b> that means the same — don't shoot the wrong ones! If the right verb reaches the green line, you lose a ❤️. Every hit makes them faster. ◀ ▶ / A D to move, Space / ▲ to fire · on the phone, touch or drag on the screen to move and shoot. · Dispara al verbo en inglés que significa lo mismo que el verbo en español.</p>`}`; }
+  function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "run") { runMove(a); return; } if (G.game === "inv" || G.game === "pinv") { invMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
   function arcAnswer(i) { const s = G.st; if (!s || !s.quiz) return; const q = s.quiz;
     if (i === q.a) { s.score += s.gain * 2; s.right++; s.lvl = Math.max(1, s.lvl - 1); say(q.ans); hit(true, q.w); s.msg = `✅ ${q.ans}`; }
     else { s.score += s.gain; hit(false, q.w); s.board.shift(); const row = Array(s.cols).fill("#5d6779"); row[Math.floor(Math.random() * s.cols)] = null; s.board.push(row); s.msg = `❌ ${q.ans}`; }
     s.quiz = null; if (s.cur) say(s.cur.word.w); }
   let INVP = null;
   const invTouch = ev => { const c = ev.target; const r = c.getBoundingClientRect(); const s = G.st; if (!s || s.done) return; s.tx = Math.max(.05, Math.min(.95, (ev.clientX - r.left) / r.width)); };
-  document.addEventListener("pointerdown", ev => { if (G.game === "inv" && ev.target && ev.target.id === "gm-cv") { INVP = ev.pointerId; invTouch(ev); if (G.st) invFire(G.st); ev.preventDefault(); } });
+  document.addEventListener("pointerdown", ev => { if ((G.game === "inv" || G.game === "pinv") && ev.target && ev.target.id === "gm-cv") { INVP = ev.pointerId; invTouch(ev); if (G.st) invFire(G.st); ev.preventDefault(); } });
   document.addEventListener("pointermove", ev => { if (INVP === ev.pointerId && ev.target && ev.target.id === "gm-cv") { invTouch(ev); if (G.st) invFire(G.st); } });
   document.addEventListener("pointerup", ev => { if (INVP === ev.pointerId) INVP = null; });
   let SW = null;
@@ -731,8 +739,8 @@
   /* ---------- render ---------- */
   let flashMsg = "", flashT = null;
   function flash(m) { flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ""; draw(); }, 1600); }
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML };
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -745,10 +753,15 @@
       <div class="gm-grid">${GAMES.map(g => { const r = (s[g[0]] || {})[G.lv]; return `<button type="button" class="gm-card" data-g="play" data-v="${g[0]}"><span class="gm-em">${g[1]}</span><b>${g[2]}</b><i>${g[3]}</i><small>${g[4]}</small>${r ? `<em>🏆 Best ${r.best} · ${r.plays}×</em>` : `<em>New</em>`}</button>`; }).join("")}</div>
       ${isTeacher() ? `<div class="gm-tip">🎮 <b>Class mode:</b> open <a href="#live">Live</a>, choose <b>Vocabulary</b> or <b>Verbs</b> + a level, and the game type <b>🔤 Anagram</b>, <b>🎯 Missing letters</b> or <b>🧩 Sentence builder</b>. Your signed-in students join with the PIN.</div>` : ""}`;
   }
+  function topChart() {
+    if (G.game !== "inv" && G.game !== "pinv") return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
+    const mx = Math.max(1, log[0].score), last = (r.log || [])[(r.log || []).length - 1];
+    return `<div class="gm-chart"><h4>🏆 Your top scores · Tus mejores puntajes (${G.lv})</h4>${log.map((x, i) => `<div class="gm-cr${x === last ? " me" : ""}"><span>${["🥇", "🥈", "🥉", "4", "5"][i]}</span><i style="width:${Math.max(6, Math.round(x.score / mx * 100))}%"></i><b>${x.score}</b>${x === last ? "<em>← now</em>" : ""}</div>`).join("")}</div>`;
+  }
   function playHTML() {
     const s = G.st;
     if (s && s.done && s.done.live) return `<div class="gm-end"><div class="gm-big">🎉</div><p><b>Round complete! · ¡Ronda terminada!</b></p><p>New round… · Nueva ronda…</p></div>`;
-    if (s && s.done) { const d = s.done; return `<div class="gm-top"><b>${gName(G.game)} · ${esc(lvLabel())}</b></div><div class="gm-end"><div class="gm-big">${d.score} pts</div><p>${esc(d.detail || "")}</p><p>${d.isBest ? "🏆 New best score! · ¡Nuevo récord!" : `Best · Récord: ${d.best}`}</p><div class="gm-row"><button type="button" class="gm-btn" data-g="again">🔁 Play again</button><button type="button" class="gm-btn g" data-g="menu">🧩 All games</button></div></div>`; }
+    if (s && s.done) { const d = s.done; return `<div class="gm-top"><b>${gName(G.game)} · ${esc(lvLabel())}</b></div><div class="gm-end"><div class="gm-big">${d.score} pts</div><p>${esc(d.detail || "")}</p><p>${d.isBest ? "🏆 New best score! · ¡Nuevo récord!" : `Best · Récord: ${d.best}`}</p>${topChart()}<div class="gm-row"><button type="button" class="gm-btn" data-g="again">🔁 Play again</button><button type="button" class="gm-btn g" data-g="menu">🧩 All games</button></div></div>`; }
     return HTML[G.game]() + (flashMsg ? `<p class="gm-msg">${esc(flashMsg)}</p>` : "");
   }
   function draw() {
@@ -760,7 +773,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv";
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv";
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
@@ -841,7 +854,7 @@
     const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
     const k = ev.key.toLowerCase();
     const AK = { arrowleft: "left", arrowright: "right", arrowup: G.game === "tet" ? "rot" : "up", arrowdown: "down", a: "left", d: "right", w: G.game === "tet" ? "rot" : "up", s: "down", " ": "drop" };
-    if ((G.game === "tet" || G.game === "mun" || G.game === "cross" || G.game === "run" || G.game === "inv") && AK[k]) { ev.preventDefault(); if (G.st.quiz) return; arcKey(AK[k]); return; }
+    if ((G.game === "tet" || G.game === "mun" || G.game === "cross" || G.game === "run" || G.game === "inv" || G.game === "pinv") && AK[k]) { ev.preventDefault(); if (G.st.quiz) return; arcKey(AK[k]); return; }
     if (G.game === "tet" && G.st.quiz && /^[1-4]$/.test(k)) { arcAnswer(+k - 1); draw(); return; }
     if (G.game === "hang" && /^[a-z]$/.test(k)) { hangKey(k); draw(); }
     else if (G.game === "ana" && /^[a-z]$/.test(k)) { const s = G.st, i = s.tiles.findIndex(x => !x.used && x.ch === k); if (i >= 0) { anaTap(i); draw(); } }
@@ -851,6 +864,7 @@
 
   /* ---------- styles ---------- */
   const css = document.createElement("style");
+  setTimeout(() => { const c2 = document.createElement("style"); c2.textContent = `.gm-chart{max-width:420px;margin:10px auto;text-align:left}.gm-chart h4{margin:0 0 8px}.gm-cr{display:grid;grid-template-columns:28px 1fr 56px 48px;align-items:center;gap:6px;margin:4px 0}.gm-cr i{display:block;height:16px;border-radius:8px;background:#7d3cff}.gm-cr.me i{background:#f5a524}.gm-cr b{text-align:right}.gm-cr em{font-style:normal;font-size:.8rem;color:#b06b00}`; document.head.appendChild(c2); }, 0);
   css.textContent = `
 .gm{max-width:980px}.gm h1{font-size:1.7rem;margin:2px 0 4px}.gm .sub{color:var(--muted,#5d6779);margin:0}
 .gm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}.gm-bar small{color:var(--muted,#5d6779)}.gm-lab{font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#5d6779);min-width:110px}
