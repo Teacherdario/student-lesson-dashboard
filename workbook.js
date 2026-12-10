@@ -17,7 +17,8 @@
   const persist = () => { try { save(); } catch (e) { } };
   const xp = n => { try { window.dispatchEvent(new CustomEvent("td-xp", { detail: { n, src: "workbook" } })); } catch (e) { } };
   const miss = d => { try { window.dispatchEvent(new CustomEvent("td-miss", { detail: Object.assign({ src: "workbook" }, d) })); } catch (e) { } };
-  const myLevels = () => { if (window.TD_TEACHER) return LV; const c = (window.TD_CODES || []).filter(x => LV.includes(x)); const have = LV.filter(l => LESSONS.some(x => x.level === l)); return c.length ? have.filter(l => c.includes(l)) : have; };
+  const ALLL = () => window.ALL_LESSONS || LESSONS;
+  const myLevels = () => { if (window.TD_TEACHER || !(window.TD_CODES || []).length) return LV; return LV.filter(l => (window.TD_WB || []).includes(l)); };
   const V = { lv: null, id: null, open: {} };
 
   /* ---------- build a unit from lesson + workbook data ---------- */
@@ -34,7 +35,7 @@
   }
   const SECS = [["voc", "📚", "Vocabulary", "Vocabulario"], ["gap", "✍️", "Grammar in practice", "Gramática en práctica"], ["err", "🔍", "Find the mistake", "Encuentra el error"], ["ord", "🧩", "Put the words in order", "Ordena las palabras"], ["rd", "📖", "Extra reading", "Lectura extra"], ["dic", "🎧", "Listen and write", "Escucha y escribe"], ["wr", "📝", "Writing", "Escritura"]];
   const total = (B, s) => s === "voc" ? B.voc.length : s === "gap" ? B.gap.length : s === "err" ? B.err.length : s === "ord" ? B.ord.length : s === "rd" ? (B.rd ? B.rd[2].length : 0) : s === "dic" ? B.dic.length : s === "wr" ? (B.wr ? 1 : 0) : 0;
-  function score(l) { const B = build(l), u = U(l.id); let ok = 0, n = 0; SECS.forEach(([s]) => { const t = total(B, s); n += t; ok += Math.min(t, (u[s] && u[s].ok) || 0); }); return { ok, n, pct: n ? Math.round(ok / n * 100) : 0 }; }
+  function score(l, ext) { const B = build(l), u = ext ? (ext[l.id] || {}) : U(l.id); let ok = 0, n = 0; SECS.forEach(([s]) => { const t = total(B, s); n += t; ok += Math.min(t, (u[s] && u[s].ok) || 0); }); return { ok, n, pct: n ? Math.round(ok / n * 100) : 0 }; }
 
   /* ---------- sections ---------- */
   function secHtml(l, B, s) {
@@ -52,7 +53,7 @@
   const needsCheck = s => ["voc", "gap", "dic", "wr"].includes(s);
 
   function unitHtml(l) {
-    const B = build(l), u = U(l.id), sc = score(l), Ls = LESSONS.filter(x => x.level === l.level), i = Ls.indexOf(l);
+    const B = build(l), u = U(l.id), sc = score(l), Ls = ALLL().filter(x => x.level === l.level), i = Ls.indexOf(l);
     return `<div class="row wb-nav"><button class="btn ghost" data-wb="lv" data-v="${l.level}">← Workbook ${l.level}</button><span class="sub">Unit ${i + 1} / ${Ls.length}</span><button class="btn ghost" data-wb="print">🖨️ Print · Imprimir</button></div>
     <div class="wb-head lv-${l.level}"><span class="wb-kick">Workbook ${l.level} · Unit ${i + 1} · ${E(l.topic)}</span><h1>${E(l.title)}</h1><p>📐 ${E(l.gr.t)}</p><div class="wb-bar"><i style="width:${sc.pct}%"></i></div><p class="wb-sc">${sc.ok} / ${sc.n} · ${sc.pct}%</p></div>
     ${SECS.map(([s, ic, en, es]) => { const t = total(B, s); if (!t) return ""; const d = u[s] || {}; const ok = Math.min(t, d.ok || 0); const open = V.open[l.id + s] != null ? V.open[l.id + s] : s === "voc"; return `<details class="card wb-sec" data-wb-sec="${s}" ${open ? "open" : ""}><summary><span class="wb-ic">${ic}</span><span><b>${en}</b><small>${es}</small></span><span class="wb-pill ${d.done || ok === t ? "done" : ""}">${ok}/${t}</span></summary><div class="wb-body">${secHtml(l, B, s)}
@@ -60,7 +61,7 @@
     <div class="row wb-nav">${i > 0 ? `<button class="btn ghost" data-wb="unit" data-v="${Ls[i - 1].id}">← Unit ${i}</button>` : "<span></span>"}${i < Ls.length - 1 ? `<button class="btn primary" data-wb="unit" data-v="${Ls[i + 1].id}">Unit ${i + 2} →</button>` : ""}</div>`;
   }
   function levelHtml(lv) {
-    const Ls = LESSONS.filter(x => x.level === lv); const scs = Ls.map(score); const ok = scs.reduce((a, b) => a + b.ok, 0), n = scs.reduce((a, b) => a + b.n, 0); const pct = n ? Math.round(ok / n * 100) : 0;
+    const Ls = ALLL().filter(x => x.level === lv); const scs = Ls.map(score); const ok = scs.reduce((a, b) => a + b.ok, 0), n = scs.reduce((a, b) => a + b.n, 0); const pct = n ? Math.round(ok / n * 100) : 0;
     const lvs = myLevels();
     return `<div class="head"><div><h1>📒 Workbook</h1><p class="sub">Cuaderno de trabajo digital · Extra practice for every unit · Created by Teacher Dario</p></div></div>
     ${lvs.length > 1 ? `<div class="seg wb-lvs" role="group" aria-label="Level">${lvs.map(x => `<button class="chip" data-wb="lv" data-v="${x}" aria-pressed="${x === lv}">${x}</button>`).join("")}</div>` : ""}
@@ -70,9 +71,9 @@
   }
   function draw() {
     const el = document.getElementById("v-workbook"); if (!el) return;
-    const lvs = myLevels(); if (!lvs.length) { el.innerHTML = `<div class="card"><p>No workbook for your course yet.</p></div>`; return; }
+    const lvs = myLevels(); if (!lvs.length) { el.innerHTML = `<div class="card"><p>No workbook assigned yet. Ask your teacher. · Aún no tienes cuaderno asignado; pídeselo a tu maestro.</p></div>`; return; }
     if (!V.lv || !lvs.includes(V.lv)) V.lv = lvs.includes(window.TD_LEVEL) ? window.TD_LEVEL : lvs[0];
-    const l = V.id && LESSONS.find(x => x.id === V.id && lvs.includes(x.level));
+    const l = V.id && ALLL().find(x => x.id === V.id && lvs.includes(x.level));
     el.innerHTML = l ? unitHtml(l) : levelHtml(V.lv);
   }
   function redraw(keepScroll) { const y = window.scrollY; draw(); if (keepScroll) window.scrollTo(0, y); }
@@ -81,7 +82,7 @@
   function collect(sec) { const out = {}; sec.querySelectorAll("[data-wb-in]").forEach(x => out[x.dataset.wbIn] = x.value); return out; }
   document.addEventListener("click", e => {
     const root = document.getElementById("v-workbook"); if (!root || !root.contains(e.target)) return;
-    const l = V.id && LESSONS.find(x => x.id === V.id); const b = e.target.closest("button"); if (!b) return;
+    const l = V.id && ALLL().find(x => x.id === V.id); const b = e.target.closest("button"); if (!b) return;
     const a = b.dataset.wb;
     if (a === "lv") { V.lv = b.dataset.v; V.id = null; redraw(); window.scrollTo(0, 0); return; }
     if (a === "unit") { V.id = b.dataset.v; redraw(); window.scrollTo(0, 0); return; }
@@ -139,5 +140,5 @@
     if (typeof render === "function") { const base = render; render = function () { base.apply(this, arguments); if (location.hash.slice(1) === "workbook") draw(); }; }
   }
   window.addEventListener("hashchange", () => { if (location.hash.slice(1) === "workbook") draw(); });
-  window.WORKBOOK = { draw, build, score, open: (id) => { const l = LESSONS.find(x => x.id === id); if (l) { V.lv = l.level; V.id = id; } location.hash = "#workbook"; draw(); } };
+  window.WORKBOOK = { draw, build, score, open: (id) => { const l = ALLL().find(x => x.id === id); if (l) { V.lv = l.level; V.id = id; } location.hash = "#workbook"; draw(); } };
 })();
