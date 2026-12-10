@@ -729,7 +729,7 @@
     const laps = G.live ? 2 : 3;
     const rv = KR.slice(0, 5).map((n, i) => ({ n, c: KC[i], d: 6 + i * 9, x: [-1.3, 0, 1.3, -.6, .6][i], v: 0, sk: .93 + i * .025, stun: 0 }));
     G.st = { kind: pv ? "pv" : "verb", pos: 0, px: 0, v: 0, steer: 0, turbo: 0, spin: 0, coins: 0, laps, lap: 1, rv, gates: [], coinsOnTrack: [], nextGate: 200, score: 0, right: 0, streak: 0, zap: 0, t: 0, q: null, pool: pv ? pvPool() : invPool(), flashT: 0, flashC: "", pops: [], place: 6, fin: false, msgT: 0, item: null, roll: 0, rollItem: null, fly: [], cbump: 0, shield: 0, oils: [], boxes: [], kpops: [] };
-    const s = G.st; s.q = kartQ(s); for (let d = 250; d < LAP * laps - 100; d += 380) [-2.5, -.85, .85, 2.5].forEach(x => s.boxes.push({ d, x })); for (let d = 60; d < LAP * laps; d += 90) { const x = [-1.8, 0, 1.8][Math.floor(Math.random() * 3)]; for (let k = 0; k < 4; k++) s.coinsOnTrack.push({ d: d + k * 6, x }); }
+    const s = G.st; s.q = kartQ(s); for (let d = 250; d < LAP * laps - 100; d += 380) [-3.3, -1.1, 1.1, 3.3].forEach(x => s.boxes.push({ d, x })); for (let d = 60; d < LAP * laps; d += 90) { const x = [-2.6, 0, 2.6][Math.floor(Math.random() * 3)]; for (let k = 0; k < 4; k++) s.coinsOnTrack.push({ d: d + k * 6, x }); }
     s.paint = kartPaint; G.arc = arcLoop(kartStep, () => 33);
   }
   function kartQ(s) {
@@ -757,15 +757,15 @@
     flashMsg = `${KI[it][0]} ${KI[it][1]}`; setTxt("gm-fm", esc(flashMsg)); }
   function kartStep() {
     const s = G.st, dt = .033; if (s.fin) return; s.t += dt; if (s.turbo > 0) s.turbo -= dt; if (s.spin > 0) s.spin -= dt; if (s.zap > 0) s.zap -= dt; if (s.msgT > 0) s.msgT -= dt;
-    const off = Math.abs(s.px) > 3.1, vmax = (62 + s.coins * 1.5) * (s.turbo > 0 ? 1.45 : 1) * (off ? .45 : 1) * (s.spin > 0 ? .25 : 1);
+    const off = Math.abs(s.px) > 4.2, vmax = (62 + s.coins * 1.5) * (s.turbo > 0 ? 1.45 : 1) * (off ? .45 : 1) * (s.spin > 0 ? .25 : 1);
     s.v += (vmax - s.v) * Math.min(1, dt * (s.v < vmax ? 1.1 : 2.5));
     const steer = (KK.left ? -1 : 0) + (KK.right ? 1 : 0); s.steer += (steer - s.steer) * .3;
-    const curve = (kOff(s.pos + 30) - kOff(s.pos)) / 30; s.px += s.steer * dt * 4.2 * Math.min(1, s.v / 40) - curve * s.v * dt * .55; s.px = Math.max(-4, Math.min(4, s.px));
+    const curve = (kOff(s.pos + 30) - kOff(s.pos)) / 30; s.px += s.steer * dt * 5.6 * Math.min(1, s.v / 40) - curve * s.v * dt * .55; s.px = Math.max(-5.2, Math.min(5.2, s.px));
     const p0 = s.pos; s.pos += s.v * dt; s.score += 0;
     /* gates */
     if (s.pos + 320 > s.nextGate && s.nextGate < LAP * s.laps - 80 && !s.gates.some(g => !g.done)) { s.gates.push({ d: s.nextGate, o: s.q.o.slice(), q: s.q }); s.nextGate += 500 - Math.min(80, s.right * 4); }
     const me = p0 + KD, me2 = s.pos + KD;
-    for (const g of s.gates) if (!g.done && g.d > me && g.d <= me2) { g.done = true; const lane = s.px < -1.1 ? 0 : s.px > 1.1 ? 2 : 1, w = g.o[lane], q = g.q, lbl = `${q.es} = ${q.w}`;
+    for (const g of s.gates) if (!g.done && g.d > me && g.d <= me2) { g.done = true; const lane = s.px < -1.55 ? 0 : s.px > 1.55 ? 2 : 1, w = g.o[lane], q = g.q, lbl = `${q.es} = ${q.w}`;
       if (w === q.w) { s.right++; s.streak++; s.turbo = 3.8; s.score += 100; s.flashT = 6; s.flashC = "#3DC46B"; say(q.w); flashMsg = `✅ ${lbl} · 🚀 Turbo!`; hit(true, lbl); if (G.st !== s) return;
         if (s.streak % 3 === 0) { s.zap = 2.5; s.rv.forEach(r => { if (r.d > s.pos) r.stun = 2.5; }); flashMsg = `⚡ ZAP! 3 in a row — the karts ahead slow down! · ¡3 seguidas!`; } }
       else { s.streak = 0; if (s.shield > 0) { s.shield = 0; s.kpops.push({ t: "🛡️ Blocked!", life: 1 }); } else { s.spin = 1.8; s.coins = Math.max(0, s.coins - 2); setTxt("gm-coins", s.coins); } s.flashT = 10; s.flashC = "#F04A4A"; flashMsg = `🌀 ${w || "—"} ✗ · ${lbl}`; hit(false, lbl); if (G.st !== s) return; }
@@ -778,7 +778,7 @@
     if (s.roll > 0) { s.roll -= dt; if (s.roll <= 0) { s.item = s.rollItem; flashMsg = `🎁 ${KI[s.item][0]} ${KI[s.item][1]} — tap 🎁 Use / Space`; s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-item", KI[s.item][0]); } }
     s.fly.forEach(f => f.t += dt); s.fly = s.fly.filter(f => f.t < .55); if (s.cbump > 0) s.cbump -= dt; if (s.shield > 0) s.shield -= dt; s.kpops.forEach(p => p.life -= dt); s.kpops = s.kpops.filter(p => p.life > 0);
     /* rivals: rubber band around the player */
-    for (const r of s.rv) { if (r.stun > 0) r.stun -= dt; const gap = r.d - s.pos, band = gap > 150 ? .88 : gap < -60 ? 1.28 : 1; const target = 63 * r.sk * band * (r.stun > 0 ? .35 : 1) * (1 + .03 * Math.sin(s.t * .7 + r.sk * 9)); r.v += (target - r.v) * dt; if (r.d < LAP * s.laps + 50) r.d += r.v * dt; r.x += (Math.sin(s.t * .5 + r.sk * 20) * 1.2 - r.x) * dt * .5;
+    for (const r of s.rv) { if (r.stun > 0) r.stun -= dt; const gap = r.d - s.pos, band = gap > 150 ? .88 : gap < -60 ? 1.28 : 1; const target = 63 * r.sk * band * (r.stun > 0 ? .35 : 1) * (1 + .03 * Math.sin(s.t * .7 + r.sk * 9)); r.v += (target - r.v) * dt; if (r.d < LAP * s.laps + 50) r.d += r.v * dt; r.x += (Math.sin(s.t * .5 + r.sk * 20) * 2.2 - r.x) * dt * .5;
       if (Math.abs(r.d - me2) < 2.5 && Math.abs(r.x - s.px) < .6 && s.spin <= 0 && s.shield <= 0) { s.px += s.px > r.x ? .4 : -.4; s.v *= .9; } }
     s.place = 1 + s.rv.filter(r => r.d > s.pos).length;
     const lap = Math.min(s.laps, 1 + Math.floor(s.pos / LAP)); if (lap !== s.lap) { s.lap = lap; flashMsg = lap === s.laps ? "🏁 Final lap! · ¡Última vuelta!" : `🔁 Lap ${lap} · Vuelta ${lap}`; s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-lap", `${s.lap}/${s.laps}`); }
@@ -803,7 +803,7 @@
   function kartPaint(cv) {
     const s = G.st, r = root(), W = Math.min(560, (r ? r.clientWidth : 360) - 8), H = Math.max(320, Math.min(Math.round(W * 1.05), window.innerHeight - (window.innerWidth < 700 ? 330 : 270)));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d");
-    const hy = Math.round(H * .38), F = W * .8, CH = 1.6, RW = 3.3, base = kOff(s.pos + KD), sh = Math.sin(s.t * 40) * (s.spin > 0 ? 6 : s.turbo > 0 ? 1.5 : 0);
+    const hy = Math.round(H * .38), F = W * .8, CH = 1.6, RW = 4.4, base = kOff(s.pos + KD), sh = Math.sin(s.t * 40) * (s.spin > 0 ? 6 : s.turbo > 0 ? 1.5 : 0);
     const ZS = 7, zz = d => Math.max(.1, (d - s.pos) / ZS), sx = (d, wx) => W / 2 + ((kOff(d) - base) + wx - s.px) * F / zz(d), sy = d => hy + CH * F / zz(d);
     const g = x.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, "#5ab8ff"); g.addColorStop(1, "#cdeeff"); x.fillStyle = g; x.fillRect(0, 0, W, hy);
     const par = (kOff(s.pos + 400) - base) * 2; x.fillStyle = "#7aa7c7"; x.beginPath(); x.moveTo(0, hy); for (let i = 0; i <= 12; i++) x.lineTo(i * W / 12, hy - (18 + 22 * Math.abs(Math.sin(i * 1.7 + par * .01))) * W / 400); x.lineTo(W, hy); x.fill();
@@ -826,8 +826,8 @@
       else if (it.k === "box") { const bs = .72 * scl, cx = sx(it.d, it.b2.x), by = y - bs * 1.4 - Math.abs(Math.sin(s.t * 3 + it.b2.x)) * bs * .15; const gr = x.createLinearGradient(cx - bs / 2, by, cx + bs / 2, by + bs); gr.addColorStop(0, "#ff5fa2"); gr.addColorStop(.33, "#ffd54a"); gr.addColorStop(.66, "#4ad3ff"); gr.addColorStop(1, "#a06bff"); x.globalAlpha = .9; x.fillStyle = gr; x.fillRect(cx - bs / 2, by, bs, bs); x.globalAlpha = 1; x.strokeStyle = "#fff"; x.lineWidth = Math.max(1, bs * .06); x.strokeRect(cx - bs / 2, by, bs, bs); x.fillStyle = "#fff"; x.font = `900 ${Math.max(6, bs * .75)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", cx, by + bs / 2 + 1); }
       else if (it.k === "oil") { x.fillStyle = "#111c"; x.beginPath(); x.ellipse(sx(it.d, it.o.x), y - .05 * scl, .5 * scl, .14 * scl, 0, 0, 7); x.fill(); }
       else if (it.k === "kart") drawKart(x, sx(it.d, it.rv.x), y, Math.max(6, .95 * scl), it.rv.c, true, 0, z < 10 ? it.rv.n : "");
-      else { const lanes = [-2.25, 0, 2.25]; const w0 = 1.75 * scl, h0 = .55 * scl, top = y - 2.3 * scl; x.fillStyle = "#444"; x.fillRect(sx(it.d, -3.3) - 2, top, Math.max(2, .08 * scl), y - top); x.fillRect(sx(it.d, 3.3), top, Math.max(2, .08 * scl), y - top);
-        x.fillStyle = "#13285f"; x.fillRect(sx(it.d, -3.3), top, sx(it.d, 3.3) - sx(it.d, -3.3), Math.max(2, .12 * scl));
+      else { const lanes = [-3.1, 0, 3.1]; const w0 = 2.0 * scl, h0 = .55 * scl, top = y - 2.3 * scl; x.fillStyle = "#444"; x.fillRect(sx(it.d, -4.4) - 2, top, Math.max(2, .08 * scl), y - top); x.fillRect(sx(it.d, 4.4), top, Math.max(2, .08 * scl), y - top);
+        x.fillStyle = "#13285f"; x.fillRect(sx(it.d, -4.4), top, sx(it.d, 4.4) - sx(it.d, -4.4), Math.max(2, .12 * scl));
         lanes.forEach((lx, i) => { const cx = sx(it.d, lx), bx = cx - w0 / 2, by = top + .16 * scl; x.fillStyle = "#ffd84d"; x.strokeStyle = "#a06f00"; x.lineWidth = Math.max(1, .05 * scl); x.beginPath(); x.roundRect ? x.roundRect(bx, by, w0, h0, h0 * .25) : x.rect(bx, by, w0, h0); x.fill(); x.stroke();
           let fs = Math.max(5, Math.floor(h0 * .55)); x.font = `900 ${fs}px system-ui`; const wd = it.gt.o[i]; while (x.measureText(wd).width > w0 - 6 && fs > 5) { fs--; x.font = `900 ${fs}px system-ui`; } x.fillStyle = "#13285f"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(wd, cx, by + h0 / 2); }); } }
     const kx = W / 2 + sh, ky = H - H * .04; drawKart(x, kx, ky, W * .3, "#2F4FD6", true, s.steer * .08 + (s.spin > 0 ? Math.sin(s.t * 25) * .5 : 0));
@@ -840,8 +840,8 @@
     if (s.turbo > 0) { x.fillStyle = "#ff9d2e"; x.beginPath(); x.moveTo(kx - W * .06, ky - W * .01); x.lineTo(kx, ky + W * (.02 + Math.random() * .03)); x.lineTo(kx + W * .06, ky - W * .01); x.fill(); }
     if (s.q) { const tx = s.kind === "pv" ? `🇲🇽 ${s.q.es} → phrasal verb?` : `🇲🇽 ${s.q.es} → English?`; let fs = Math.floor(W * .052); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 30 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
       const bw = Math.min(W - 10, x.measureText(tx).width + 30); x.fillStyle = "#13285fe6"; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, 6, bw, fs * 1.8, fs * .9) : x.rect((W - bw) / 2, 6, bw, fs * 1.8); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(tx, W / 2, 6 + fs * .9); }
-    const ng = s.gates.find(gt => !gt.done && gt.d > s.pos); if (ng) { const fs2 = Math.floor(W * .036), y2 = 6 + Math.floor(W * .052) * 1.8 + 6, cw = (W - 24) / 3; x.font = `900 ${fs2}px system-ui`; x.textBaseline = "middle"; x.textAlign = "center";
-      ng.o.forEach((wd, i) => { const bx = 12 + i * cw, on = (s.px < -1.1 ? 0 : s.px > 1.1 ? 2 : 1) === i; x.fillStyle = on ? "#ffd84d" : "#ffffffd9"; x.beginPath(); x.roundRect ? x.roundRect(bx + 2, y2, cw - 4, fs2 * 2, 8) : x.rect(bx + 2, y2, cw - 4, fs2 * 2); x.fill(); x.fillStyle = "#13285f"; let f3 = fs2; while (x.measureText(["◀ ", "▲ ", "▶ "][i] + wd).width > cw - 10 && f3 > 8) { f3--; x.font = `900 ${f3}px system-ui`; } x.fillText(["◀ ", "▲ ", "▶ "][i] + wd, bx + cw / 2, y2 + fs2); x.font = `900 ${fs2}px system-ui`; });
+    const ng = s.gates.find(gt => !gt.done && gt.d > s.pos); if (ng) { const fs2 = Math.floor(W * .036), y2 = 6 + Math.floor(W * .052) * 1.8 + 6, gap = Math.max(10, W * .04), cw = (W - 24 - gap * 2) / 3; x.font = `900 ${fs2}px system-ui`; x.textBaseline = "middle"; x.textAlign = "center";
+      ng.o.forEach((wd, i) => { const bx = 12 + i * (cw + gap), on = (s.px < -1.55 ? 0 : s.px > 1.55 ? 2 : 1) === i; x.fillStyle = on ? "#ffd84d" : "#ffffffd9"; x.beginPath(); x.roundRect ? x.roundRect(bx, y2, cw, fs2 * 2, 8) : x.rect(bx, y2, cw, fs2 * 2); x.fill(); x.fillStyle = "#13285f"; let f3 = fs2; while (x.measureText(["◀ ", "▲ ", "▶ "][i] + wd).width > cw - 10 && f3 > 8) { f3--; x.font = `900 ${f3}px system-ui`; } x.fillText(["◀ ", "▲ ", "▶ "][i] + wd, bx + cw / 2, y2 + fs2); x.font = `900 ${fs2}px system-ui`; });
       const dist = Math.max(0, Math.round(ng.d - s.pos - KD)); x.font = `800 ${Math.floor(W * .03)}px system-ui`; x.fillStyle = "#fff"; x.strokeStyle = "#0009"; x.lineWidth = 3; x.strokeText(`gate in ${dist} m`, W / 2, y2 + fs2 * 2 + 10); x.fillText(`gate in ${dist} m`, W / 2, y2 + fs2 * 2 + 10); }
     x.font = `900 ${Math.floor(W * .1)}px system-ui`; x.textAlign = "left"; x.textBaseline = "top"; x.fillStyle = "#fff"; x.strokeStyle = "#0009"; x.lineWidth = 5; const pl = ordinal(s.place); x.strokeText(pl, 10, hy - W * .02); x.fillText(pl, 10, hy - W * .02);
     x.font = `800 ${Math.floor(W * .035)}px system-ui`; x.textAlign = "right"; x.lineWidth = 3; const sp = `${Math.round(s.v * 2.2)} km/h${s.turbo > 0 ? " 🚀" : ""}`; x.strokeText(sp, W - 10, H - 26); x.fillText(sp, W - 10, H - 26);
