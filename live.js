@@ -209,18 +209,38 @@
     } catch (e) { L.err = "Could not create the game. Check the database rules. · No se pudo crear el juego. " + (e.code || ""); }
     L.busy = false; draw();
   }
-  function watchHost() {
-    const fb = F(); stop();
-    L.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", L.pin), d => { L.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]"), TXT: JSON.parse(d.data().tx || "[]") }) : null; draw(); }));
-    L.uns.push(fb.onSnapshot(fb.collection(fb.db, "live", L.pin, "players"), qs => { L.players = []; qs.forEach(d => L.players.push(Object.assign({ id: d.id }, d.data()))); hostAuto(); draw(); }));
-    L.tick = setInterval(() => { hostAuto(); const rt = document.getElementById("lv-rtime"); if (rt && L.game && L.game.state === "race") rt.textContent = clockS(L.game.qAt + L.game.dur * 60000 - now()); const t = document.getElementById("lv-time"); if (t && L.game && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.game.qAt + L.game.secs * 1000 - now()) / 1000)); const b = document.querySelector(".lv-tbar i"); if (b && L.game && L.game.state === "q") b.style.width = Math.max(0, 100 - (now() - L.game.qAt) / (L.game.secs * 10)) + "%"; }, 250);
+  /* several live games can run at the same time: each hosted game is a session with its own listeners */
+  const SESS = {}; let HT = null, RESUMED = false;
+  const saveHosted = () => { try { S.liveHosted = Object.keys(SESS); save(); } catch (e) { } };
+  function focusS(pin) { const s = SESS[pin]; if (!s) return; L.pin = pin; L.host = true; L.game = s.game; L.players = s.players; L.err = ""; draw(); }
+  function watchHost(quiet) {
+    const fb = F(); const pin = L.pin; if (!pin) return; if (SESS[pin]) { if (!quiet) focusS(pin); return; }
+    const s = SESS[pin] = { pin, game: null, players: [], uns: [], setting: false };
+    const isCur = () => L.host && L.pin === pin;
+    s.uns.push(fb.onSnapshot(fb.doc(fb.db, "live", pin), d => { s.game = d.exists() ? Object.assign(d.data(), { Q: JSON.parse(d.data().qs || "[]"), TXT: JSON.parse(d.data().tx || "[]") }) : null; if (isCur()) { L.game = s.game; draw(); } else sessRefresh(); }));
+    s.uns.push(fb.onSnapshot(fb.collection(fb.db, "live", pin, "players"), qs => { s.players = []; qs.forEach(d => s.players.push(Object.assign({ id: d.id }, d.data()))); if (isCur()) L.players = s.players; hostAutoS(s); if (isCur()) draw(); else sessRefresh(); }));
+    saveHosted();
+    if (!HT) HT = setInterval(() => { Object.values(SESS).forEach(hostAutoS); if (!L.host || !L.game) return; const rt = document.getElementById("lv-rtime"); if (rt && L.game.state === "race") rt.textContent = clockS(L.game.qAt + L.game.dur * 60000 - now()); const t = document.getElementById("lv-time"); if (t && L.game.state === "q") t.textContent = Math.max(0, Math.ceil((L.game.qAt + L.game.secs * 1000 - now()) / 1000)); const b = document.querySelector(".lv-tbar i"); if (b && L.game.state === "q") b.style.width = Math.max(0, 100 - (now() - L.game.qAt) / (L.game.secs * 10)) + "%"; }, 250);
   }
+  async function resumeHosted() {
+    if (RESUMED || !window.TD_TEACHER || !F() || !F().auth.currentUser) return; RESUMED = true; const fb = F(), uid = fb.auth.currentUser.uid, keep = L.pin, kh = L.host;
+    for (const pin of (S.liveHosted || [])) { try { const d = await fb.getDoc(fb.doc(fb.db, "live", pin)); if (d.exists() && d.data().host === uid) { const o = L.pin, oh = L.host; L.pin = pin; watchHost(true); L.pin = o; L.host = oh; } } catch (e) { } }
+    saveHosted(); if (!keep && !kh) draw(); else sessRefresh();
+  }
+  const stLabel = g => !g ? "…" : g.state === "lobby" ? "⏳ Lobby" : g.state === "race" ? "🏁 Playing · Jugando" : g.state === "q" ? `❓ Question ${g.qi + 1}/${(g.Q || []).length}` : g.state === "reveal" ? `✅ Answer ${g.qi + 1}/${(g.Q || []).length} · tap Next` : g.state === "end" ? "🏆 Finished · Terminado" : g.state;
+  function sessBar() {
+    const ks = Object.keys(SESS); if (!window.TD_TEACHER || !ks.length) return "";
+    return `<div class="lv-sess" id="lv-sess"><span class="lv-sess-h">🎮 Your live games · Tus juegos en vivo (${ks.length})</span>${ks.map(pin => { const s = SESS[pin], g = s.game || {}; const on = L.host && L.pin === pin;
+      return `<button type="button" class="lv-schip${on ? " on" : ""}" data-lv="sess" data-v="${pin}"><b>PIN ${pin}</b><span>${esc((g.title || "").slice(0, 40))}${g.lvTxt || g.lv ? " · " + esc(g.lvTxt || g.lv) : ""}</span><small>${stLabel(s.game)} · 👥 ${s.players.length}</small></button>`; }).join("")}<button type="button" class="lv-schip add${!L.pin ? " on" : ""}" data-lv="newg"><b>＋ New game</b><span>Nuevo juego al mismo tiempo</span></button></div>`;
+  }
+  function sessRefresh() { const e = document.getElementById("lv-sess"); if (e) e.outerHTML = sessBar(); else if (window.TD_TEACHER && !(L.pin && !L.host)) draw(); }
   const answered = qi => L.players.filter(p => p.ans && p.ans[qi] != null).length;
   const clockS = ms => { const v = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
-  function hostAuto() { const g = L.game; if (L.host && g && g.state === "race" && now() > g.qAt + g.dur * 60000 + 500) { setState({ state: "end" }); return; } if (!L.host || !g || g.state !== "q") return; if (now() > g.qAt + g.secs * 1000 + 600 || (L.players.length && answered(g.qi) >= L.players.length)) setState({ state: "reveal" }); }
-  let setting = false;
-  async function setState(o) { if (setting) return; setting = true; const fb = F(); try { await fb.setDoc(fb.doc(fb.db, "live", L.pin), o, { merge: true }); } catch (e) { } setting = false; }
-  async function closeGame() { const fb = F(); const pin = L.pin; stop(); try { for (const p of L.players) await fb.deleteDoc(fb.doc(fb.db, "live", pin, "players", p.id)); await fb.deleteDoc(fb.doc(fb.db, "live", pin)); } catch (e) { } Object.assign(L, { pin: null, host: false, game: null, players: [] }); draw(); }
+  function hostAutoS(s) { const g = s && s.game; if (!g) return; if (g.state === "race" && now() > g.qAt + g.dur * 60000 + 500) { setStateS(s, { state: "end" }); return; } if (g.state !== "q") return; const ans = s.players.filter(p => p.ans && p.ans[g.qi] != null).length; if (now() > g.qAt + g.secs * 1000 + 600 || (s.players.length && ans >= s.players.length)) setStateS(s, { state: "reveal" }); }
+  function hostAuto() { if (L.host && SESS[L.pin]) hostAutoS(SESS[L.pin]); }
+  async function setStateS(s, o) { if (s.setting) return; s.setting = true; const fb = F(); try { await fb.setDoc(fb.doc(fb.db, "live", s.pin), o, { merge: true }); } catch (e) { } s.setting = false; }
+  function setState(o) { return setStateS(SESS[L.pin] || (SESS[L.pin] = { pin: L.pin, game: L.game, players: L.players, uns: [], setting: false }), o); }
+  async function closeGame() { const fb = F(); const pin = L.pin, s = SESS[pin], pl = (s ? s.players : L.players).slice(); if (s) { s.uns.forEach(u => { try { u(); } catch (e) { } }); delete SESS[pin]; } saveHosted(); Object.assign(L, { pin: null, host: false, game: null, players: [] }); draw(); try { for (const p of pl) await fb.deleteDoc(fb.doc(fb.db, "live", pin, "players", p.id)); await fb.deleteDoc(fb.doc(fb.db, "live", pin)); } catch (e) { } }
 
   /* ---------- player ---------- */
   async function join(pin) {
@@ -435,6 +455,7 @@
   function html() {
     let h = `<div class="head"><div><h1>🎮 Live games</h1><p class="sub">Juegos en vivo · ${window.TD_TEACHER ? "Host a game for your class · Organiza un juego" : "Play with your class · Juega con tu clase"}</p></div></div>`;
     if (!F()) return h + `<div class="card"><p>Live games need a student login, so they work in the <b>Teacher Dario app</b> and on <a href="https://teacherdario.github.io/student-lesson-dashboard/" target="_blank" rel="noopener">teacherdario.github.io/student-lesson-dashboard</a>.</p><p class="sub">Los juegos en vivo funcionan en la app y en el sitio con tu usuario.</p></div>`;
+    if (window.TD_TEACHER) { setTimeout(resumeHosted, 0); h += sessBar(); }
     if (L.pin) return h + (L.host ? hostHTML() : playHTML());
     if (window.TD_TEACHER) return h + `<div class="row" style="margin-bottom:10px"><span class="sub">Or join as a player: · O entra como jugador:</span></div>${setupHTML()}<details class="card" style="margin-top:12px"><summary>Join with a PIN · Entrar con PIN</summary>${joinHTML()}</details>`;
     return h + joinHTML();
@@ -512,6 +533,8 @@
     else if (a === "create") create();
     else if (a === "start" || a === "next") { try { speechSynthesis.cancel(); } catch (e) { } const g = L.game; if (!g) return; if (g.kind === "race") { setState(g.state === "lobby" ? { state: "race", qAt: now() } : { state: "end" }); return; } if (g.qi + 1 >= g.Q.length) setState({ state: "end" }); else { const nq = g.Q[g.qi + 1]; if (nq.k) loadFor(nq.k); setState({ state: "q", qi: g.qi + 1, qAt: now() }); } }
     else if (a === "close") { if (L.host) closeGame(); }
+    else if (a === "sess") { focusS(b.dataset.v); window.scrollTo(0, 0); }
+    else if (a === "newg") { Object.assign(L, { pin: null, host: false, game: null, players: [], err: "" }); draw(); window.scrollTo(0, 0); }
     else if (a === "again") { closeGame(); }
     else if (a === "copy") { const u = joinURL(L.pin); (navigator.clipboard ? navigator.clipboard.writeText(shareText(L.pin)) : Promise.reject()).then(() => { b.textContent = "✓ Copied · Copiado"; }).catch(() => { prompt("Copy this link:", u); }); }
     else if (a === "share") { navigator.share({ title: "Teacher Dario · Live game", text: shareText(L.pin) }).catch(() => { }); }
@@ -548,6 +571,7 @@
 .lv-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end;height:220px;margin:10px 0}.lv-bars>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}.lv-bars i{width:70%;min-height:4px;border-radius:8px 8px 0 0}.lv-bars .no{opacity:.45}.lv-bars span{font-size:.85rem;text-align:center;font-weight:700}
 .lv-board{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.lv-board li{display:flex;gap:10px;align-items:center;background:var(--surface,var(--bg));border:1px solid var(--line);border-radius:12px;padding:8px 12px}.lv-board li.me{border-color:#1c7ed6;background:#1c7ed61a}.lv-board span{width:28px;font-weight:900}.lv-board b{flex:1}.lv-board em{font-style:normal;font-weight:900}
 .lv-mini{background:var(--surface,#fff);border:1px solid var(--line,#dfe5ee);border-radius:12px;padding:6px 10px;margin:6px 0}.lv-mini summary{font-weight:800;cursor:pointer}.lv-mr{display:grid;grid-template-columns:34px minmax(60px,110px) 1fr 52px;align-items:center;gap:6px;margin:3px 0;font-size:.92rem}.lv-mr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv-mr i{display:block;height:12px;border-radius:6px;background:#7048e8}.lv-mr.me{background:#fff4d6;border-radius:8px}.lv-mr.me i{background:#f5a524}.lv-mr em{font-style:normal;text-align:right;font-weight:800}
+.lv-sess{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:stretch}.lv-sess-h{width:100%;font-weight:800}.lv-schip{display:grid;gap:2px;text-align:left;font:inherit;color:inherit;background:var(--surface,#fff);border:2px solid var(--line,#dfe5ee);border-radius:12px;padding:8px 12px;cursor:pointer;min-width:150px}.lv-schip.on{border-color:#7048e8;background:#f1ecff}.lv-schip span{font-size:.85rem}.lv-schip small{color:#5d6779}.lv-schip.add{border-style:dashed;color:#7048e8}
 .lv-podium{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:10px;height:260px;margin:10px 0}.lv-podium>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-radius:14px 14px 0 0;color:#fff;padding:8px;text-align:center}
 .lv-podium .p1{height:100%;background:#d89e00}.lv-podium .p2{height:75%;background:#8a8f98}.lv-podium .p3{height:55%;background:#b0642a}.lv-podium span{font:900 2rem system-ui}.lv-podium em{font-style:normal}
 .lv-wait,.lv-join{text-align:center}.lv-spin{font-size:3rem;animation:lvb 1s infinite alternate}@keyframes lvb{to{transform:translateY(-8px)}}
