@@ -728,7 +728,7 @@
     const pv = G.game === "pkart"; if (pv) G.cur = { name: "Phrasal verbs", words: [] };
     const laps = G.live ? 2 : 3;
     const rv = KR.slice(0, 5).map((n, i) => ({ n, c: KC[i], d: 6 + i * 9, x: [-1.3, 0, 1.3, -.6, .6][i], v: 0, sk: .93 + i * .025, stun: 0 }));
-    G.st = { kind: pv ? "pv" : "verb", pos: 0, px: 0, v: 0, steer: 0, turbo: 0, spin: 0, coins: 0, laps, lap: 1, rv, gates: [], coinsOnTrack: [], nextGate: 140, score: 0, right: 0, streak: 0, zap: 0, t: 0, q: null, pool: pv ? pvPool() : invPool(), flashT: 0, flashC: "", pops: [], place: 6, fin: false, msgT: 0, item: null, roll: 0, rollItem: null, fly: [], cbump: 0, shield: 0, oils: [], boxes: [], kpops: [] };
+    G.st = { kind: pv ? "pv" : "verb", pos: 0, px: 0, v: 0, steer: 0, turbo: 0, spin: 0, coins: 0, laps, lap: 1, rv, gates: [], coinsOnTrack: [], nextGate: 200, score: 0, right: 0, streak: 0, zap: 0, t: 0, q: null, pool: pv ? pvPool() : invPool(), flashT: 0, flashC: "", pops: [], place: 6, fin: false, msgT: 0, item: null, roll: 0, rollItem: null, fly: [], cbump: 0, shield: 0, oils: [], boxes: [], kpops: [] };
     const s = G.st; s.q = kartQ(s); for (let d = 250; d < LAP * laps - 100; d += 380) [-2.5, -.85, .85, 2.5].forEach(x => s.boxes.push({ d, x })); for (let d = 60; d < LAP * laps; d += 90) { const x = [-1.8, 0, 1.8][Math.floor(Math.random() * 3)]; for (let k = 0; k < 4; k++) s.coinsOnTrack.push({ d: d + k * 6, x }); }
     s.paint = kartPaint; G.arc = arcLoop(kartStep, () => 33);
   }
@@ -763,12 +763,12 @@
     const curve = (kOff(s.pos + 30) - kOff(s.pos)) / 30; s.px += s.steer * dt * 4.2 * Math.min(1, s.v / 40) - curve * s.v * dt * .55; s.px = Math.max(-4, Math.min(4, s.px));
     const p0 = s.pos; s.pos += s.v * dt; s.score += 0;
     /* gates */
-    if (s.pos + 220 > s.nextGate && s.nextGate < LAP * s.laps - 80) { s.gates.push({ d: s.nextGate, o: s.q.o.slice(), q: s.q }); s.nextGate += 230 - Math.min(60, s.right * 3); }
+    if (s.pos + 320 > s.nextGate && s.nextGate < LAP * s.laps - 80 && !s.gates.some(g => !g.done)) { s.gates.push({ d: s.nextGate, o: s.q.o.slice(), q: s.q }); s.nextGate += 500 - Math.min(80, s.right * 4); }
     const me = p0 + KD, me2 = s.pos + KD;
     for (const g of s.gates) if (!g.done && g.d > me && g.d <= me2) { g.done = true; const lane = s.px < -1.1 ? 0 : s.px > 1.1 ? 2 : 1, w = g.o[lane], q = g.q, lbl = `${q.es} = ${q.w}`;
-      if (w === q.w) { s.right++; s.streak++; s.turbo = 2.2; s.score += 100; s.flashT = 6; s.flashC = "#3DC46B"; say(q.w); flashMsg = `✅ ${lbl} · 🚀 Turbo!`; hit(true, lbl); if (G.st !== s) return;
+      if (w === q.w) { s.right++; s.streak++; s.turbo = 3.8; s.score += 100; s.flashT = 6; s.flashC = "#3DC46B"; say(q.w); flashMsg = `✅ ${lbl} · 🚀 Turbo!`; hit(true, lbl); if (G.st !== s) return;
         if (s.streak % 3 === 0) { s.zap = 2.5; s.rv.forEach(r => { if (r.d > s.pos) r.stun = 2.5; }); flashMsg = `⚡ ZAP! 3 in a row — the karts ahead slow down! · ¡3 seguidas!`; } }
-      else { s.streak = 0; if (s.shield > 0) { s.shield = 0; s.kpops.push({ t: "🛡️ Blocked!", life: 1 }); } else s.spin = 1.3; s.flashT = 10; s.flashC = "#F04A4A"; flashMsg = `🌀 ${w || "—"} ✗ · ${lbl}`; hit(false, lbl); if (G.st !== s) return; }
+      else { s.streak = 0; if (s.shield > 0) { s.shield = 0; s.kpops.push({ t: "🛡️ Blocked!", life: 1 }); } else { s.spin = 1.8; s.coins = Math.max(0, s.coins - 2); setTxt("gm-coins", s.coins); } s.flashT = 10; s.flashC = "#F04A4A"; flashMsg = `🌀 ${w || "—"} ✗ · ${lbl}`; hit(false, lbl); if (G.st !== s) return; }
       s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-sc", s.score); s.q = kartQ(s); }
     s.gates = s.gates.filter(g => g.d > s.pos - 20);
     for (const c of s.coinsOnTrack) if (!c.got && c.d > me && c.d <= me2 && Math.abs(c.x - s.px) < .85) { c.got = true; if (s.coins < 10) s.coins++; s.score += 10; coinSnd(); s.fly.push({ t: 0 }); s.cbump = .35; setTxt("gm-coins", s.coins); setTxt("gm-sc", s.score); }
@@ -778,7 +778,7 @@
     if (s.roll > 0) { s.roll -= dt; if (s.roll <= 0) { s.item = s.rollItem; flashMsg = `🎁 ${KI[s.item][0]} ${KI[s.item][1]} — tap 🎁 Use / Space`; s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-item", KI[s.item][0]); } }
     s.fly.forEach(f => f.t += dt); s.fly = s.fly.filter(f => f.t < .55); if (s.cbump > 0) s.cbump -= dt; if (s.shield > 0) s.shield -= dt; s.kpops.forEach(p => p.life -= dt); s.kpops = s.kpops.filter(p => p.life > 0);
     /* rivals: rubber band around the player */
-    for (const r of s.rv) { if (r.stun > 0) r.stun -= dt; const gap = r.d - s.pos, band = gap > 150 ? .88 : gap < -60 ? 1.2 : 1; const target = 66 * r.sk * band * (r.stun > 0 ? .35 : 1) * (1 + .03 * Math.sin(s.t * .7 + r.sk * 9)); r.v += (target - r.v) * dt; if (r.d < LAP * s.laps + 50) r.d += r.v * dt; r.x += (Math.sin(s.t * .5 + r.sk * 20) * 1.2 - r.x) * dt * .5;
+    for (const r of s.rv) { if (r.stun > 0) r.stun -= dt; const gap = r.d - s.pos, band = gap > 150 ? .88 : gap < -60 ? 1.28 : 1; const target = 63 * r.sk * band * (r.stun > 0 ? .35 : 1) * (1 + .03 * Math.sin(s.t * .7 + r.sk * 9)); r.v += (target - r.v) * dt; if (r.d < LAP * s.laps + 50) r.d += r.v * dt; r.x += (Math.sin(s.t * .5 + r.sk * 20) * 1.2 - r.x) * dt * .5;
       if (Math.abs(r.d - me2) < 2.5 && Math.abs(r.x - s.px) < .6 && s.spin <= 0 && s.shield <= 0) { s.px += s.px > r.x ? .4 : -.4; s.v *= .9; } }
     s.place = 1 + s.rv.filter(r => r.d > s.pos).length;
     const lap = Math.min(s.laps, 1 + Math.floor(s.pos / LAP)); if (lap !== s.lap) { s.lap = lap; flashMsg = lap === s.laps ? "🏁 Final lap! · ¡Última vuelta!" : `🔁 Lap ${lap} · Vuelta ${lap}`; s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-lap", `${s.lap}/${s.laps}`); }
@@ -816,7 +816,7 @@
       if (Math.floor(d / LAP) !== Math.floor((d + 3) / LAP) && d < LAP * s.laps + 5) { x.fillStyle = (Math.floor(y / 4) % 2) ? "#111" : "#fff"; x.fillRect(cx - rw, y - 2, rw * 2, 2); } }
     const items = [];
     s.coinsOnTrack.forEach(c => { if (!c.got && c.d > s.pos + 2 && c.d < s.pos + 160) items.push({ d: c.d, k: "coin", c }); });
-    s.gates.forEach(gt => { if (gt.d > s.pos + 1.5 && gt.d < s.pos + 230) items.push({ d: gt.d, k: "gate", gt }); });
+    s.gates.forEach(gt => { if (gt.d > s.pos + 1.5 && gt.d < s.pos + 330) items.push({ d: gt.d, k: "gate", gt }); });
     s.rv.forEach(rv => { const dd = rv.d; if (dd > s.pos + 2 && dd < s.pos + 180) items.push({ d: dd, k: "kart", rv }); });
     s.boxes.forEach(b2 => { if (!b2.got && b2.d > s.pos && b2.d < s.pos + 200) items.push({ d: b2.d, k: "box", b2 }); });
     s.oils.forEach(o => { if (o.d > s.pos && o.d < s.pos + 200) items.push({ d: o.d, k: "oil", o }); });
