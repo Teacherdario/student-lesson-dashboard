@@ -308,8 +308,19 @@
     const render = () => { const c = root() && root().querySelector("#gm-cv"); if (c && G.st && G.st.paint) G.st.paint(c); };
     requestAnimationFrame(f); return { stop() { alive = false; } };
   }
+  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd"];
+  const PHONE = () => matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) < 820;
+  const FULL = () => document.body.classList.contains("gm-full");
+  /* canvas size that always fits the screen (phone: everything visible without scrolling) */
+  function arcDims(maxW, ratio, minH) { const r = root(), wrap = r && r.querySelector(".gm-cvw"); let W = Math.min(maxW, (r ? r.clientWidth : 360) - 8), H = Math.round(W * ratio);
+    if (FULL() && wrap) { const top = wrap.getBoundingClientRect().top, pad = r.querySelector(".gm-pad"), ph = pad && getComputedStyle(pad).position !== "fixed" ? pad.offsetHeight + 14 : 0, avail = Math.floor(innerHeight - Math.max(0, top) - ph - 8);
+      if (H > avail) { H = Math.max(minH * .75, avail); if (H / ratio < W && ratio > 1) W = Math.min(W, Math.round(H / ratio * 1.15)); if (ratio < 1 && W > H * 2.2) W = Math.round(H * 2.2); } else H = Math.min(avail, Math.round(W * ratio * (ratio < 1 ? 1.5 : 1.45))); }
+    else H = Math.max(minH, Math.min(H, innerHeight - (innerWidth < 700 ? 330 : 270)));
+    return [Math.round(W), Math.round(H)]; }
+  /* crisp canvas on phones (devicePixelRatio) — drawing code keeps using CSS pixels */
+  function fitCv(cv, W, H) { const d = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv.style.width = W + "px"; cv.style.height = H + "px"; } const x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); return x; }
   const setTxt = (id, v) => { const e = root() && root().querySelector("#" + id); if (e) e.innerHTML = v; };
-  function arcSize(cols, rows, maxW) { const r = root(), w = Math.min(maxW, (r ? r.clientWidth : 360) - 8, 520); const cell = Math.max(14, Math.floor(Math.min(w / cols, (window.innerHeight - (window.innerWidth < 700 ? 400 : 300)) / rows))); return cell; }
+  function arcSize(cols, rows, maxW) { const r = root(), w = Math.min(maxW, (r ? r.clientWidth : 360) - 8, 520); let hAv = window.innerHeight - (window.innerWidth < 700 ? 400 : 300); if (FULL() && r) { const wr = r.querySelector(".gm-cvw"), pad = r.querySelector(".gm-pad"); hAv = innerHeight - (wr ? Math.max(0, wr.getBoundingClientRect().top) : 120) - (pad && getComputedStyle(pad).position !== "fixed" && pad.getBoundingClientRect().top > (wr ? wr.getBoundingClientRect().top : 0) ? pad.offsetHeight + 14 : 0) - 8; } const cell = Math.max(10, Math.floor(Math.min(w / cols, hAv / rows))); return cell; }
   const quizHTML = q => `<div class="gm-quiz"><div><p class="gm-qt">${G.game === "tet" ? "🧱 Line cleared! Word challenge · ¡Línea! Reto de palabra" : "❓"}</p><h3>${esc(q.clue)}</h3><div class="gm-qo">${q.o.map((o, i) => `<button type="button" data-g="aq" data-v="${i}">${esc(o)}</button>`).join("")}</div><p class="gm-help">✅ Right = ×2 points & slower · ❌ Wrong = a junk row appears · Correcto = puntos ×2</p></div></div>`;
   const pad = (kind) => `<div class="gm-pad">${kind === "tet" ? `<button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="rot">⟳</button><button type="button" data-g="ak" data-v="right">▶</button><button type="button" data-g="ak" data-v="down">▼</button><button type="button" data-g="ak" data-v="drop">⤓</button>` : `<span></span><button type="button" data-g="ak" data-v="up">▲</button><span></span><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="down">▼</button><button type="button" data-g="ak" data-v="right">▶</button>`}</div>`;
 
@@ -603,8 +614,8 @@
     x.restore();
   }
   function runPaint(cv) {
-    const s = G.st, r = root(), W = Math.min(520, (r ? r.clientWidth : 360) - 8), H = Math.max(300, Math.min(Math.round(W * 1.15), window.innerHeight - (window.innerWidth < 700 ? 330 : 280)));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d");
+    const s = G.st, r = root(), [W, H] = arcDims(520, 1.15, 300);
+    const x = fitCv(cv, W, H);
     const hy = H * .3, proj = z => 1 / (1 + z / 6), Y = z => hy + (H - hy) * proj(z), LX = (lane, z) => W / 2 + (lane - 1) * W * .3 * proj(z);
     const g = x.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, "#6ec6ff"); g.addColorStop(1, "#d8f0ff"); x.fillStyle = g; x.fillRect(0, 0, W, hy);
     x.font = `${Math.floor(hy * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "bottom"; ["🏙️", "🏢", "🏬", "🏙️", "🏢"].forEach((e, i) => x.fillText(e, W * (i + .5) / 5, hy + 2));
@@ -693,8 +704,8 @@
     if (a === "left") s.tx = Math.max(.05, s.tx - .07); else if (a === "right") s.tx = Math.min(.95, s.tx + .07); else if (a === "up" || a === "drop" || a === "rot" || a === "fire") invFire(s); }
   function invFire(s) { if (s.cool > 0 || s.done) return; s.cool = .22; s.shots.push({ x: s.x, y: .87 }); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = "square"; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(220, t + .12); g.gain.setValueAtTime(.04, t); g.gain.exponentialRampToValueAtTime(.001, t + .13); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .14); } catch (e) { } }
   function invPaint(cv) {
-    const s = G.st, r = root(), W = Math.min(520, (r ? r.clientWidth : 360) - 8), H = Math.max(320, Math.min(Math.round(W * 1.25), window.innerHeight - (window.innerWidth < 700 ? 330 : 270)));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d");
+    const s = G.st, r = root(), [W, H] = arcDims(520, 1.25, 320);
+    const x = fitCv(cv, W, H);
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#070b24"); g.addColorStop(1, "#1a1046"); x.fillStyle = g; x.fillRect(0, 0, W, H);
     s.stars.forEach(st => { x.globalAlpha = st.z; x.fillStyle = "#fff"; x.fillRect(st.x * W, st.y * H, st.z * 2, st.z * 2); }); x.globalAlpha = 1;
     x.fillStyle = "#3DC46B55"; x.fillRect(0, H * .86, W, 2);
@@ -802,8 +813,8 @@
     x.restore();
   }
   function kartPaint(cv) {
-    const s = G.st, r = root(), W = Math.min(560, (r ? r.clientWidth : 360) - 8), H = Math.max(320, Math.min(Math.round(W * 1.05), window.innerHeight - (window.innerWidth < 700 ? 330 : 270)));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d");
+    const s = G.st, r = root(), [W, H] = arcDims(560, 1.05, 320);
+    const x = fitCv(cv, W, H);
     const hy = Math.round(H * .38), F = W * .8, CH = 1.6, RW = 4.4, base = kOff(s.pos + KD), sh = Math.sin(s.t * 40) * (s.spin > 0 ? 6 : s.turbo > 0 ? 1.5 : 0);
     const ZS = 7, zz = d => Math.max(.1, (d - s.pos) / ZS), sx = (d, wx) => W / 2 + ((kOff(d) - base) + wx - s.px) * F / zz(d), sy = d => hy + CH * F / zz(d);
     const g = x.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, "#5ab8ff"); g.addColorStop(1, "#cdeeff"); x.fillStyle = g; x.fillRect(0, 0, W, hy);
@@ -969,8 +980,8 @@
     x.restore();
     let fs = Math.max(9, 12 * u); x.font = `900 ${fs}px system-ui`; const tw = x.measureText(r.w).width + 10 * u, sy = Y - 60 * u; x.fillStyle = red ? "#ffd9d4" : "#fff"; x.strokeStyle = red ? "#c0392b" : "#13285f"; x.lineWidth = 2; x.beginPath(); x.roundRect ? x.roundRect(X - tw / 2, sy - 9 * u, tw, 18 * u, 5 * u) : x.rect(X - tw / 2, sy - 9 * u, tw, 18 * u); x.fill(); x.stroke(); x.fillStyle = "#13285f"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(r.w, X, sy + 1); }
   function cmdPaint(cv) {
-    const s = G.st, r = root(), W = Math.min(760, (r ? r.clientWidth : 360) - 8), H = Math.max(260, Math.min(Math.round(W * .62), window.innerHeight - (window.innerWidth < 700 ? 330 : 260)));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d"), u = H / 300, lw = W / u, cam = s.cam, sh = s.shake > 0 ? (Math.random() - .5) * s.shake : 0, X = wx => (wx - cam) * u + sh;
+    const s = G.st, r = root(), [W, H] = arcDims(900, .62, 220);
+    const x = fitCv(cv, W, H), u = H / 300, lw = W / u, cam = s.cam, sh = s.shake > 0 ? (Math.random() - .5) * s.shake : 0, X = wx => (wx - cam) * u + sh;
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#ffb36b"); g.addColorStop(.55, "#ffe0a8"); g.addColorStop(1, "#f6d08a"); x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.fillStyle = "#fff3"; x.beginPath(); x.arc(W * .8, H * .2, H * .09, 0, 7); x.fill();
     const layer = (f, col, hgt, seed) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, H); for (let i = -1; i <= 14; i++) { const wx0 = i * 80 - ((cam * f) % 80), hh = hgt + 30 * Math.abs(Math.sin((i + Math.floor(cam * f / 80)) * seed)); x.lineTo(wx0 * u, (300 - 40 - hh) * u); x.lineTo((wx0 + 40) * u, (300 - 40 - hh - 10) * u); } x.lineTo(W, H); x.fill(); };
@@ -1061,12 +1072,20 @@
     if (s && s.done) { const d = s.done; return `<div class="gm-top"><b>${gName(G.game)} · ${esc(lvLabel())}</b></div><div class="gm-end"><div class="gm-big">${d.score} pts</div><p>${esc(d.detail || "")}</p><p>${d.isBest ? "🏆 New best score! · ¡Nuevo récord!" : `Best · Récord: ${d.best}`}</p>${topChart()}<div class="gm-row"><button type="button" class="gm-btn" data-g="again">🔁 Play again</button><button type="button" class="gm-btn g" data-g="menu">🧩 All games</button></div></div>`; }
     return HTML[G.game]() + (flashMsg ? `<p class="gm-msg">${esc(flashMsg)}</p>` : "");
   }
+  function phoneMode() { const on = !!(PHONE() && G.game && ARC.includes(G.game) && G.st && !G.st.done && (G.live ? curView() === "live" : curView() === "games"));
+    document.body.classList.toggle("gm-full", on); document.body.classList.toggle("gm-inlive", on && !!G.live); return on; }
+  function phoneDeco(r) { if (!FULL()) return; const h = r.querySelector(".gm-help"); if (h && !h.closest("details")) { const d = document.createElement("details"); d.className = "gm-hd"; d.innerHTML = "<summary>❓ How to play · Cómo jugar</summary>"; h.parentNode.insertBefore(d, h); d.appendChild(h); }
+    const top = r.querySelector(".gm-top"); if (top && !top.querySelector(".gm-fs") && document.documentElement.requestFullscreen) top.insertAdjacentHTML("beforeend", `<button type="button" class="gm-fs" data-g="fs" aria-label="Full screen">⛶</button>`);
+    if (G.game === "cmd" && innerHeight > innerWidth) { const cv = r.querySelector(".gm-cvw"); if (cv && !r.querySelector(".gm-rot")) cv.insertAdjacentHTML("beforebegin", `<p class="gm-rot">📱↻ Turn your phone sideways for a bigger screen · Gira tu celular</p>`); } }
   function draw() {
-    const r = root(); if (!r) return;
-    if (G.live) { if (G.game && G.st) r.innerHTML = `<div class="gm gm-live">${playHTML()}</div>`; return; }
+    const r = root(); if (!r) return; phoneMode();
+    if (G.live) { if (G.game && G.st) { r.innerHTML = `<div class="gm gm-live">${playHTML()}</div>`; phoneDeco(r); } return; }
     if (!G.game) { r.innerHTML = `<div class="gm">${menuHTML()}</div>`; return; }
-    r.innerHTML = `<div class="gm"><button type="button" class="gm-back" data-g="menu">← Games · Juegos</button>${playHTML()}</div>`;
+    r.innerHTML = `<div class="gm"><button type="button" class="gm-back" data-g="menu">${FULL() ? "✕ Exit · Salir" : "← Games · Juegos"}</button>${playHTML()}</div>`; phoneDeco(r);
   }
+  window.addEventListener("resize", () => { if (G.st && ARC.includes(G.game)) { const was = FULL(); phoneMode(); if (was !== FULL()) draw(); } });
+  window.addEventListener("hashchange", () => setTimeout(phoneMode, 0));
+  document.addEventListener("fullscreenchange", () => setTimeout(() => { if (G.st) draw(); }, 100));
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
@@ -1117,6 +1136,7 @@
     else if (a === "sent-skip") { hit(false, G.st.items[G.st.i].w); G.st.msg = `The sentence was · La oración era: <b>${esc(G.st.items[G.st.i].e)}</b>`; sentNext(); }
     else if (a === "mem") memTap(+b.dataset.i);
     else if (a === "ak") { arcKey(v); return; }
+    else if (a === "fs") { try { if (document.fullscreenElement) document.exitFullscreen(); else { document.documentElement.requestFullscreen().then(() => { try { if (G.game === "cmd" && screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => { }); } catch (e) { } }).catch(() => { }); } } catch (e) { } return; }
     else if (a === "cv") return;
     else if (a === "aq") arcAnswer(+v);
     draw();
@@ -1161,6 +1181,25 @@
 
   /* ---------- styles ---------- */
   setTimeout(() => { const c3 = document.createElement("style"); c3.textContent = `.gm-pad.cmd{grid-template-columns:1fr 1fr 1.2fr 1.4fr}.gm-pad.cmd button{touch-action:none;user-select:none;-webkit-user-select:none;font-size:clamp(.85rem,3.6vw,1.2rem);white-space:nowrap}`; document.head.appendChild(c3); }, 0);
+  setTimeout(() => { const c4 = document.createElement("style"); c4.textContent = `
+body.gm-full{overflow:hidden;overscroll-behavior:none}
+body.gm-full:not(.gm-inlive) #v-games>.gm,body.gm-full #lv-race{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#f4f6fb);overflow-y:auto;overscroll-behavior:contain;padding:max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));margin:0;box-sizing:border-box}
+body.gm-full .gm-back{margin:0 0 4px;padding:6px 12px;font-size:.95rem}
+body.gm-full .gm-top{font-size:.85rem;gap:4px 12px;margin-bottom:2px;line-height:1.25}body.gm-full .gm-top b:first-child{font-size:.95rem;flex-basis:100%}
+body.gm-full .gm-msg{font-size:.85rem;margin:0 0 4px;min-height:1.2em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.gm-full .gm-arc{margin:0;gap:0}body.gm-full .gm-cvw canvas{border-radius:10px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.gm-full .gm-pad{margin:6px 0 4px;gap:8px}body.gm-full .gm-pad button{height:58px;font-size:1.25rem;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.gm-full .gm-hd{margin:4px 0;font-size:.9rem}body.gm-full .gm-hd summary{cursor:pointer;font-weight:700;color:var(--muted,#5d6779)}body.gm-full .gm-hd .gm-help{margin:6px 0}
+.gm-fs{margin-left:auto;border:1px solid #c9d2e0;background:#fff;border-radius:8px;padding:2px 10px;font-size:1.1rem;cursor:pointer}
+.gm-rot{margin:0 0 4px;font-size:.8rem;text-align:center;color:#7a5200;background:#fff4d6;border-radius:8px;padding:3px 6px}
+body.gm-full #lv-race #lv-rtop .lv-top{font-size:.8rem;margin:0 0 4px;gap:6px}body.gm-full #lv-race .lv-mini{padding:2px 8px;margin:2px 0 4px;font-size:.85rem}body.gm-full #lv-race .lv-mini .lv-mr{margin:1px 0}
+@media (orientation:landscape){body.gm-full .gm-top b:first-child{flex-basis:auto}body.gm-full .gm-arc{display:flex;justify-content:center}body.gm-full .gm-hd{display:none}
+body.gm-full .gm-pad.run,body.gm-full .gm-pad.cmd{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:8px;margin:0;pointer-events:none;z-index:5;max-width:none}
+body.gm-full .gm-pad.run button,body.gm-full .gm-pad.cmd button{pointer-events:auto;width:auto;min-width:72px;padding:0 14px;opacity:.82;height:62px}
+body.gm-full .gm-pad.cmd button:nth-child(3){margin-left:auto}
+body.gm-full .gm-pad:not(.run):not(.cmd){position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:190px;margin:0;z-index:5;opacity:.9}
+body.gm-full .gm-pad:not(.run):not(.cmd) button{height:52px}}
+`; document.head.appendChild(c4); }, 0);
   const css = document.createElement("style");
   setTimeout(() => { const c2 = document.createElement("style"); c2.textContent = `.gm-chart{max-width:420px;margin:10px auto;text-align:left}.gm-chart h4{margin:0 0 8px}.gm-cr{display:grid;grid-template-columns:28px 1fr 56px 48px;align-items:center;gap:6px;margin:4px 0}.gm-cr i{display:block;height:16px;border-radius:8px;background:#7d3cff}.gm-cr.me i{background:#f5a524}.gm-cr b{text-align:right}.gm-cr em{font-style:normal;font-size:.8rem;color:#b06b00}`; document.head.appendChild(c2); }, 0);
   css.textContent = `

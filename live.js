@@ -480,7 +480,7 @@
     const show = r.slice(0, 5); if (pos >= 5) show.push(r[pos]);
     return `<details class="lv-mini" ${MINI ? "open" : ""}><summary>🏆 Ranking · Posiciones — you are #${pos + 1 || "–"} of ${r.length}</summary>${show.map(p => { const i = r.indexOf(p); return `<div class="lv-mr${p.name === me ? " me" : ""}"><span>${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)}</span><b>${esc(p.name)}</b><i style="width:${Math.max(4, Math.round(sc(p) / mx * 100))}%"></i><em>${sc(p)}</em></div>`; }).join("")}</details>`;
   }
-  let MINI = true; document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("lv-mini")) MINI = e.target.open; }, true);
+  let MINI = !(window.matchMedia && matchMedia("(pointer:coarse)").matches); document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("lv-mini")) MINI = e.target.open; }, true);
   function pushPeers() { if (!window.GAMES || !GAMES.peers || L.host) return; const uid = F() && F().auth.currentUser ? F().auth.currentUser.uid : ""; GAMES.peers(L.players.filter(p => p.id !== uid).map(p => ({ id: p.id, name: p.name, ch: isGold() && p.ch ? p.ch + " " : "", cx: p.cx })));
     const n = L.players.length, done = L.players.reduce((a, p) => a + (p.found || []).length, 0); GAMES.team({ done, goal: Math.max(20, n * 12), n }); }
   function raceDraw(s) {
