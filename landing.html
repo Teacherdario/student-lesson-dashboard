@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teacher Dario · Aprende inglés A1–C2</title>
+<meta name="description" content="Plataforma de inglés de Teacher Dario: curso A1–C2, lecturas, gramática en español, cuaderno digital, speaking, writing con calificación automática, PET y FCE, inglés para el trabajo y más de 20 juegos.">
+<meta name="theme-color" content="#1f4e9c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Teacher Dario">
+<meta property="og:title" content="Teacher Dario · Aprende inglés A1–C2">
+<meta property="og:description" content="Curso completo de inglés para estudiar a tu ritmo: lecciones, juegos, speaking, writing y certificados.">
+<meta property="og:image" content="icon-512.png">
+<style>
+:root{--b:#1f4e9c;--b2:#3a7bd5;--ink:#13213d;--mut:#5d6779;--bg:#f4f6fb;--card:#fff;--line:#dfe5ee;--ok:#1b7a3a;--wa:#25D366}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--b)}
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:max(8px,env(safe-area-inset-top)) 14px 0}
+.brand{display:flex;align-items:center;gap:10px;max-width:1100px;margin:0 auto}
+.brand img{width:40px;height:40px;border-radius:10px}.brand b{font-size:1.15rem}.brand small{display:block;color:var(--mut);font-size:.78rem;line-height:1.1}
+.brand .go{margin-left:auto}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1100px;margin:6px auto 0;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav a{flex:0 0 auto;padding:10px 14px;border-radius:12px 12px 0 0;text-decoration:none;color:var(--mut);font-weight:700;border-bottom:3px solid transparent;white-space:nowrap}
+nav a[aria-current=page]{color:var(--b);border-color:var(--b);background:#eef3ff}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 90px}
+section.tab{display:none}section.tab.on{display:block;animation:f .25s}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 20px;font:700 1rem system-ui;cursor:pointer;text-decoration:none;color:#fff;background:var(--b)}
+.btn.ghost{background:#fff;color:var(--b);border:2px solid var(--b)}.btn.big{font-size:1.1rem;padding:16px 24px}.btn.wa{background:var(--wa)}.btn.full{width:100%}
+.hero{border-radius:24px;padding:30px 22px;color:#fff;background:linear-gradient(135deg,#1f4e9c,#3a7bd5 60%,#36b37e);position:relative;overflow:hidden}
+.hero h1{font-size:clamp(1.7rem,5vw,2.8rem);line-height:1.12;margin:0 0 10px}.hero p{font-size:1.08rem;max-width:640px;opacity:.95;margin:0 0 18px}
+.hero .btn{background:#fff;color:var(--b)}.hero .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+.hero .row{display:flex;flex-wrap:wrap;gap:10px}
+.hero .lv{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}.hero .lv span{background:#ffffff26;border:1px solid #ffffff55;border-radius:20px;padding:4px 12px;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}.stat b{display:block;font-size:1.7rem;color:var(--b)}.stat span{color:var(--mut);font-size:.9rem}
+h2{font-size:1.5rem;margin:26px 0 10px}h3{margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.feat .ic{font-size:1.9rem}.feat p{margin:4px 0 0;color:var(--mut);font-size:.95rem}
+.games{display:flex;flex-wrap:wrap;gap:8px}.games span{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:600;font-size:.92rem}
+.steps{counter-reset:s;display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 14px 60px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--b);color:#fff;display:grid;place-items:center;font-weight:900}
+form .f{display:grid;gap:4px;margin-bottom:12px}label{font-weight:700}
+input,select,textarea{font:inherit;padding:12px 14px;border:1px solid #c9d2e0;border-radius:12px;background:#fff;width:100%}
+.login{max-width:440px;margin:0 auto}.msg{margin-top:10px;font-weight:700}.msg.err{color:#b3261e}.msg.ok{color:var(--ok)}
+.inst{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.inst .card.hi{border:2px solid var(--b);box-shadow:0 6px 20px #1f4e9c22}
+.os{font-size:.8rem;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:2px 10px;display:inline-block;margin-bottom:8px}
+.tip{background:#fff7e6;border:1px solid #f3d9a4;border-radius:14px;padding:12px 14px;font-size:.93rem}
+.contact{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.cbtn{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;transition:transform .15s}
+.cbtn:hover{transform:translateY(-2px)}.cbtn svg{width:46px;height:46px;flex:0 0 46px}.cbtn small{display:block;color:var(--mut);font-weight:600}
+.price{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+footer{text-align:center;color:var(--mut);font-size:.85rem;padding:20px 10px 30px}
+.fab{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 6px 18px #0004;z-index:20}
+.fab svg{width:32px;height:32px}
+@media(max-width:600px){.hero{padding:24px 16px}.brand .go .t{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="icon-192.png" alt="Teacher Dario"><div><b>Teacher Dario</b><small>English · A1–C2 · Smart Results</small></div>
+    <a class="btn go" href="#entrar">🔑 <span class="t">Entrar</span></a></div>
+  <nav aria-label="Secciones">
+    <a href="#inicio">🏠 Inicio</a><a href="#entrar">🔑 Entrar</a><a href="#instalar">📲 Instalar app</a><a href="#inscripcion">💳 Inscripción</a><a href="#contacto">📞 Contacto</a>
+  </nav>
+</header>
+<main>
+
+<!-- ============ INICIO ============ -->
+<section class="tab" id="inicio">
+  <div class="hero">
+    <h1>Aprende inglés a tu ritmo, desde tu celular 📱</h1>
+    <p>Un curso completo de inglés del nivel principiante (A1) al avanzado (C2), con explicaciones en español, juegos, speaking, writing con calificación automática y certificados. Creado por <b>Teacher Dario</b>.</p>
+    <div class="row"><a class="btn big" href="#inscripcion">💳 Quiero inscribirme</a><a class="btn big ghost" href="#entrar">🔑 Ya soy alumno</a></div>
+    <div class="lv"><span>Nivel 0</span><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>C1</span><span>C2</span><span>PET</span><span>FCE</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>A1–C2</b><span>6 niveles + nivel 0</span></div>
+    <div class="stat"><b>60</b><span>lecciones con lectura</span></div>
+    <div class="stat"><b>6</b><span>cuadernos digitales</span></div>
+    <div class="stat"><b>20+</b><span>juegos para aprender</span></div>
+    <div class="stat"><b>11</b><span>cursos de inglés para el trabajo</span></div>
+  </div>
+
+  <h2>¿Qué encuentras en la plataforma?</h2>
+  <div class="grid">
+    <div class="card feat"><div class="ic">🗺️</div><h3>Mi curso por unidades</h3><p>Mapa de unidades fácil de seguir, metas de cada unidad, repaso inteligente de tus errores, racha diaria y puntos XP.</p></div>
+    <div class="card feat"><div class="ic">📖</div><h3>60 lecciones de lectura</h3><p>Historias por nivel paso a paso: vocabulario, lectura con audio, comprensión, gramática y escritura.</p></div>
+    <div class="card feat"><div class="ic">🇲🇽</div><h3>Gramática explicada en español</h3><p>Cada tema con explicación en español, usos, ejemplos y errores comunes, más 20 ejercicios por lección.</p></div>
+    <div class="card feat"><div class="ic">📒</div><h3>Cuaderno digital (Workbook)</h3><p>Un cuaderno por nivel con vocabulario, gramática, encuentra el error, lectura extra, dictado y escritura. Se califica solo.</p></div>
+    <div class="card feat"><div class="ic">✍️</div><h3>Writing con calificación automática</h3><p>Escribe y recibe retroalimentación inmediata: tu nivel estimado, oraciones marcadas y sugerencias para mejorar.</p></div>
+    <div class="card feat"><div class="ic">🎤</div><h3>Speaking con evaluación</h3><p>Habla al micrófono y la plataforma compara tu pronunciación con el modelo y te dice qué mejorar.</p></div>
+    <div class="card feat"><div class="ic">🏅</div><h3>Exámenes y certificado</h3><p>Examen al final de cada unidad con estrellas y certificado imprimible al terminar.</p></div>
+    <div class="card feat"><div class="ic">📚</div><h3>Libro, vocabulario y verbos</h3><p>Libro del alumno por nivel, cursos de vocabulario y de verbos (presente, pasado, participio) y diccionario con pronunciación.</p></div>
+    <div class="card feat"><div class="ic">🎓</div><h3>Exámenes Cambridge</h3><p>Práctica estilo B1 Preliminary (PET) y B2 First (FCE): reading, use of English, writing, listening y speaking.</p></div>
+    <div class="card feat"><div class="ic">💼</div><h3>Inglés para el trabajo</h3><p>Cursos para enfermería, médicos, mecánicos, electricistas, ingeniería, contabilidad, oficina, hotelería, sistemas, soldadura y campo.</p></div>
+    <div class="card feat"><div class="ic">⭐</div><h3>Nivel 0 para principiantes</h3><p>Si nunca has estudiado inglés, empiezas desde cero con el curso Starter.</p></div>
+    <div class="card feat"><div class="ic">📈</div><h3>Tu avance siempre a la vista</h3><p>Progreso por lección, unidad y juego. Tu maestro ve tu avance y te deja mensajes y tareas.</p></div>
+  </div>
+
+  <h2>🎮 Más de 20 juegos para practicar</h2>
+  <p>Practica verbos, vocabulario y phrasal verbs jugando, solo o <b>en vivo con tu clase</b> con ranking y misión de equipo.</p>
+  <div class="games">
+    <span>👾 Verb Invaders</span><span>🛸 Phrasal Verbs Invaders</span><span>🏎️ Verb Kart</span><span>🏁 Phrasal Kart</span><span>🪖 Word Commando</span><span>⚔️ Myth Warrior</span><span>🥷 Ninja Blade</span><span>🎯 Word Sniper</span><span>⚡ Turbo Zip</span><span>🌀 Word Maze 3D</span><span>🏃 Word Runner</span><span>🐔 Word Crossing</span><span>🧱 Word Blocks</span><span>🐝 Word Muncher</span><span>🔎 Sopa de letras</span><span>🔀 Anagrama</span><span>🪢 Ahorcado</span><span>🎲 Boggle</span><span>🧩 Oraciones</span><span>🃏 Memorama</span><span>🪙 Gold Quest en vivo</span>
+  </div>
+
+  <h2>¿Cómo funciona?</h2>
+  <ol class="steps">
+    <li><b>Te inscribes</b> y pagas tu suscripción.</li>
+    <li><b>Recibes tu usuario y contraseña</b> por WhatsApp o correo.</li>
+    <li><b>Instalas la app</b> en tu celular o entras desde cualquier navegador.</li>
+    <li><b>Estudias a tu ritmo</b> y tu maestro sigue tu avance.</li>
+  </ol>
+  <p style="margin-top:18px"><a class="btn big full" href="#inscripcion">💳 Ver cómo inscribirme</a></p>
+</section>
+
+<!-- ============ ENTRAR ============ -->
+<section class="tab" id="entrar">
+  <div class="card login">
+    <h2 style="margin-top:0">🔑 Entrar a la plataforma</h2>
+    <p style="color:var(--mut)">Escribe el usuario y la contraseña que te dio Teacher Dario.</p>
+    <form id="lg" autocomplete="on">
+      <div class="f"><label for="lu">Usuario</label><input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <div class="f"><label for="lp">Contraseña</label><input id="lp" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn big full" type="submit" id="lb">Entrar</button>
+      <p class="msg" id="lm" role="status"></p>
+    </form>
+    <p style="text-align:center;margin:14px 0 0"><a href="./">Abrir la plataforma directamente →</a></p>
+    <p class="tip" style="margin-top:14px">¿Eres alumno nuevo? Primero necesitas tu suscripción: <a href="#inscripcion">ver cómo inscribirte</a>.</p>
+  </div>
+</section>
+
+<!-- ============ INSTALAR ============ -->
+<section class="tab" id="instalar">
+  <h2 style="margin-top:4px">📲 Instala la app en tu celular</h2>
+  <p>Con un toque tienes la plataforma en tu pantalla de inicio, como cualquier app.</p>
+  <div class="inst">
+    <div class="card" id="c-and"><span class="os">🤖 Android</span><h3>Descarga la app (APK)</h3>
+      <p>Toca el botón, abre el archivo descargado y acepta instalar. Si tu celular lo pide, permite <b>“Instalar apps desconocidas”</b> para tu navegador.</p>
+      <p><a class="btn big full" href="TeacherDario.apk" download>⬇️ Descargar para Android</a></p>
+      <p style="font-size:.9rem;color:var(--mut)">¿No quieres descargar archivos? Usa la opción <b>“Guardar en mi celular”</b>.</p></div>
+    <div class="card" id="c-ios"><span class="os">🍎 iPhone / iPad</span><h3>Guárdala en tu pantalla de inicio</h3>
+      <ol style="padding-left:20px;margin:6px 0"><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> <span aria-hidden="true">⬆️</span> (abajo).</li><li>Elige <b>“Agregar a inicio”</b> y toca <b>Agregar</b>.</li></ol>
+      <p style="font-size:.9rem;color:var(--mut)">Aparecerá el ícono de Teacher Dario como una app.</p></div>
+    <div class="card" id="c-pwa"><span class="os">💻 Cualquier celular o computadora</span><h3>Guardar en mi celular</h3>
+      <p>Instala la plataforma directo desde el navegador, sin descargar archivos.</p>
+      <p><button class="btn big full" id="pwa" type="button">📥 Guardar la app</button></p>
+      <p class="msg" id="pm"></p></div>
+  </div>
+  <p class="tip" style="margin-top:14px">Para usar la app necesitas tu usuario y contraseña. Si aún no los tienes, <a href="#inscripcion">inscríbete aquí</a>.</p>
+</section>
+
+<!-- ============ INSCRIPCION ============ -->
+<section class="tab" id="inscripcion">
+  <h2 style="margin-top:4px">💳 Inscripción para alumnos nuevos</h2>
+  <p>El acceso a la plataforma es con <b>suscripción</b>. Después de tu pago, Teacher Dario te da tu usuario y contraseña con los niveles y cursos que elegiste.</p>
+  <ol class="steps">
+    <li><b>Escríbenos</b> por WhatsApp o correo para conocer los planes y el precio.</li>
+    <li><b>Realiza tu pago</b> de la suscripción.</li>
+    <li><b>Envía tu comprobante</b> junto con tu nombre y el nivel o curso que quieres.</li>
+    <li><b>Recibe tu acceso</b> (usuario y contraseña) y ¡empieza a estudiar!</li>
+  </ol>
+  <div class="card" style="margin-top:16px">
+    <h3>📝 Solicita tu acceso</h3>
+    <form id="rq">
+      <div class="f"><label for="rn">Nombre completo</label><input id="rn" required autocomplete="name"></div>
+      <div class="f"><label for="rl">¿Qué quieres estudiar?</label><select id="rl"><option>No sé mi nivel (quiero un examen de ubicación)</option><option>Nivel 0 · Empiezo desde cero</option><option>A1 · Principiante</option><option>A2 · Básico</option><option>B1 · Intermedio</option><option>B2 · Intermedio alto</option><option>C1 · Avanzado</option><option>C2 · Dominio</option><option>Preparación B1 Preliminary (PET)</option><option>Preparación B2 First (FCE)</option><option>Inglés para el trabajo</option></select></div>
+      <div class="f"><label for="rp">¿Ya realizaste tu pago?</label><select id="rp"><option>Todavía no, quiero información de planes y precios</option><option>Sí, ya pagué y envío mi comprobante</option></select></div>
+      <div class="f"><label for="rm">Mensaje (opcional)</label><textarea id="rm" rows="3"></textarea></div>
+      <div class="price"><button class="btn big wa" type="submit" data-via="wa">💬 Enviar por WhatsApp</button><button class="btn big ghost" type="submit" data-via="mail">✉️ Enviar por correo</button></div>
+    </form>
+    <p class="tip" style="margin-top:12px">Al enviar se abre WhatsApp o tu correo con el mensaje listo; solo tienes que tocar <b>Enviar</b>. Si ya pagaste, adjunta la foto de tu comprobante.</p>
+  </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<section class="tab" id="contacto">
+  <h2 style="margin-top:4px">📞 Contacto</h2>
+  <p>Teacher Dario · San Luis Potosí, México 🇲🇽. Escríbenos o llámanos, con gusto te atendemos.</p>
+  <div class="contact">
+    <a class="cbtn" href="https://wa.me/524441482358?text=Hola%20Teacher%20Dario%2C%20quiero%20informaci%C3%B3n%20de%20la%20plataforma%20de%20ingl%C3%A9s." target="_blank" rel="noopener"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#25D366"/><path d="M24 11a13 13 0 0 0-11.2 19.6L11 37l6.6-1.7A13 13 0 1 0 24 11zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 24 34.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.4 3.4 14.6 14.6 0 0 0 5.6 4.9c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.1-.3-.2-.6-.4z" fill="#fff"/></svg><span>WhatsApp<small>444 148 2358</small></span></a>
+    <a class="cbtn" href="tel:+524441482358"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#1f4e9c"/><path d="M33.6 29.3l-3.4-1.5a1.6 1.6 0 0 0-1.9.5l-1.4 1.8a12.6 12.6 0 0 1-5.8-5.8l1.8-1.4a1.6 1.6 0 0 0 .5-1.9l-1.5-3.4a1.6 1.6 0 0 0-1.8-.9l-3.1.7a1.6 1.6 0 0 0-1.2 1.6A18.8 18.8 0 0 0 32.6 35.8a1.6 1.6 0 0 0 1.6-1.2l.7-3.1a1.6 1.6 0 0 0-1.3-2.2z" fill="#fff"/></svg><span>Llamar<small>+52 444 148 2358</small></span></a>
+    <a class="cbtn" href="mailto:lic.dario.gonzalez.hdz@gmail.com?subject=Informaci%C3%B3n%20plataforma%20de%20ingl%C3%A9s%20Teacher%20Dario"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#EA4335"/><rect x="12" y="15" width="24" height="18" rx="2.5" fill="#fff"/><path d="M12.8 16.2L24 25l11.2-8.8" stroke="#EA4335" stroke-width="2.4" fill="none" stroke-linejoin="round"/></svg><span>Correo<small>lic.dario.gonzalez.hdz@gmail.com</small></span></a>
+    <a class="cbtn" href="sms:+524441482358"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#7048e8"/><path d="M14 15h20a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H22l-6 5v-5h-2a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3z" fill="#fff"/><circle cx="19" cy="23" r="1.8" fill="#7048e8"/><circle cx="24" cy="23" r="1.8" fill="#7048e8"/><circle cx="29" cy="23" r="1.8" fill="#7048e8"/></svg><span>Mensaje SMS<small>444 148 2358</small></span></a>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>🕒 Horario de atención</h3><p style="margin:0;color:var(--mut)">Escríbenos cuando quieras por WhatsApp o correo; respondemos lo antes posible.</p></div>
+</section>
+</main>
+
+<a class="fab" href="https://wa.me/524441482358?text=Hola%20Teacher%20Dario" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 48 48"><path d="M24 7a17 17 0 0 0-14.6 25.7L7 41l8.5-2.3A17 17 0 1 0 24 7zm0 30.9a13.9 13.9 0 0 1-7.1-1.9l-.5-.3-5 1.3 1.3-4.9-.3-.5A13.9 13.9 0 1 1 24 37.9zm7.6-10.4c-.4-.2-2.5-1.2-2.9-1.4s-.7-.2-.9.2-1.1 1.4-1.3 1.6-.5.3-.9.1a11.4 11.4 0 0 1-5.6-4.9c-.4-.7.4-.7 1.2-2.2.1-.3 0-.5 0-.7l-1.3-3.1c-.3-.8-.7-.7-.9-.7h-.8a1.5 1.5 0 0 0-1.1.5 4.8 4.8 0 0 0-1.5 3.5 8.4 8.4 0 0 0 1.8 4.4 19.1 19.1 0 0 0 7.3 6.4c2.7 1.2 3.8 1.3 5.2 1.1a4.4 4.4 0 0 0 2.9-2.1 3.6 3.6 0 0 0 .3-2.1c-.1-.2-.4-.3-.8-.5z" fill="#fff"/></svg></a>
+
+<footer>© Teacher Dario · San Luis Potosí, México · Created by Teacher Dario<br><a href="#contacto">Contacto</a> · <a href="./">Plataforma</a></footer>
+
+<script>
+/* tabs */
+const TABS=["inicio","entrar","instalar","inscripcion","contacto"];
+function show(){let h=location.hash.slice(1);if(!TABS.includes(h))h="inicio";document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id===h));document.querySelectorAll("nav a").forEach(a=>{if(a.getAttribute("href")==="#"+h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});window.scrollTo(0,0);}
+addEventListener("hashchange",show);show();
+/* install: highlight the right option for this phone */
+const ua=navigator.userAgent,isAnd=/android/i.test(ua),isIOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+if(isAnd)document.getElementById("c-and").classList.add("hi");else if(isIOS)document.getElementById("c-ios").classList.add("hi");else document.getElementById("c-pwa").classList.add("hi");
+if(isIOS){const p=document.getElementById("c-pwa");p.parentNode.appendChild(p);}
+let deferred=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;});
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+document.getElementById("pwa").addEventListener("click",async()=>{const m=document.getElementById("pm");m.className="msg";
+  if(standalone){m.textContent="✅ Ya tienes la app instalada.";m.classList.add("ok");return;}
+  if(deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;m.textContent=r.outcome==="accepted"?"✅ ¡Listo! Busca el ícono de Teacher Dario en tu pantalla.":"Puedes instalarla cuando quieras.";if(r.outcome==="accepted")m.classList.add("ok");return;}
+  if(isIOS){m.textContent="En iPhone: toca Compartir ⬆️ y luego “Agregar a inicio”.";return;}
+  m.textContent="Abre el menú de tu navegador (⋮) y elige “Instalar app” o “Agregar a la pantalla de inicio”.";});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* request access via WhatsApp / email */
+document.getElementById("rq").addEventListener("submit",e=>{e.preventDefault();const via=(e.submitter&&e.submitter.dataset.via)||"wa";
+  const t=`Hola Teacher Dario 👋\nQuiero inscribirme a la plataforma de inglés.\n\nNombre: ${document.getElementById("rn").value}\nQuiero estudiar: ${document.getElementById("rl").value}\nPago: ${document.getElementById("rp").value}\n${document.getElementById("rm").value?"Mensaje: "+document.getElementById("rm").value:""}`;
+  if(via==="wa")window.open("https://wa.me/524441482358?text="+encodeURIComponent(t),"_blank");else location.href="mailto:lic.dario.gonzalez.hdz@gmail.com?subject="+encodeURIComponent("Solicitud de acceso · Plataforma Teacher Dario")+"&body="+encodeURIComponent(t);});
+</script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const cfg={apiKey:"AIzaSyC3BO7LU1bVlQrGuKla_hB3jI7Ur8_20SE",authDomain:"teacher-dario.firebaseapp.com",projectId:"teacher-dario",storageBucket:"teacher-dario.firebasestorage.app",messagingSenderId:"736407157022",appId:"1:736407157022:web:e5cde493e544d8ce2db10f"};
+const auth=getAuth(initializeApp(cfg)),DOMAIN="@students.peldano.app",m=document.getElementById("lm"),b=document.getElementById("lb");
+onAuthStateChanged(auth,u=>{if(u&&location.hash==="#entrar"){m.className="msg ok";m.innerHTML=`✅ Ya iniciaste sesión como <b>${u.email.split("@")[0]}</b>. <a href="./">Abrir la plataforma →</a>`;}});
+document.getElementById("lg").addEventListener("submit",async e=>{e.preventDefault();const n=document.getElementById("lu").value.trim().toLowerCase(),p=document.getElementById("lp").value;m.className="msg";m.textContent="Entrando…";b.disabled=true;
+  try{await signInWithEmailAndPassword(auth,n.includes("@")?n:n+DOMAIN,p);m.className="msg ok";m.textContent="✅ ¡Bienvenido! Abriendo tu plataforma…";setTimeout(()=>location.href="./",500);}
+  catch(err){m.className="msg err";m.textContent=/invalid|wrong|not-found|credential/i.test(err.code||"")?"Usuario o contraseña incorrectos. Revisa e intenta de nuevo.":/too-many/i.test(err.code||"")?"Demasiados intentos. Espera un momento.":"No se pudo entrar. Revisa tu internet.";b.disabled=false;}});
+</script>
+</body>
+</html>
