@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "cross" || id === "run";
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cross" || id === "run";
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -71,6 +71,7 @@
     ["mem", "🃏", "Memory", "Memorama", "Match each English word with its Spanish meaning."],
     ["tet", "🧱", "Word Blocks", "Bloques de palabras", "Stack the falling word-blocks. Every line you clear opens a word challenge!"],
     ["mun", "🐝", "Word Muncher", "Come-palabras", "Eat the right English word in the maze — and escape the 👾!"],
+    ["inv", "👾", "Verb Invaders", "Invasores de verbos", "The verb appears in Spanish — shoot the English verb before it lands. Dodge the bombs!"],
     ["run", "🏃", "Word Runner", "Corre y aprende", "Run, jump and switch lanes — go through the sign with the right word. Faster and faster!"],
     ["cross", "🐔", "Word Crossing", "Cruza la calle", "Help the chicken cross the road: grab the simple past of the verb or the English word for the Spanish one. Watch out for cars!"]
   ];
@@ -633,11 +634,93 @@
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv"></canvas></div></div><div class="gm-pad run"><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="up">▲ Jump</button><button type="button" data-g="ak" data-v="right">▶</button></div>
     <p class="gm-help">Run through the yellow sign with the right answer (the <b>simple past</b> or the <b>English word</b>). ◀ ▶ change lanes, ▲ jump over 🚧, dodge the 🚃, collect 🪙 (+10). Every right answer makes you faster! · Pasa por el letrero correcto; cada acierto te hace más rápido.</p>`; }
-  function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "run") { runMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
+
+  /* ---- 👾 Verb Invaders: the Spanish verb appears, shoot the English verb (present) among falling distractors ---- */
+  function invPool() {
+    const ok = x => x && x.w && x.es && /^[a-z]+( [a-z]+)?$/i.test(x.w) && x.w.length <= 14;
+    let p = gb().filter(x => x.t === "verb" && ok(x)); if (p.length < 6) p = bank(G.lv, "verbs").filter(ok);
+    if (p.length < 6) p = gb().filter(ok);
+    if (p.length < 6) { p = []; ["A1", "A2", "B1"].forEach(l => bank(l, "verbs").filter(ok).forEach(x => p.push(x))); }
+    const seen = new Set(); return p.filter(x => { const k = x.w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  const esOf = x => String(x.es || "").split(/[,;\/(]/)[0].trim();
+  function invNew() {
+    G.st = { x: .5, tx: .5, cool: 0, shots: [], bombs: [], words: [], parts: [], stars: Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7 })), score: 0, lives: 3, right: 0, lvl: 1, sp: .055, t: 0, inv: 0, flashT: 0, flashC: "", q: null, pool: invPool(), pops: [] };
+    invWave(G.st); G.st.paint = invPaint; G.arc = arcLoop(invStep, () => 33);
+  }
+  function invWave(s) {
+    const prev = s.q && s.q.w; const x = pickR(s.pool.filter(v => v.w !== prev)) || pickR(s.pool);
+    const n = Math.min(6, 3 + Math.floor(s.lvl / 2));
+    const d = shuf(s.pool.filter(v => v.w.toLowerCase() !== x.w.toLowerCase() && esOf(v) !== esOf(x))).slice(0, n - 1).map(v => v.w);
+    s.q = { w: x.w, es: esOf(x) }; const all = shuf([x.w, ...d]);
+    const cols = all.length; s.words = all.map((w, i) => ({ w, ok: w === x.w, x: (i + .5) / cols * .84 + .08, y: -.05 - Math.random() * .25 - (i % 2) * .1, ph: Math.random() * 6, hw: .1, alive: true }));
+  }
+  function invStep() {
+    const s = G.st, dt = .033; s.t += dt; if (s.cool > 0) s.cool -= dt; if (s.inv > 0) s.inv -= dt;
+    s.x += (s.tx - s.x) * Math.min(1, dt * 12);
+    s.stars.forEach(st => { st.y += dt * .05 * st.z * (1 + s.lvl * .15); if (st.y > 1) { st.y = 0; st.x = Math.random(); } });
+    s.shots.forEach(b => b.y -= dt * 1.5); s.shots = s.shots.filter(b => b.y > -.05 && !b.used);
+    s.bombs.forEach(b => b.y += dt * (.35 + s.lvl * .02)); s.bombs = s.bombs.filter(b => b.y < 1.05 && !b.used);
+    s.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }); s.parts = s.parts.filter(p => p.life > 0);
+    s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0);
+    for (const o of s.words) { if (!o.alive) continue; o.y += s.sp * dt * (1 + .25 * Math.sin(s.t + o.ph)); o.x += Math.sin(s.t * 1.6 + o.ph) * .0022;
+      if (s.lvl >= 3 && o.y > 0 && o.y < .7 && Math.random() < .0016 * s.lvl) s.bombs.push({ x: o.x, y: o.y + .03 });
+      for (const b of s.shots) { if (!b.used && Math.abs(b.x - o.x) < o.hw && b.y < o.y + .03 && b.y > o.y - .04) { b.used = true; invHit(s, o); if (G.st !== s || s.done) return; break; } }
+      if (o.alive && o.y > .86) { o.alive = false; if (o.ok) { invHurt(s, `⬇️ Missed! · ¡Se escapó! ${s.q.es} = ${s.q.w}`); hit(false, `${s.q.es} = ${s.q.w}`); if (G.st !== s || s.done) return; invWave(s); return; } } }
+    for (const b of s.bombs) if (!b.used && b.y > .88 && Math.abs(b.x - s.x) < .06 && s.inv <= 0) { b.used = true; invHurt(s, "💥 Hit by a bomb! · ¡Te dio una bomba!"); if (G.st !== s || s.done) return; }
+    if (!s.words.some(o => o.alive)) invWave(s);
+  }
+  function boom(s, o, c) { for (let i = 0; i < 22; i++) { const a = Math.random() * 6.3, v = .15 + Math.random() * .35; s.parts.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .5 + Math.random() * .4, c }); } }
+  function invHit(s, o) {
+    o.alive = false; const lbl = `${s.q.es} = ${s.q.w}`;
+    if (o.ok) { boom(s, o, "#ffd54a"); s.right++; s.score += 100 * s.lvl; s.flashT = 6; s.flashC = "#3DC46B"; s.pops.push({ t: `+${100 * s.lvl}`, x: o.x, y: o.y, life: .8 }); say(s.q.w); flashMsg = `✅ ${lbl} · 🚀 Faster! · ¡Más rápido!`; setTxt("gm-fm", esc(flashMsg)); hit(true, lbl);
+      if (G.st !== s || s.done) return; s.sp = Math.min(.3, s.sp * 1.1 + .004); s.lvl = 1 + Math.floor(s.right / 3); setTxt("gm-sc", s.score); setTxt("gm-lv", s.lvl); s.words.forEach(w => { if (w.alive) { w.alive = false; boom(s, w, "#7fb3ff"); } }); s.bombs = []; invWave(s); }
+    else { boom(s, o, "#ff6b6b"); hit(false, lbl); if (G.st !== s || s.done) return; invHurt(s, `❌ ${o.w} ≠ ${s.q.es} · ${lbl}`); }
+  }
+  function invHurt(s, m) { s.lives--; s.inv = 1.2; s.flashT = 12; s.flashC = "#F04A4A"; flashMsg = m; setTxt("gm-fm", esc(m)); setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives)));
+    if (s.lives <= 0) { finish(s.score, `${s.right} correct ✅ · Level ${s.lvl}`); draw(); } }
+  function invMove(a) { const s = G.st; if (!s || s.done || G.paused) return;
+    if (a === "left") s.tx = Math.max(.05, s.tx - .07); else if (a === "right") s.tx = Math.min(.95, s.tx + .07); else if (a === "up" || a === "drop" || a === "rot" || a === "fire") invFire(s); }
+  function invFire(s) { if (s.cool > 0 || s.done) return; s.cool = .22; s.shots.push({ x: s.x, y: .87 }); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = "square"; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(220, t + .12); g.gain.setValueAtTime(.04, t); g.gain.exponentialRampToValueAtTime(.001, t + .13); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .14); } catch (e) { } }
+  function invPaint(cv) {
+    const s = G.st, r = root(), W = Math.min(520, (r ? r.clientWidth : 360) - 8), H = Math.max(320, Math.min(Math.round(W * 1.25), window.innerHeight - (window.innerWidth < 700 ? 330 : 270)));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#070b24"); g.addColorStop(1, "#1a1046"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    s.stars.forEach(st => { x.globalAlpha = st.z; x.fillStyle = "#fff"; x.fillRect(st.x * W, st.y * H, st.z * 2, st.z * 2); }); x.globalAlpha = 1;
+    x.fillStyle = "#3DC46B55"; x.fillRect(0, H * .86, W, 2);
+    for (const o of s.words) { if (!o.alive || o.y < -.1) continue; const cx = o.x * W, cy = o.y * H; let fs = Math.max(11, Math.floor(W * .042)); x.font = `900 ${fs}px system-ui`; const tw = x.measureText(o.w).width, bw = tw + fs * 1.4, bh = fs * 1.7; o.hw = bw / 2 / W + .01;
+      x.fillStyle = "#7d3cff"; x.strokeStyle = "#c9a8ff"; x.lineWidth = 2; x.beginPath(); x.roundRect ? x.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, bh / 2) : x.rect(cx - bw / 2, cy - bh / 2, bw, bh); x.fill(); x.stroke();
+      x.strokeStyle = "#c9a8ff"; x.lineWidth = 2; [-1, 1].forEach(sd => { x.beginPath(); x.moveTo(cx + sd * bw * .22, cy - bh / 2); x.lineTo(cx + sd * bw * .3, cy - bh * .95); x.stroke(); x.fillStyle = "#ffd54a"; x.beginPath(); x.arc(cx + sd * bw * .3, cy - bh * .95, 3, 0, 7); x.fill(); });
+      const legs = Math.floor(s.t * 4 + o.ph) % 2; x.fillStyle = "#7d3cff"; [-.3, -.1, .1, .3].forEach((k, i) => x.fillRect(cx + k * bw - 2, cy + bh / 2 - 1, 4, (i + legs) % 2 ? 6 : 3));
+      x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(o.w, cx, cy + 1); }
+    x.fillStyle = "#ffd54a"; s.shots.forEach(b => x.fillRect(b.x * W - 2, b.y * H - 10, 4, 14));
+    x.font = `${Math.floor(W * .045)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; s.bombs.forEach(b => x.fillText("💣", b.x * W, b.y * H));
+    s.parts.forEach(p => { x.globalAlpha = Math.max(0, p.life * 1.5); x.fillStyle = p.c; x.fillRect(p.x * W - 2, p.y * H - 2, 4, 4); }); x.globalAlpha = 1;
+    s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 2); x.fillStyle = "#ffd54a"; x.font = `900 ${Math.floor(W * .055)}px system-ui`; x.fillText(p.t, p.x * W, (p.y - (.8 - p.life) * .1) * H); }); x.globalAlpha = 1;
+    const sx = s.x * W, sy = H * .93, sw = W * .07; x.globalAlpha = s.inv > 0 && Math.floor(s.inv * 10) % 2 ? .35 : 1;
+    x.fillStyle = "#ff9d2e"; x.beginPath(); x.moveTo(sx - sw * .25, sy + sw * .45); x.lineTo(sx, sy + sw * (.75 + Math.random() * .3)); x.lineTo(sx + sw * .25, sy + sw * .45); x.fill();
+    x.fillStyle = "#2F4FD6"; x.beginPath(); x.moveTo(sx - sw, sy + sw * .5); x.lineTo(sx - sw * .35, sy); x.lineTo(sx + sw * .35, sy); x.lineTo(sx + sw, sy + sw * .5); x.fill();
+    x.fillStyle = "#e8eefc"; x.beginPath(); x.moveTo(sx, sy - sw * .9); x.lineTo(sx + sw * .38, sy + sw * .45); x.lineTo(sx - sw * .38, sy + sw * .45); x.fill();
+    x.fillStyle = "#3DC46B"; x.beginPath(); x.arc(sx, sy - sw * .05, sw * .15, 0, 7); x.fill(); x.globalAlpha = 1;
+    if (s.q) { const tx = `🇲🇽 ${s.q.es} → English?`; let fs = Math.floor(W * .058); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 30 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
+      const bw = Math.min(W - 10, x.measureText(tx).width + 30); x.fillStyle = "#13285fe6"; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, 6, bw, fs * 1.8, fs * .9) : x.rect((W - bw) / 2, 6, bw, fs * 1.8); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(tx, W / 2, 6 + fs * .9); }
+    if (s.flashT > 0) { s.flashT--; x.globalAlpha = .22; x.fillStyle = s.flashC; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+  }
+  function invHTML() { const s = G.st;
+    return `<div class="gm-top"><b>👾 Verb Invaders · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
+    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div><div class="gm-pad run"><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="fire">🔥 Fire</button><button type="button" data-g="ak" data-v="right">▶</button></div>
+    <p class="gm-help">The verb appears in Spanish at the top. Shoot the <b>English verb (present)</b> that means the same — don't shoot the wrong ones! If the right verb reaches the green line, you lose a ❤️. Every hit makes them faster. ◀ ▶ / A D to move, Space / ▲ to fire · on the phone, touch or drag on the screen to move and shoot. · Dispara al verbo en inglés que significa lo mismo que el verbo en español.</p>`; }
+  function arcKey(a) { if (!G.st || G.st.done || G.paused) return; if (G.game === "cross") { crossMove(a); return; } if (G.game === "run") { runMove(a); return; } if (G.game === "inv") { invMove(a); return; } if (G.game === "tet") tetMove(a); else if (G.game === "mun") { if (a !== "rot" && a !== "drop") G.st.want = a; } }
   function arcAnswer(i) { const s = G.st; if (!s || !s.quiz) return; const q = s.quiz;
     if (i === q.a) { s.score += s.gain * 2; s.right++; s.lvl = Math.max(1, s.lvl - 1); say(q.ans); hit(true, q.w); s.msg = `✅ ${q.ans}`; }
     else { s.score += s.gain; hit(false, q.w); s.board.shift(); const row = Array(s.cols).fill("#5d6779"); row[Math.floor(Math.random() * s.cols)] = null; s.board.push(row); s.msg = `❌ ${q.ans}`; }
     s.quiz = null; if (s.cur) say(s.cur.word.w); }
+  let INVP = null;
+  const invTouch = ev => { const c = ev.target; const r = c.getBoundingClientRect(); const s = G.st; if (!s || s.done) return; s.tx = Math.max(.05, Math.min(.95, (ev.clientX - r.left) / r.width)); };
+  document.addEventListener("pointerdown", ev => { if (G.game === "inv" && ev.target && ev.target.id === "gm-cv") { INVP = ev.pointerId; invTouch(ev); if (G.st) invFire(G.st); ev.preventDefault(); } });
+  document.addEventListener("pointermove", ev => { if (INVP === ev.pointerId && ev.target && ev.target.id === "gm-cv") { invTouch(ev); if (G.st) invFire(G.st); } });
+  document.addEventListener("pointerup", ev => { if (INVP === ev.pointerId) INVP = null; });
   let SW = null;
   document.addEventListener("pointerdown", ev => { if (ev.target && ev.target.id === "gm-cv" && (G.game === "tet" || G.game === "mun" || G.game === "cross" || G.game === "run")) { SW = { x: ev.clientX, y: ev.clientY, t: Date.now() }; } });
   document.addEventListener("pointerup", ev => { if (!SW) return; const dx = ev.clientX - SW.x, dy = ev.clientY - SW.y, ax = Math.abs(dx), ay = Math.abs(dy); SW = null;
@@ -648,8 +731,8 @@
   /* ---------- render ---------- */
   let flashMsg = "", flashT = null;
   function flash(m) { flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ""; draw(); }, 1600); }
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML };
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -677,7 +760,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run";
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv";
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
@@ -758,7 +841,7 @@
     const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
     const k = ev.key.toLowerCase();
     const AK = { arrowleft: "left", arrowright: "right", arrowup: G.game === "tet" ? "rot" : "up", arrowdown: "down", a: "left", d: "right", w: G.game === "tet" ? "rot" : "up", s: "down", " ": "drop" };
-    if ((G.game === "tet" || G.game === "mun" || G.game === "cross" || G.game === "run") && AK[k]) { ev.preventDefault(); if (G.st.quiz) return; arcKey(AK[k]); return; }
+    if ((G.game === "tet" || G.game === "mun" || G.game === "cross" || G.game === "run" || G.game === "inv") && AK[k]) { ev.preventDefault(); if (G.st.quiz) return; arcKey(AK[k]); return; }
     if (G.game === "tet" && G.st.quiz && /^[1-4]$/.test(k)) { arcAnswer(+k - 1); draw(); return; }
     if (G.game === "hang" && /^[a-z]$/.test(k)) { hangKey(k); draw(); }
     else if (G.game === "ana" && /^[a-z]$/.test(k)) { const s = G.st, i = s.tiles.findIndex(x => !x.used && x.ch === k); if (i >= 0) { anaTap(i); draw(); } }
