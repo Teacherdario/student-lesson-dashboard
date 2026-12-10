@@ -728,8 +728,8 @@
     const pv = G.game === "pkart"; if (pv) G.cur = { name: "Phrasal verbs", words: [] };
     const laps = G.live ? 2 : 3;
     const rv = KR.slice(0, 5).map((n, i) => ({ n, c: KC[i], d: 6 + i * 9, x: [-1.3, 0, 1.3, -.6, .6][i], v: 0, sk: .93 + i * .025, stun: 0 }));
-    G.st = { kind: pv ? "pv" : "verb", pos: 0, px: 0, v: 0, steer: 0, turbo: 0, spin: 0, coins: 0, laps, lap: 1, rv, gates: [], coinsOnTrack: [], nextGate: 140, score: 0, right: 0, streak: 0, zap: 0, t: 0, q: null, pool: pv ? pvPool() : invPool(), flashT: 0, flashC: "", pops: [], place: 6, fin: false, msgT: 0 };
-    const s = G.st; s.q = kartQ(s); for (let d = 60; d < LAP * laps; d += 90) { const x = [-1.2, 0, 1.2][Math.floor(Math.random() * 3)]; for (let k = 0; k < 3; k++) s.coinsOnTrack.push({ d: d + k * 6, x }); }
+    G.st = { kind: pv ? "pv" : "verb", pos: 0, px: 0, v: 0, steer: 0, turbo: 0, spin: 0, coins: 0, laps, lap: 1, rv, gates: [], coinsOnTrack: [], nextGate: 140, score: 0, right: 0, streak: 0, zap: 0, t: 0, q: null, pool: pv ? pvPool() : invPool(), flashT: 0, flashC: "", pops: [], place: 6, fin: false, msgT: 0, item: null, roll: 0, rollItem: null, shield: 0, oils: [], boxes: [], kpops: [] };
+    const s = G.st; s.q = kartQ(s); for (let d = 250; d < LAP * laps - 100; d += 380) [-1.8, -.6, .6, 1.8].forEach(x => s.boxes.push({ d, x })); for (let d = 60; d < LAP * laps; d += 90) { const x = [-1.2, 0, 1.2][Math.floor(Math.random() * 3)]; for (let k = 0; k < 3; k++) s.coinsOnTrack.push({ d: d + k * 6, x }); }
     s.paint = kartPaint; G.arc = arcLoop(kartStep, () => 33);
   }
   function kartQ(s) {
@@ -742,6 +742,19 @@
   }
   const kOff = d => 9 * Math.sin(d / 260) + 5 * Math.sin(d / 97 + 1.3) + 3 * Math.sin(d / 53);
   const kHill = d => 0;
+  const KD = 15;
+  const KI = { rocket: ["🚀", "Rocket boost · Turbo extra"], oil: ["🛢️", "Oil slick · Mancha de aceite (drop it behind you)"], bomb: ["💣", "Bomb · Bomba (hits the kart ahead)"], zap: ["⚡", "Lightning · Rayo (all karts ahead slow down)"], shield: ["🛡️", "Shield · Escudo (blocks one spin)"], coins: ["💰", "Coin bag · +3 coins"], star: ["⭐", "Super star · Estrella (turbo + shield)"] };
+  function kPick(place) { const T = place <= 1 ? ["oil", "oil", "coins", "shield", "bomb"] : place <= 3 ? ["oil", "bomb", "rocket", "shield", "coins", "bomb"] : place <= 5 ? ["rocket", "bomb", "zap", "rocket", "shield", "star"] : ["rocket", "zap", "star", "star", "rocket", "zap"]; return T[Math.floor(Math.random() * T.length)]; }
+  function boxSnd() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime; [523, 659, 784, 1046].forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.05, t + i * .07); g.gain.exponentialRampToValueAtTime(.001, t + i * .07 + .12); o.connect(g); g.connect(AC.destination); o.start(t + i * .07); o.stop(t + i * .07 + .13); }); } catch (e) { } }
+  function kartUse() { const s = G.st; if (!s || s.done || s.fin || !s.item) return; const it = s.item; s.item = null; setTxt("gm-item", "—");
+    if (it === "rocket") { s.turbo = 3; s.kpops.push({ t: "🚀 Boost!", life: 1 }); }
+    else if (it === "oil") { s.oils.push({ d: s.pos + KD - 8, x: s.px }); s.kpops.push({ t: "🛢️ Oil dropped!", life: 1 }); }
+    else if (it === "bomb") { const tg = s.rv.filter(r => r.d > s.pos + KD && r.d < s.pos + 600).sort((a, b) => a.d - b.d)[0]; if (tg) { tg.stun = 2.5; s.kpops.push({ t: `💣 Hit ${tg.n}!`, life: 1.2 }); } else s.kpops.push({ t: "💣 No kart ahead", life: 1 }); }
+    else if (it === "zap") { s.zap = 2; s.rv.forEach(r => { if (r.d > s.pos) r.stun = 2.2; }); s.kpops.push({ t: "⚡ ZAP!", life: 1.2 }); }
+    else if (it === "shield") { s.shield = 10; s.kpops.push({ t: "🛡️ Shield on!", life: 1 }); }
+    else if (it === "coins") { s.coins = Math.min(10, s.coins + 3); setTxt("gm-coins", s.coins); s.kpops.push({ t: "💰 +3 🪙", life: 1 }); }
+    else if (it === "star") { s.turbo = 3.5; s.shield = 4; s.kpops.push({ t: "⭐ Super star!", life: 1.2 }); }
+    flashMsg = `${KI[it][0]} ${KI[it][1]}`; setTxt("gm-fm", esc(flashMsg)); }
   function kartStep() {
     const s = G.st, dt = .033; if (s.fin) return; s.t += dt; if (s.turbo > 0) s.turbo -= dt; if (s.spin > 0) s.spin -= dt; if (s.zap > 0) s.zap -= dt; if (s.msgT > 0) s.msgT -= dt;
     const off = Math.abs(s.px) > 2.1, vmax = (62 + s.coins * 1.5) * (s.turbo > 0 ? 1.45 : 1) * (off ? .45 : 1) * (s.spin > 0 ? .25 : 1);
@@ -751,17 +764,22 @@
     const p0 = s.pos; s.pos += s.v * dt; s.score += 0;
     /* gates */
     if (s.pos + 220 > s.nextGate && s.nextGate < LAP * s.laps - 80) { s.gates.push({ d: s.nextGate, o: s.q.o.slice(), q: s.q }); s.nextGate += 230 - Math.min(60, s.right * 3); }
-    const me = p0 + 4, me2 = s.pos + 4;
+    const me = p0 + KD, me2 = s.pos + KD;
     for (const g of s.gates) if (!g.done && g.d > me && g.d <= me2) { g.done = true; const lane = s.px < -.6 ? 0 : s.px > .6 ? 2 : 1, w = g.o[lane], q = g.q, lbl = `${q.es} = ${q.w}`;
       if (w === q.w) { s.right++; s.streak++; s.turbo = 2.2; s.score += 100; s.flashT = 6; s.flashC = "#3DC46B"; say(q.w); flashMsg = `✅ ${lbl} · 🚀 Turbo!`; hit(true, lbl); if (G.st !== s) return;
         if (s.streak % 3 === 0) { s.zap = 2.5; s.rv.forEach(r => { if (r.d > s.pos) r.stun = 2.5; }); flashMsg = `⚡ ZAP! 3 in a row — the karts ahead slow down! · ¡3 seguidas!`; } }
-      else { s.streak = 0; s.spin = 1.3; s.flashT = 10; s.flashC = "#F04A4A"; flashMsg = `🌀 ${w || "—"} ✗ · ${lbl}`; hit(false, lbl); if (G.st !== s) return; }
+      else { s.streak = 0; if (s.shield > 0) { s.shield = 0; s.kpops.push({ t: "🛡️ Blocked!", life: 1 }); } else s.spin = 1.3; s.flashT = 10; s.flashC = "#F04A4A"; flashMsg = `🌀 ${w || "—"} ✗ · ${lbl}`; hit(false, lbl); if (G.st !== s) return; }
       s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-sc", s.score); s.q = kartQ(s); }
     s.gates = s.gates.filter(g => g.d > s.pos - 20);
-    for (const c of s.coinsOnTrack) if (!c.got && c.d > me && c.d <= me2 && Math.abs(c.x - s.px) < .55) { c.got = true; if (s.coins < 10) s.coins++; s.score += 10; coinSnd(); setTxt("gm-coins", s.coins); }
+    for (const c of s.coinsOnTrack) if (!c.got && c.d > me && c.d <= me2 && Math.abs(c.x - s.px) < .75) { c.got = true; if (s.coins < 10) s.coins++; s.score += 10; coinSnd(); s.kpops.push({ t: "+1 🪙", life: .7 }); setTxt("gm-coins", s.coins); setTxt("gm-sc", s.score); }
+    for (const bx of s.boxes) if (!bx.got && bx.d > me && bx.d <= me2 && Math.abs(bx.x - s.px) < .7) { bx.got = true; if (!s.item && s.roll <= 0) { s.roll = .9; s.rollItem = kPick(s.place); boxSnd(); } }
+    for (const o of s.oils) for (const r of s.rv) if (!o.used && r.d < o.d && r.d + r.v * dt >= o.d && Math.abs(r.x - o.x) < .8) { o.used = true; r.stun = 1.6; s.kpops.push({ t: `🛢️ ${r.n} slipped!`, life: 1.2 }); }
+    s.oils = s.oils.filter(o => !o.used && o.d > s.pos - 300);
+    if (s.roll > 0) { s.roll -= dt; if (s.roll <= 0) { s.item = s.rollItem; flashMsg = `🎁 ${KI[s.item][0]} ${KI[s.item][1]} — tap 🎁 Use / Space`; s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-item", KI[s.item][0]); } }
+    if (s.shield > 0) s.shield -= dt; s.kpops.forEach(p => p.life -= dt); s.kpops = s.kpops.filter(p => p.life > 0);
     /* rivals: rubber band around the player */
     for (const r of s.rv) { if (r.stun > 0) r.stun -= dt; const gap = r.d - s.pos, band = gap > 150 ? .88 : gap < -60 ? 1.2 : 1; const target = 66 * r.sk * band * (r.stun > 0 ? .35 : 1) * (1 + .03 * Math.sin(s.t * .7 + r.sk * 9)); r.v += (target - r.v) * dt; if (r.d < LAP * s.laps + 50) r.d += r.v * dt; r.x += (Math.sin(s.t * .5 + r.sk * 20) * 1.2 - r.x) * dt * .5;
-      if (Math.abs(r.d - me2) < 2.5 && Math.abs(r.x - s.px) < .6 && s.spin <= 0) { s.px += s.px > r.x ? .4 : -.4; s.v *= .9; } }
+      if (Math.abs(r.d - me2) < 2.5 && Math.abs(r.x - s.px) < .6 && s.spin <= 0 && s.shield <= 0) { s.px += s.px > r.x ? .4 : -.4; s.v *= .9; } }
     s.place = 1 + s.rv.filter(r => r.d > s.pos).length;
     const lap = Math.min(s.laps, 1 + Math.floor(s.pos / LAP)); if (lap !== s.lap) { s.lap = lap; flashMsg = lap === s.laps ? "🏁 Final lap! · ¡Última vuelta!" : `🔁 Lap ${lap} · Vuelta ${lap}`; s.msgT = 2.5; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-lap", `${s.lap}/${s.laps}`); }
     if (Math.floor(s.t * 10) % 3 === 0) setTxt("gm-pl", ordinal(s.place));
@@ -800,21 +818,29 @@
     s.coinsOnTrack.forEach(c => { if (!c.got && c.d > s.pos + 2 && c.d < s.pos + 160) items.push({ d: c.d, k: "coin", c }); });
     s.gates.forEach(gt => { if (gt.d > s.pos + 1.5 && gt.d < s.pos + 230) items.push({ d: gt.d, k: "gate", gt }); });
     s.rv.forEach(rv => { const dd = rv.d; if (dd > s.pos + 2 && dd < s.pos + 180) items.push({ d: dd, k: "kart", rv }); });
-    items.sort((a, b) => b.d - a.d); const near = s.pos + 2.2 * 7; for (let i = items.length - 1; i >= 0; i--) if (items[i].d < near) items.splice(i, 1);
+    s.boxes.forEach(b2 => { if (!b2.got && b2.d > s.pos && b2.d < s.pos + 200) items.push({ d: b2.d, k: "box", b2 }); });
+    s.oils.forEach(o => { if (o.d > s.pos && o.d < s.pos + 200) items.push({ d: o.d, k: "oil", o }); });
+    items.sort((a, b) => b.d - a.d); const near = s.pos + KD - 1; for (let i = items.length - 1; i >= 0; i--) if (items[i].d < near) items.splice(i, 1);
     for (const it of items) { const z = zz(it.d), scl = F / z, y = sy(it.d);
       if (it.k === "coin") { x.font = `${Math.max(5, .45 * scl)}px system-ui`; x.textAlign = "center"; x.textBaseline = "bottom"; x.fillText("🪙", sx(it.d, it.c.x), y); }
+      else if (it.k === "box") { const bs = .72 * scl, cx = sx(it.d, it.b2.x), by = y - bs * 1.4 - Math.abs(Math.sin(s.t * 3 + it.b2.x)) * bs * .15; const gr = x.createLinearGradient(cx - bs / 2, by, cx + bs / 2, by + bs); gr.addColorStop(0, "#ff5fa2"); gr.addColorStop(.33, "#ffd54a"); gr.addColorStop(.66, "#4ad3ff"); gr.addColorStop(1, "#a06bff"); x.globalAlpha = .9; x.fillStyle = gr; x.fillRect(cx - bs / 2, by, bs, bs); x.globalAlpha = 1; x.strokeStyle = "#fff"; x.lineWidth = Math.max(1, bs * .06); x.strokeRect(cx - bs / 2, by, bs, bs); x.fillStyle = "#fff"; x.font = `900 ${Math.max(6, bs * .75)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", cx, by + bs / 2 + 1); }
+      else if (it.k === "oil") { x.fillStyle = "#111c"; x.beginPath(); x.ellipse(sx(it.d, it.o.x), y - .05 * scl, .5 * scl, .14 * scl, 0, 0, 7); x.fill(); }
       else if (it.k === "kart") drawKart(x, sx(it.d, it.rv.x), y, Math.max(6, .95 * scl), it.rv.c, true, 0, z < 10 ? it.rv.n : "");
       else { const lanes = [-1.6, 0, 1.6]; const w0 = 1.45 * scl, h0 = .55 * scl, top = y - 2.3 * scl; x.fillStyle = "#444"; x.fillRect(sx(it.d, -2.5) - 2, top, Math.max(2, .08 * scl), y - top); x.fillRect(sx(it.d, 2.5), top, Math.max(2, .08 * scl), y - top);
         x.fillStyle = "#13285f"; x.fillRect(sx(it.d, -2.5), top, sx(it.d, 2.5) - sx(it.d, -2.5), Math.max(2, .12 * scl));
         lanes.forEach((lx, i) => { const cx = sx(it.d, lx), bx = cx - w0 / 2, by = top + .16 * scl; x.fillStyle = "#ffd84d"; x.strokeStyle = "#a06f00"; x.lineWidth = Math.max(1, .05 * scl); x.beginPath(); x.roundRect ? x.roundRect(bx, by, w0, h0, h0 * .25) : x.rect(bx, by, w0, h0); x.fill(); x.stroke();
           let fs = Math.max(5, Math.floor(h0 * .55)); x.font = `900 ${fs}px system-ui`; const wd = it.gt.o[i]; while (x.measureText(wd).width > w0 - 6 && fs > 5) { fs--; x.font = `900 ${fs}px system-ui`; } x.fillStyle = "#13285f"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(wd, cx, by + h0 / 2); }); } }
     const kx = W / 2 + sh, ky = H - H * .04; drawKart(x, kx, ky, W * .3, "#2F4FD6", true, s.steer * .08 + (s.spin > 0 ? Math.sin(s.t * 25) * .5 : 0));
+    if (s.shield > 0) { x.strokeStyle = "#7fd3ff"; x.globalAlpha = .6 + .3 * Math.sin(s.t * 10); x.lineWidth = 4; x.beginPath(); x.ellipse(kx, ky - W * .08, W * .2, W * .13, 0, 0, 7); x.stroke(); x.globalAlpha = 1; }
+    { const bs = W * .14, bx = W - bs - 26, by = hy + W * .02; x.fillStyle = "#13285fcc"; x.fillRect(bx, by, bs, bs); x.strokeStyle = "#ffd54a"; x.lineWidth = 3; x.strokeRect(bx, by, bs, bs); x.font = `${Math.floor(bs * .62)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; const ems = Object.values(KI).map(v => v[0]);
+      x.fillStyle = "#fff"; x.fillText(s.roll > 0 ? ems[Math.floor(s.t * 14) % ems.length] : s.item ? KI[s.item][0] : "", bx + bs / 2, by + bs / 2 + 2); x.font = `800 ${Math.floor(W * .026)}px system-ui`; x.fillText(s.item ? "USE ▲" : "ITEM", bx + bs / 2, by + bs + 10); }
+    s.kpops.forEach((p, i) => { x.globalAlpha = Math.min(1, p.life * 2); x.font = `900 ${Math.floor(W * .05)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#ffd54a"; x.strokeStyle = "#0009"; x.lineWidth = 4; const yy = H * .62 - i * W * .06 - (1 - p.life) * 30; x.strokeText(p.t, W / 2, yy); x.fillText(p.t, W / 2, yy); }); x.globalAlpha = 1;
     if (s.turbo > 0) { x.fillStyle = "#ff9d2e"; x.beginPath(); x.moveTo(kx - W * .06, ky - W * .01); x.lineTo(kx, ky + W * (.02 + Math.random() * .03)); x.lineTo(kx + W * .06, ky - W * .01); x.fill(); }
     if (s.q) { const tx = s.kind === "pv" ? `🇲🇽 ${s.q.es} → phrasal verb?` : `🇲🇽 ${s.q.es} → English?`; let fs = Math.floor(W * .052); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 30 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
       const bw = Math.min(W - 10, x.measureText(tx).width + 30); x.fillStyle = "#13285fe6"; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, 6, bw, fs * 1.8, fs * .9) : x.rect((W - bw) / 2, 6, bw, fs * 1.8); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(tx, W / 2, 6 + fs * .9); }
     const ng = s.gates.find(gt => !gt.done && gt.d > s.pos); if (ng) { const fs2 = Math.floor(W * .036), y2 = 6 + Math.floor(W * .052) * 1.8 + 6, cw = (W - 24) / 3; x.font = `900 ${fs2}px system-ui`; x.textBaseline = "middle"; x.textAlign = "center";
       ng.o.forEach((wd, i) => { const bx = 12 + i * cw, on = (s.px < -.6 ? 0 : s.px > .6 ? 2 : 1) === i; x.fillStyle = on ? "#ffd84d" : "#ffffffd9"; x.beginPath(); x.roundRect ? x.roundRect(bx + 2, y2, cw - 4, fs2 * 2, 8) : x.rect(bx + 2, y2, cw - 4, fs2 * 2); x.fill(); x.fillStyle = "#13285f"; let f3 = fs2; while (x.measureText(["◀ ", "▲ ", "▶ "][i] + wd).width > cw - 10 && f3 > 8) { f3--; x.font = `900 ${f3}px system-ui`; } x.fillText(["◀ ", "▲ ", "▶ "][i] + wd, bx + cw / 2, y2 + fs2); x.font = `900 ${fs2}px system-ui`; });
-      const dist = Math.round(ng.d - s.pos - 4); x.font = `800 ${Math.floor(W * .03)}px system-ui`; x.fillStyle = "#fff"; x.strokeStyle = "#0009"; x.lineWidth = 3; x.strokeText(`gate in ${dist} m`, W / 2, y2 + fs2 * 2 + 10); x.fillText(`gate in ${dist} m`, W / 2, y2 + fs2 * 2 + 10); }
+      const dist = Math.max(0, Math.round(ng.d - s.pos - KD)); x.font = `800 ${Math.floor(W * .03)}px system-ui`; x.fillStyle = "#fff"; x.strokeStyle = "#0009"; x.lineWidth = 3; x.strokeText(`gate in ${dist} m`, W / 2, y2 + fs2 * 2 + 10); x.fillText(`gate in ${dist} m`, W / 2, y2 + fs2 * 2 + 10); }
     x.font = `900 ${Math.floor(W * .1)}px system-ui`; x.textAlign = "left"; x.textBaseline = "top"; x.fillStyle = "#fff"; x.strokeStyle = "#0009"; x.lineWidth = 5; const pl = ordinal(s.place); x.strokeText(pl, 10, hy - W * .02); x.fillText(pl, 10, hy - W * .02);
     x.font = `800 ${Math.floor(W * .035)}px system-ui`; x.textAlign = "right"; x.lineWidth = 3; const sp = `${Math.round(s.v * 2.2)} km/h${s.turbo > 0 ? " 🚀" : ""}`; x.strokeText(sp, W - 10, H - 26); x.fillText(sp, W - 10, H - 26);
     const prog = Math.min(1, s.pos / (LAP * s.laps)); x.fillStyle = "#0006"; x.fillRect(W - 18, hy, 8, H * .4); x.fillStyle = "#ffd54a"; x.fillRect(W - 18, hy + H * .4 * (1 - prog), 8, H * .4 * prog);
@@ -822,17 +848,17 @@
     if (s.zap > 0) { x.globalAlpha = Math.min(.25, s.zap * .15); x.fillStyle = "#fff36b"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
   }
   function kartHTML() { const s = G.st, pv = s.kind === "pv";
-    return `<div class="gm-top"><b>🏎️ ${pv ? "Phrasal Kart" : "Verb Kart"} · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>🏁 Lap <b id="gm-lap">${s.lap}/${s.laps}</b></span><span>🏆 <b id="gm-pl">${ordinal(s.place)}</b></span><span>🪙 <b id="gm-coins">${s.coins}</b></span></div>
+    return `<div class="gm-top"><b>🏎️ ${pv ? "Phrasal Kart" : "Verb Kart"} · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>🏁 Lap <b id="gm-lap">${s.lap}/${s.laps}</b></span><span>🏆 <b id="gm-pl">${ordinal(s.place)}</b></span><span>🪙 <b id="gm-coins">${s.coins}</b></span><span>🎁 <b id="gm-item">${s.item ? KI[s.item][0] : "—"}</b></span></div>
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
-    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div><div class="gm-pad run"><button type="button" data-kk="left">◀ Left</button><button type="button" data-kk="right">Right ▶</button></div>
-    <p class="gm-help">Race 6 karts for ${s.laps} laps! The ${pv ? "meaning" : "verb"} appears in Spanish — steer through the yellow gate with the right ${pv ? "<b>phrasal verb</b>" : "<b>English verb</b>"} for a 🚀 turbo. Wrong gate = you spin 🌀. 3 right in a row = ⚡ ZAP: the karts ahead slow down. Collect 🪙 to go faster (max 10). Stay on the road! ◀ ▶ / A D, or hold the left / right side of the screen. · Pasa por la puerta con la respuesta correcta para ganar turbo.</p>`; }
+    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div><div class="gm-pad run"><button type="button" data-kk="left">◀ Left</button><button type="button" data-kk="use">🎁 Use</button><button type="button" data-kk="right">Right ▶</button></div>
+    <p class="gm-help">Race 6 karts for ${s.laps} laps! The ${pv ? "meaning" : "verb"} appears in Spanish — steer through the yellow gate with the right ${pv ? "<b>phrasal verb</b>" : "<b>English verb</b>"} for a 🚀 turbo. Wrong gate = you spin 🌀. 3 right in a row = ⚡ ZAP: the karts ahead slow down. Collect 🪙 to go faster (max 10). Drive through the <b>? boxes</b> to get a random power: 🚀 boost, 🛢️ oil, 💣 bomb, ⚡ lightning, 🛡️ shield, 💰 coins or ⭐ star — use it with 🎁 Use / Space / ▲. The further behind you are, the better the power! Stay on the road! ◀ ▶ / A D, or hold the left / right side of the screen. · Pasa por la puerta con la respuesta correcta para ganar turbo.</p>`; }
   const KK = { left: false, right: false };
   const isKart = () => G.game === "kart" || G.game === "pkart";
-  document.addEventListener("keydown", ev => { if (!isKart() || !G.st || G.st.done) return; const k = ev.key.toLowerCase(); if (k === "arrowleft" || k === "a") { KK.left = true; ev.preventDefault(); } if (k === "arrowright" || k === "d") { KK.right = true; ev.preventDefault(); } });
+  document.addEventListener("keydown", ev => { if (!isKart() || !G.st || G.st.done) return; const k = ev.key.toLowerCase(); if (k === "arrowleft" || k === "a") { KK.left = true; ev.preventDefault(); } if (k === "arrowright" || k === "d") { KK.right = true; ev.preventDefault(); } if (k === " " || k === "arrowup" || k === "w") { kartUse(); ev.preventDefault(); } });
   document.addEventListener("keyup", ev => { const k = ev.key.toLowerCase(); if (k === "arrowleft" || k === "a") KK.left = false; if (k === "arrowright" || k === "d") KK.right = false; });
   const kTouch = ev => { const c = ev.target; if (!c || !c.getBoundingClientRect) return; const r = c.getBoundingClientRect(); const left = ev.clientX - r.left < r.width / 2; KK.left = left; KK.right = !left; };
   let KP = null;
-  document.addEventListener("pointerdown", ev => { if (!isKart()) return; const b = ev.target.closest && ev.target.closest("[data-kk]"); if (b) { KK[b.dataset.kk] = true; KP = ev.pointerId; ev.preventDefault(); return; } if (ev.target && ev.target.id === "gm-cv") { KP = ev.pointerId; kTouch(ev); ev.preventDefault(); } });
+  document.addEventListener("pointerdown", ev => { if (!isKart()) return; const b = ev.target.closest && ev.target.closest("[data-kk]"); if (b) { if (b.dataset.kk === "use") { kartUse(); ev.preventDefault(); return; } KK[b.dataset.kk] = true; KP = ev.pointerId; ev.preventDefault(); return; } if (ev.target && ev.target.id === "gm-cv") { KP = ev.pointerId; kTouch(ev); ev.preventDefault(); } });
   document.addEventListener("pointermove", ev => { if (KP === ev.pointerId && ev.target && ev.target.id === "gm-cv") kTouch(ev); });
   const kUp = ev => { if (KP === ev.pointerId) { KP = null; KK.left = KK.right = false; } };
   document.addEventListener("pointerup", kUp); document.addEventListener("pointercancel", kUp);
