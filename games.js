@@ -910,6 +910,7 @@
       if (k.f && p.cool <= 0) { p.cool = p.rapid > 0 ? .09 : .22; const gy = p.y - 22, bx = p.x + p.face * 18; s.bul.push({ x: bx, y: gy, vx: p.face * 520, vy: 0, o: p, life: 1 }); if (p.spread > 0) { s.bul.push({ x: bx, y: gy, vx: p.face * 500, vy: -130, o: p, life: 1 }); s.bul.push({ x: bx, y: gy, vx: p.face * 500, vy: 130, o: p, life: 1 }); } p.flash = .06;
         try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(90, t + .08); g.gain.setValueAtTime(.03, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .1); } catch (e) { } }
       if (p.flash > 0) p.flash -= dt; }
+    if (G.live && G.live.pos && s.pl[0]) { s.posT = (s.posT || 0) - dt; if (s.posT <= 0) { s.posT = 1; const p = s.pl[0]; try { G.live.pos({ x: Math.round(p.x - s.cam), y: Math.round(p.y), f: p.face, r: p.run > 0 ? 1 : 0, l: p.lives, w: s.wave, s: p.score, t: Date.now() }); } catch (e) { } } }
     const alive = s.pl.filter(p => p.lives > 0); if (!alive.length) return; const lead = Math.max(...alive.map(p => p.x));
     if (!s.boss) s.cam = Math.max(s.cam, lead - lw * .45);
     /* bullets */
@@ -982,6 +983,10 @@
       B.panels.forEach(pp => { const tw = Math.max(54, pp.w.length * 8 + 14); x.fillStyle = "#ffd84d"; x.strokeStyle = "#a06f00"; x.lineWidth = 2; x.fillRect(bx - 50 * u - tw * u, (pp.y - 12) * u, tw * u, 24 * u); x.strokeRect(bx - 50 * u - tw * u, (pp.y - 12) * u, tw * u, 24 * u); x.fillStyle = "#13285f"; x.font = `900 ${11 * u}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(pp.w, bx - 50 * u - tw * u / 2, pp.y * u + u); });
       x.fillStyle = "#0008"; x.fillRect(bx - 50 * u, 128 * u, 100 * u, 7 * u); x.fillStyle = "#ff4040"; x.fillRect(bx - 50 * u, 128 * u, 100 * u * B.hp / 3, 7 * u); }
     s.bots.forEach(rb => drawBot(x, X(rb.x), rb.y * u, u, rb, s.t));
+    if (G.live && G.peers && G.peers.length) { G.gh = G.gh || {}; const now2 = Date.now(), PC = ["#8e44ad", "#16a085", "#d35400", "#2c3e50", "#c0392b", "#27ae60", "#2980b9", "#f39c12"];
+      G.peers.forEach((pr, i) => { const c = pr.cx; if (!c || now2 - c.t > 12000 || c.l <= 0) return; const gh = G.gh[pr.id] || (G.gh[pr.id] = { x: c.x, y: c.y }); gh.x += (Math.max(10, Math.min(lw - 10, c.x + 22 + (i % 4) * 16)) - gh.x) * .08; gh.y += (c.y - gh.y) * .2;
+        const col = PC[i % PC.length]; x.globalAlpha = .75; drawSoldier(x, gh.x * u, gh.y * u, u * .9, { face: c.f || 1, run: c.r ? s.t : 0, y: gh.y, inv: 0, flash: 0, col }, s.t + i); x.globalAlpha = 1;
+        x.font = `800 ${9 * u}px system-ui`; x.textAlign = "center"; x.textBaseline = "bottom"; x.fillStyle = col; x.strokeStyle = "#fff"; x.lineWidth = 3; const nm = `${pr.ch || ""}${pr.name}`.slice(0, 14); x.strokeText(nm, gh.x * u, (gh.y - 54) * u); x.fillText(nm, gh.x * u, (gh.y - 54) * u); }); }
     s.pl.forEach(p => { if (p.lives > 0) { drawSoldier(x, X(p.x), p.y * u, u, p, s.t); if (s.mode === 2) { x.fillStyle = p.col; x.font = `900 ${10 * u}px system-ui`; x.textAlign = "center"; x.fillText("P" + p.id, X(p.x), (p.y - 58) * u); } } });
     x.fillStyle = "#ffe066"; s.bul.forEach(b => x.fillRect(X(b.x) - 4 * u, b.y * u - 1.5 * u, 8 * u, 3 * u));
     s.eb.forEach(b => { x.fillStyle = b.big ? "#ff5a1f" : "#ff3b3b"; x.beginPath(); x.arc(X(b.x), b.y * u, (b.big ? 6 : 3.5) * u, 0, 7); x.fill(); });
@@ -990,6 +995,9 @@
     if (s.q) { const tx = `🇲🇽 ${s.q.es} → ${s.q.t === "verb" ? "English verb?" : "English?"}`; let fs = Math.floor(16 * u); x.font = `900 ${fs}px system-ui`; while (x.measureText(tx).width > W - 30 && fs > 10) { fs--; x.font = `900 ${fs}px system-ui`; }
       const bw = Math.min(W - 10, x.measureText(tx).width + 30); x.fillStyle = "#13285fe6"; x.beginPath(); x.roundRect ? x.roundRect((W - bw) / 2, 6, bw, fs * 1.8, fs * .9) : x.rect((W - bw) / 2, 6, bw, fs * 1.8); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(tx, W / 2, 6 + fs * .9); }
     s.pl.forEach((p, i) => { const tags = [p.rapid > 0 ? "⚡" + Math.ceil(p.rapid) : "", p.spread > 0 ? "✳️" + Math.ceil(p.spread) : ""].filter(Boolean).join(" "); if (tags) { x.font = `800 ${11 * u}px system-ui`; x.textAlign = i ? "right" : "left"; x.fillStyle = "#13285f"; x.fillText((s.mode === 2 ? "P" + p.id + " " : "") + tags, i ? W - 8 : 8, H - 10); } });
+    if (G.live && G.team && G.team.goal) { const tm = G.team, k = Math.min(1, tm.done / tm.goal), bw = Math.min(W * .6, 320 * u), bx = (W - bw) / 2, by = 6 + Math.floor(16 * u) * 1.8 + 6;
+      x.fillStyle = "#13285fcc"; x.fillRect(bx, by, bw, 16 * u); x.fillStyle = k >= 1 ? "#ffd54a" : "#3DC46B"; x.fillRect(bx + 2, by + 2, (bw - 4) * k, 16 * u - 4); x.fillStyle = "#fff"; x.font = `800 ${10 * u}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(k >= 1 ? `🏆 Class mission complete! · ¡Misión cumplida! (${tm.done})` : `🤝 Class mission · Misión de la clase: ${tm.done}/${tm.goal} · 👥 ${tm.n}`, W / 2, by + 8 * u + 1); }
     if (!s.pl.length) { x.fillStyle = "#0009"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; x.font = `900 ${22 * u}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🪖 WORD COMMANDO", W / 2, H * .3); x.font = `700 ${11 * u}px system-ui`; x.fillText("Choose 1 or 2 players below · Elige 1 o 2 jugadores abajo", W / 2, H * .45); }
   }
   function cmdHTML() { const s = G.st; const touch = matchMedia("(pointer:coarse)").matches;
@@ -1074,7 +1082,7 @@
   }
   function startLive(o) {
     stopLive(); let gs = o.games || [o.game]; if (gs.includes("mix")) gs = GAMES.map(g => g[0]);
-    G.live = { el: o.el, on: o.on, onRound: o.onRound, label: o.label || "", games: gs.filter(x => NEW[x]), words: o.words && o.words.length ? o.words : null }; G.lv = o.lv || "A1"; G.src = o.src || "both"; G.paused = false;
+    G.live = { el: o.el, on: o.on, onRound: o.onRound, pos: o.pos, label: o.label || "", games: gs.filter(x => NEW[x]), words: o.words && o.words.length ? o.words : null }; G.lv = o.lv || "A1"; G.src = o.src || "both"; G.paused = false;
     liveRound(); setAct(`Live · Word games ${G.lv}`);
   }
   function stopLive() { if (!G.live) return; stopTimer(); G.live = null; G.cur = null; G.game = null; G.st = null; G.paused = false; }
@@ -1204,5 +1212,5 @@
     const tabs = document.getElementById("tabs"); if (tabs) tabs.style.gridTemplateColumns = "repeat(" + VIEWS.length + ",1fr)";
     if (typeof render === "function") { const base = render; render = function () { base.apply(this, arguments); if (curView() === "games") draw(); }; try { render(); } catch (e) { } }
   }
-  window.GAMES = { useWords: (list, label, lv) => { G.cw = list && list.length ? { list, label } : null; if (lv) G.lv = lv; G.game = null; G.st = null; stopTimer(); }, draw, bank, myLevels, start, list: GAMES, state: () => G, startLive, stopLive, pause: b => { G.paused = !!b; }, redraw: () => draw() };
+  window.GAMES = { useWords: (list, label, lv) => { G.cw = list && list.length ? { list, label } : null; if (lv) G.lv = lv; G.game = null; G.st = null; stopTimer(); }, draw, bank, myLevels, start, list: GAMES, state: () => G, startLive, stopLive, peers: l => { G.peers = l || []; }, team: o => { G.team = o; }, pause: b => { G.paused = !!b; }, redraw: () => draw() };
 })();

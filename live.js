@@ -481,12 +481,14 @@
     return `<details class="lv-mini" ${MINI ? "open" : ""}><summary>🏆 Ranking · Posiciones — you are #${pos + 1 || "–"} of ${r.length}</summary>${show.map(p => { const i = r.indexOf(p); return `<div class="lv-mr${p.name === me ? " me" : ""}"><span>${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)}</span><b>${esc(p.name)}</b><i style="width:${Math.max(4, Math.round(sc(p) / mx * 100))}%"></i><em>${sc(p)}</em></div>`; }).join("")}</details>`;
   }
   let MINI = true; document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("lv-mini")) MINI = e.target.open; }, true);
+  function pushPeers() { if (!window.GAMES || !GAMES.peers || L.host) return; const uid = F() && F().auth.currentUser ? F().auth.currentUser.uid : ""; GAMES.peers(L.players.filter(p => p.id !== uid).map(p => ({ id: p.id, name: p.name, ch: isGold() && p.ch ? p.ch + " " : "", cx: p.cx })));
+    const n = L.players.length, done = L.players.reduce((a, p) => a + (p.found || []).length, 0); GAMES.team({ done, goal: Math.max(20, n * 12), n }); }
   function raceDraw(s) {
     const g = L.game; let box = document.getElementById("lv-race");
     if (!box) { s.innerHTML = `<div id="lv-race"><div id="lv-rtop"></div><div id="lv-rgame"></div><div id="lv-rchest"></div></div>`; box = document.getElementById("lv-race"); }
     const el = document.getElementById("lv-rgame"), st = window.GAMES && GAMES.state();
-    if (window.GAMES && (!st.live || st.live.el !== el)) { let wl = null; try { wl = JSON.parse(g.wl || "[]"); } catch (e) { } GAMES.startLive({ el, games: g.games || [g.game], words: wl, lv: g.lv, src: g.wsrc, label: g.lvTxt || g.lv, on: onHit, onRound: (gn, th) => { const now2 = `${gn} · ${th}`; L.me = Object.assign({}, L.me || {}, { now: now2 }); wsave({ now: now2 }); } }); }
-    document.getElementById("lv-rtop").innerHTML = raceTop() + miniRank();
+    if (window.GAMES && (!st.live || st.live.el !== el)) { let wl = null; try { wl = JSON.parse(g.wl || "[]"); } catch (e) { } GAMES.startLive({ el, games: g.games || [g.game], words: wl, lv: g.lv, src: g.wsrc, label: g.lvTxt || g.lv, on: onHit, pos: o => { if (L.pin && !L.host) wsave({ cx: o }); }, onRound: (gn, th) => { const now2 = `${gn} · ${th}`; L.me = Object.assign({}, L.me || {}, { now: now2 }); wsave({ now: now2 }); } }); }
+    document.getElementById("lv-rtop").innerHTML = raceTop() + miniRank(); pushPeers();
     const c = document.getElementById("lv-rchest"); c.innerHTML = RC ? `<div class="lv-rmodal"><div>${chestHTML()}</div></div>` : "";
   }
   function progHTML() {
@@ -495,9 +497,11 @@
       return `<details class="lv-pr" data-p="${esc(p.id)}" ${OPENP.has(p.id) ? "open" : ""}><summary><span class="lv-prn">${isGold() && p.ch ? p.ch + " " : ""}<b>${esc(p.name)}</b></span><span class="lv-prc">✅ <b>${f.length}</b> words</span><span class="lv-prc">❌ ${p.miss || 0}</span><span class="lv-prnow">${esc(p.now || "")}</span></summary>
         <div class="lv-prw">${f.length ? f.map(w => `<span class="ok">${esc(w)}</span>`).join("") : '<span class="sub">No words yet · Aún no hay palabras</span>'}${m.length ? m.map(w => `<span class="no">${esc(w)}</span>`).join("") : ""}</div></details>`; }).join("")}</div>`;
   }
+  function missionHTML() { const n = L.players.length; if (!n) return ""; const done = L.players.reduce((a, p) => a + (p.found || []).length, 0), goal = Math.max(20, n * 12), k = Math.min(100, Math.round(done / goal * 100));
+    return `<div class="lv-mission"><b>🤝 Class mission · Misión de la clase: ${done}/${goal}</b><div class="lv-mbar"><i style="width:${k}%"></i></div><small>Every right answer from any student counts · Cada respuesta correcta de cualquier alumno cuenta</small></div>`; }
   function raceHostHTML(head) { const g = L.game;
     return head + `<div class="lv-rhost"><div class="lv-rbig"><span>${esc(rgList(g.games || [g.game]))} · ${esc(g.lvTxt || g.lv)}</span><b id="lv-rtime">${clockS(g.qAt + g.dur * 60000 - now())}</b><small>Students are playing on their phones · Los alumnos juegan en su celular · ${g.mode === "gold" ? "🪙 Gold Quest: a chest after every word" : "🏁 +100 per word"}</small></div>
-      ${feedHTML()}<h3>🏆 Leaderboard · Posiciones</h3>${board(15)}${progHTML()}<button type="button" class="btn primary lv-big" data-lv="next">🏁 Finish now · Terminar</button></div>`; }
+      ${missionHTML()}${feedHTML()}<h3>🏆 Leaderboard · Posiciones</h3>${board(15)}${progHTML()}<button type="button" class="btn primary lv-big" data-lv="next">🏁 Finish now · Terminar</button></div>`; }
   function draw() {
     const s = document.getElementById("v-live"); if (!s) return;
     if (L.pin && !L.host && L.game && L.game.state === "race") { raceDraw(s); return; }
@@ -572,6 +576,7 @@
 .lv-board{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.lv-board li{display:flex;gap:10px;align-items:center;background:var(--surface,var(--bg));border:1px solid var(--line);border-radius:12px;padding:8px 12px}.lv-board li.me{border-color:#1c7ed6;background:#1c7ed61a}.lv-board span{width:28px;font-weight:900}.lv-board b{flex:1}.lv-board em{font-style:normal;font-weight:900}
 .lv-mini{background:var(--surface,#fff);border:1px solid var(--line,#dfe5ee);border-radius:12px;padding:6px 10px;margin:6px 0}.lv-mini summary{font-weight:800;cursor:pointer}.lv-mr{display:grid;grid-template-columns:34px minmax(60px,110px) 1fr 52px;align-items:center;gap:6px;margin:3px 0;font-size:.92rem}.lv-mr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv-mr i{display:block;height:12px;border-radius:6px;background:#7048e8}.lv-mr.me{background:#fff4d6;border-radius:8px}.lv-mr.me i{background:#f5a524}.lv-mr em{font-style:normal;text-align:right;font-weight:800}
 .lv-sess{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:stretch}.lv-sess-h{width:100%;font-weight:800}.lv-schip{display:grid;gap:2px;text-align:left;font:inherit;color:inherit;background:var(--surface,#fff);border:2px solid var(--line,#dfe5ee);border-radius:12px;padding:8px 12px;cursor:pointer;min-width:150px}.lv-schip.on{border-color:#7048e8;background:#f1ecff}.lv-schip span{font-size:.85rem}.lv-schip small{color:#5d6779}.lv-schip.add{border-style:dashed;color:#7048e8}
+.lv-mission{margin:10px 0;padding:10px 14px;border-radius:12px;background:#eefaf2;border:1px solid #bfe8cd}.lv-mbar{height:14px;border-radius:7px;background:#d5e6da;overflow:hidden;margin:6px 0}.lv-mbar i{display:block;height:100%;background:#2e9b5f}
 .lv-podium{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:10px;height:260px;margin:10px 0}.lv-podium>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-radius:14px 14px 0 0;color:#fff;padding:8px;text-align:center}
 .lv-podium .p1{height:100%;background:#d89e00}.lv-podium .p2{height:75%;background:#8a8f98}.lv-podium .p3{height:55%;background:#b0642a}.lv-podium span{font:900 2rem system-ui}.lv-podium em{font-style:normal}
 .lv-wait,.lv-join{text-align:center}.lv-spin{font-size:3rem;animation:lvb 1s infinite alternate}@keyframes lvb{to{transform:translateY(-8px)}}
