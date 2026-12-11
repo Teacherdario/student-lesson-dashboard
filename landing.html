@@ -128,11 +128,11 @@ input:hover,select:hover{border-color:#b7bdca}
 .faq details p{padding:0 0 24px;color:var(--mut)}
 /* contact */
 .final{text-align:center}.final .shead{margin:0 auto 32px}
-.contact{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px;text-align:left}
-@media(max-width:920px){.contact{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.contact{grid-template-columns:1fr}}
-.cbtn{display:flex;align-items:center;gap:16px;padding:16px;border:1px solid var(--line);border-radius:24px;background:#fff;text-decoration:none;transition:transform 500ms var(--ease),border-color 300ms var(--ease)}
+.contact{display:flex;justify-content:center;gap:24px;margin-top:48px}
+
+.cbtn{display:flex;align-items:center;justify-content:center;padding:0;border-radius:24px;text-decoration:none;transition:transform 500ms var(--ease),border-color 300ms var(--ease)}
 .cbtn:hover{transform:translateY(-2px);border-color:#c7cbd6}.cbtn:active{transform:scale(.98)}
-.cbtn .ci{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;flex:0 0 48px}.cbtn .ci i{font-size:24px}
+.cbtn .ci{width:80px;height:80px;border-radius:24px;display:grid;place-items:center;color:#fff;box-shadow:0 12px 24px rgba(15,23,42,.12)}.cbtn .ci i{font-size:40px}
 .cbtn span{min-width:0}.cbtn small{display:block;color:var(--mut);overflow-wrap:anywhere}
 footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
 footer nav{display:flex;flex-wrap:wrap;gap:16px}footer a{color:var(--mut);text-decoration:none}footer a:hover{color:var(--ink)}
@@ -301,10 +301,8 @@ dialog p{margin-top:12px;color:var(--mut)}dialog .btn{margin-top:24px}
     <div class="shead rv"><p class="caption-3 eyebrow">Contacto</p><h2 class="heading-2">Pide información sin compromiso</h2><p class="body-3 mut">Escríbenos y te contamos cómo funcionan los cursos y cuál es el mejor para ti.</p></div>
     <a class="btn lg primary button-md rv" href="https://wa.me/524441482358?text=Hola%20Teacher%20Dario%2C%20quiero%20informaci%C3%B3n%20de%20la%20plataforma%20de%20ingl%C3%A9s." target="_blank" rel="noopener"><i class="ph-fill ph-whatsapp-logo"></i>Pide información por WhatsApp</a>
     <div class="contact">
-      <a class="cbtn rv" href="https://wa.me/524441482358?text=Hola%20Teacher%20Dario" target="_blank" rel="noopener"><span class="ci" style="background:#1faa59"><i class="ph-fill ph-whatsapp-logo"></i></span><span><span class="title-3">WhatsApp</span><small class="body-6">444 148 2358</small></span></a>
-      <a class="cbtn rv" href="tel:+524441482358"><span class="ci" style="background:var(--brand)"><i class="ph-fill ph-phone"></i></span><span><span class="title-3">Llamar</span><small class="body-6">+52 444 148 2358</small></span></a>
-      <a class="cbtn rv" href="mailto:lic.dario.gonzalez.hdz@gmail.com?subject=Informaci%C3%B3n%20de%20la%20plataforma%20de%20ingl%C3%A9s"><span class="ci" style="background:#d93025"><i class="ph-fill ph-envelope-simple"></i></span><span><span class="title-3">Correo</span><small class="body-6">lic.dario.gonzalez.hdz@gmail.com</small></span></a>
-      <a class="cbtn rv" href="sms:+524441482358"><span class="ci" style="background:#6d4fd8"><i class="ph-fill ph-chat-text"></i></span><span><span class="title-3">Mensaje SMS</span><small class="body-6">444 148 2358</small></span></a>
+      <a class="cbtn rv" href="https://wa.me/524441482358?text=Hola%20Teacher%20Dario" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><span class="ci" style="background:#1faa59"><i class="ph-fill ph-whatsapp-logo"></i></span></a>
+      <a class="cbtn rv" href="mailto:lic.dario.gonzalez.hdz@gmail.com?subject=Informaci%C3%B3n%20de%20la%20plataforma%20de%20ingl%C3%A9s" aria-label="Correo" title="Correo"><span class="ci" style="background:#d93025"><i class="ph-fill ph-envelope-simple"></i></span></a>
     </div>
   </div>
 </section>
