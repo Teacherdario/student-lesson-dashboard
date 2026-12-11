@@ -4,7 +4,7 @@ window.TOOLS = window.TOOLS || {};
   if (typeof VIEWS === "undefined") return;
   const LV = ["A1", "A2", "B1", "B2", "C1", "C2"];
   const e = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const T = () => { if (!S.tools) S.tools = {}; const t = S.tools; t.lv = t.lv || "A1"; t.type = t.type || "ws"; t.units = t.units || {}; t.key = t.key !== false; t.school = t.school == null ? "Teacher Dario · English" : t.school; return t; };
+  const T = () => { if (!S.tools) S.tools = {}; const t = S.tools; t.lv = t.lv || "A1"; t.type = t.type || "ws"; t.units = t.units || {}; t.key = t.key !== false; t.school = t.school == null ? "Smart Results · English" : t.school; return t; };
   const store = () => { try { save(); } catch (x) { } };
   const isEx = lv => !!(window.TOOLS && TOOLS.EX && TOOLS.EX.isEx(lv));
   const M = lv => { const r = TOOLS.moreReady ? TOOLS.moreReady() : (TOOLS.MORE || {}); return r[lv] || null; };
@@ -127,23 +127,23 @@ window.TOOLS = window.TOOLS || {};
   TOOLS.draw = draw;
   function generate() {
     const t = T(); seed = (Date.now() % 233280) || 7; const ls = lessons(t.lv).filter(l => t.units[l.id]); let out = "", title = "";
-    if (M(t.lv)) { const r = M(t.lv).gen(t.type, t.type === "le" ? [] : ls.map(l => l.id)); printHTML(r[0], r[1] + " · Teacher Dario"); return; }
-    if (isEx(t.lv) && t.type === "xp") { const T2 = ((t.lv === "PET" ? window.PET : window.FCE) || {}).tests || []; printHTML(TOOLS.xpExam(t.lv, ls.map(l => T2.find(x => t.lv + "-t" + x.n === l.id)).filter(Boolean)), `${t.lv} extra practice · Teacher Dario`); return; }
+    if (M(t.lv)) { const r = M(t.lv).gen(t.type, t.type === "le" ? [] : ls.map(l => l.id)); printHTML(r[0], r[1] + " · Smart Results"); return; }
+    if (isEx(t.lv) && t.type === "xp") { const T2 = ((t.lv === "PET" ? window.PET : window.FCE) || {}).tests || []; printHTML(TOOLS.xpExam(t.lv, ls.map(l => T2.find(x => t.lv + "-t" + x.n === l.id)).filter(Boolean)), `${t.lv} extra practice · Smart Results`); return; }
     if (t.type === "xp") { out = ls.map(TOOLS.xpGeneral).join('<div class="pd-break"></div>'); title = `Extra practice ${t.lv}`; }
-    if (isEx(t.lv) && ["ws", "lp", "ue", "le"].includes(t.type)) { const r = TOOLS.EX.generate(t.type, t.lv, ls.map(l => l.id)); printHTML(r[0], r[1] + " · Teacher Dario"); return; }
+    if (isEx(t.lv) && ["ws", "lp", "ue", "le"].includes(t.type)) { const r = TOOLS.EX.generate(t.type, t.lv, ls.map(l => l.id)); printHTML(r[0], r[1] + " · Smart Results"); return; }
     if (t.type === "ws") { out = ls.map(worksheet).join('<div class="pd-break"></div>'); title = `Worksheet ${t.lv}`; }
     if (t.type === "lp") { out = ls.map(lessonPlan).join('<div class="pd-break"></div>'); title = `Lesson plan ${t.lv}`; }
     if (t.type === "ue") { out = exam(ls, `Unit exam · ${t.lv}`, ls.map(l => l.title).join(" · "), Math.min(20, ls.length * 8), Math.min(10, ls.length * 5)); title = `Exam ${t.lv}`; }
     if (t.type === "le") { const all = lessons(t.lv); out = exam(all, `Level exam · ${t.lv}`, "All units · Todas las unidades", 25, 15); title = `Level exam ${t.lv}`; }
     if (t.type === "pt") { out = placement(); title = "Placement test"; }
     if (t.type === "bk") { out = bookDoc(t.lv); title = `Student Book ${t.lv}`; }
-    printHTML(out, title + " · Teacher Dario");
+    printHTML(out, title + " · Smart Results");
   }
   document.addEventListener("click", ev => {
     const b = ev.target.closest("[data-tools]"); if (!b) return; const a = b.dataset.tools; const t = T();
     if (a === "print") { window.print(); return; }
     if (a === "close") { document.body.classList.remove("pd-open"); const r = document.getElementById("pd-root"); if (r) r.innerHTML = ""; return; }
-    if (a === "bookpdf") { printHTML(bookDoc(b.dataset.v), "Student Book " + b.dataset.v + " · Teacher Dario"); return; }
+    if (a === "bookpdf") { printHTML(bookDoc(b.dataset.v), "Student Book " + b.dataset.v + " · Smart Results"); return; }
     if (!b.closest("#v-tools")) return;
     if (a === "type") { t.type = b.dataset.v; if (t.type === "pt" || !valid(t.lv, t.type)) t.lv = "A1"; }
     if (a === "lv") { t.lv = b.dataset.v; }

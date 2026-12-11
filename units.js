@@ -95,7 +95,7 @@
     const levels = myLevels(); if (!V.lv || !levels.includes(V.lv)) V.lv = (levels.find(L => lessonsOf(L).some(l => unitState(l).n < 4)) || levels[0]);
     const ls = lessonsOf(V.lv), st = ls.map(unitState), done = st.filter(s => s.test).length, next = st.findIndex(s => s.n < 4);
     const cert = C().cert[V.lv], all = ls.length && st.every(s => s.test);
-    return `<div class="co"><div class="co-head"><div><p class="sub">Created by Teacher Dario</p><h1>🗺️ My Course · Mi curso</h1><p class="sub">Your path, one unit at a time. Each unit: 📖 lesson · 🎤 speaking · 🎮 games · 📝 test. · Tu camino, unidad por unidad.</p></div></div>
+    return `<div class="co"><div class="co-head"><div><p class="sub">Smart Results · Talk with Power</p><h1>🗺️ My Course · Mi curso</h1><p class="sub">Your path, one unit at a time. Each unit: 📖 lesson · 🎤 speaking · 🎮 games · 📝 test. · Tu camino, unidad por unidad.</p></div></div>
       <div id="co-xp">${hudHTML()}</div>
       <div class="co-lvs">${levels.map(L => { const s2 = lessonsOf(L).map(unitState), d = s2.filter(s => s.test).length; return `<button type="button" class="co-lv" data-co="lv" data-v="${L}" aria-pressed="${V.lv === L}" style="--lc:var(--${L.toLowerCase()})"><b>${L}</b><small>${d}/${s2.length}</small></button>`; }).join("")}</div>
       <div class="co-prog"><div class="co-bar"><i style="width:${ls.length ? Math.round(100 * done / ls.length) : 0}%;background:var(--${V.lv.toLowerCase()})"></i></div><span>${done} / ${ls.length} units passed · unidades aprobadas</span></div>
@@ -163,9 +163,9 @@
     const c = C(), ls = lessonsOf(L), avg = Math.round(ls.reduce((a, l) => a + (U(l.id).best || 0), 0) / Math.max(1, ls.length)), d = new Date(c.cert[L] || now());
     const name = String(window.TD_ME || "Student"), DESC = { A1: "Beginner", A2: "Elementary", B1: "Intermediate", B2: "Upper-intermediate", C1: "Advanced", C2: "Proficiency" };
     return `<div class="co"><div class="row co-noprint"><button type="button" class="co-back" data-co="map">← My course · Mi curso</button><button class="btn primary" data-co="print">🖨️ Print or save as PDF · Imprimir o guardar PDF</button></div>
-      <div class="co-cert" id="co-cert" style="--lc:var(--${L.toLowerCase()})"><div class="co-cert-in"><img src="logo-smart.svg" alt="Teacher Dario logo" width="90" height="90"><p class="co-c1">CERTIFICATE OF ACHIEVEMENT</p><p class="co-c2">This certifies that</p><h2>${E(name)}</h2>
+      <div class="co-cert" id="co-cert" style="--lc:var(--${L.toLowerCase()})"><div class="co-cert-in"><img src="logo-smart.svg" alt="Smart Results logo" width="90" height="90"><p class="co-c1">CERTIFICATE OF ACHIEVEMENT</p><p class="co-c2">This certifies that</p><h2>${E(name)}</h2>
       <p class="co-c2">has successfully completed the self-study course</p><h3>English ${L} · ${DESC[L]}</h3><p class="co-c3">${ls.length} units · average unit test score ${avg}% · CEFR level ${L}</p>
-      <div class="co-c4"><div><b>${d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</b><span>Date</span></div><div><b class="co-sig">Teacher Dario</b><span>Teacher Dario English</span></div></div></div></div></div>`;
+      <div class="co-c4"><div><b>${d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</b><span>Date</span></div><div><b class="co-sig">Smart Results</b><span>Talk with Power</span></div></div></div></div></div>`;
   }
   function draw() {
     const r = document.getElementById("v-course"); if (!r) return; const l = V.unit && byId(V.unit);

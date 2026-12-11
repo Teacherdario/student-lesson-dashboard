@@ -8,7 +8,7 @@ window.TOOLS = window.TOOLS || {};
   const L = i => "abcdefghijklmnopqrstuvwxyz"[i];
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const pick = (a, n) => shuffle(a).slice(0, n);
-  const school = () => (window.S && S.tools && S.tools.school) || "Teacher Dario · English";
+  const school = () => (window.S && S.tools && S.tools.school) || "Smart Results · English";
   const keyOn = () => !(window.S && S.tools && S.tools.key === false);
   const BR = '<div class="pd-break"></div>';
   const head = (title, sub) => `<header class="pd-head"><div><div class="pd-school">${e(school())}</div><h1>${e(title)}</h1><div class="pd-sub">${e(sub || "")}</div></div><div class="pd-lines"><span>Name · Nombre: ____________________________</span><span>Date · Fecha: ______________</span><span>Score · Calificación: _______</span></div></header>`;

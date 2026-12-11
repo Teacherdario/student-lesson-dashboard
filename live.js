@@ -24,7 +24,7 @@
   let qrReady = !!window.qrcode, qrAsked = false;
   function needQR() { if (qrReady || qrAsked) return; qrAsked = true; const s = document.createElement("script"); s.src = BASE + "qr.js"; s.onload = () => { qrReady = true; draw(); }; document.head.appendChild(s); }
   function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true, alt: "QR code to join the game" }); } catch (e) { return ""; } }
-  const shareText = pin => `🎮 ¡Juego en vivo de Teacher Dario! · Live game\nPIN: ${pin}\nToca para entrar · Tap to join: ${joinURL(pin)}`;
+  const shareText = pin => `🎮 ¡Juego en vivo de Smart Results! · Live game\nPIN: ${pin}\nToca para entrar · Tap to join: ${joinURL(pin)}`;
   // A student who opened a join link: remember the PIN until they are signed in, then join by themselves.
   let pending = "";
   try { const p = new URLSearchParams(location.search).get("pin"); if (p && /^\d{6}$/.test(p)) { pending = p; sessionStorage.setItem("td-join", p); const u = new URL(location.href); u.searchParams.delete("pin"); u.hash = "live"; history.replaceState(null, "", u.pathname + u.search + u.hash); } else pending = sessionStorage.getItem("td-join") || ""; } catch (e) { }
@@ -176,7 +176,7 @@
   async function loadRoster() { if (roster || !F()) return; try { const fb = F(); const qs = await fb.getDocs(fb.collection(fb.db, "roster")); roster = []; qs.forEach(d => { const v = d.data(); if (v.name && v.role !== "teacher") roster.push(v.name); }); roster.sort(); draw(); } catch (e) { roster = []; } }
 
   /* ---------- host ---------- */
-  const RG = [["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Boggle"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"], ["tet", "🧱", "Word Blocks · Bloques"], ["mun", "🐝", "Word Muncher · Come-palabras"], ["cross", "🐔", "Word Crossing · Cruza la calle"], ["run", "🏃", "Word Runner · Corre y aprende"], ["inv", "👾", "Verb Invaders · Invasores de verbos"], ["pinv", "🛸", "Phrasal Verbs Invaders · Invasores de phrasal verbs"], ["kart", "🏎️", "Verb Kart · Carrera de verbos"], ["pkart", "🏁", "Phrasal Kart · Carrera de phrasal verbs"], ["cmd", "🪖", "Word Commando · Comando de palabras"], ["myth", "⚔️", "Myth Warrior · Guerrero mítico"], ["nin", "🥷", "Ninja Blade · Espada ninja"], ["snp", "🎯", "Word Sniper · Francotirador"], ["zip", "⚡", "Turbo Zip · Súper velocidad"], ["mz", "🌀", "Word Maze 3D · Laberinto 3D"]];
+  const RG = [["ws", "🔎", "Word search · Sopa de letras"], ["ana", "🔀", "Anagram · Anagrama"], ["hang", "🪢", "Hangman · Ahorcado"], ["bog", "🎲", "Letter Grid · Cuadrícula de letras"], ["sent", "🧩", "Sentence builder · Oraciones"], ["mem", "🃏", "Memory · Memorama"], ["tet", "🧱", "Word Blocks · Bloques"], ["mun", "🐝", "Word Muncher · Come-palabras"], ["cross", "🐔", "Word Crossing · Cruza la calle"], ["run", "🏃", "Word Runner · Corre y aprende"], ["inv", "👾", "Verb Defenders · Defensores de verbos"], ["pinv", "🛸", "Phrasal Verb Defenders · Defensores de phrasal verbs"], ["kart", "🏎️", "Verb Kart · Carrera de verbos"], ["pkart", "🏁", "Phrasal Kart · Carrera de phrasal verbs"], ["cmd", "🪖", "Word Commando · Comando de palabras"], ["myth", "⚔️", "Myth Warrior · Guerrero mítico"], ["nin", "🥷", "Word Blade · Espada de palabras"], ["snp", "🎯", "Word Sniper · Francotirador"], ["zip", "⚡", "Turbo Zip · Súper velocidad"], ["mz", "🌀", "Word Maze 3D · Laberinto 3D"]];
   const rgName = id => { const r = RG.find(x => x[0] === id); return r ? r[1] + " " + r[2] : id; };
   const rgList = gs => gs.length === 1 ? rgName(gs[0]) : gs.map(x => (RG.find(r => r[0] === x) || [])[1] || "").join(" ") + ` ${gs.length} games · juegos`;
   const RLV = LV.concat(["PET", "FCE"]);
@@ -378,7 +378,7 @@
     const groups = {}; S.forEach(s => (groups[s.src] = groups[s.src] || []).push(s));
     const count = buildCount(c);
     const style = `<div class="card"><h2>Play style · Forma de jugar</h2><div class="lv-modes">
-        <button type="button" class="lv-mode" data-lv="style" data-v="phone" aria-pressed="${c.style === "phone"}"><span>🧩</span><b>Word games on each phone</b><small>Word search, anagram, hangman, Boggle, sentence builder, memory — played normally, like the Games section. · Juegos normales en cada celular.</small></button>
+        <button type="button" class="lv-mode" data-lv="style" data-v="phone" aria-pressed="${c.style === "phone"}"><span>🧩</span><b>Word games on each phone</b><small>Word search, anagram, hangman, Letter Grid, sentence builder, memory — played normally, like the Games section. · Juegos normales en cada celular.</small></button>
         <button type="button" class="lv-mode" data-lv="style" data-v="quiz" aria-pressed="${c.style !== "phone"}"><span>❓</span><b>Quiz on the big screen</b><small>Questions with 4 answers on the board (FCE parts, phrasal verbs, word formation, themes). · Preguntas con 4 opciones.</small></button></div></div>`;
     const modeC = `<div class="card"><h2>Points · Puntos</h2><div class="lv-modes">
         <button type="button" class="lv-mode" data-lv="mode" data-v="classic" aria-pressed="${c.mode !== "gold"}"><span>🏁</span><b>Classic · Clásico</b><small>${c.style === "phone" ? "+100 points for every word." : "Fast correct answers earn more points."}</small></button>
@@ -454,7 +454,7 @@
   }
   function html() {
     let h = `<div class="head"><div><h1>🎮 Live games</h1><p class="sub">Juegos en vivo · ${window.TD_TEACHER ? "Host a game for your class · Organiza un juego" : "Play with your class · Juega con tu clase"}</p></div></div>`;
-    if (!F()) return h + `<div class="card"><p>Live games need a student login, so they work in the <b>Teacher Dario app</b> and on <a href="https://teacherdario.github.io/student-lesson-dashboard/" target="_blank" rel="noopener">teacherdario.github.io/student-lesson-dashboard</a>.</p><p class="sub">Los juegos en vivo funcionan en la app y en el sitio con tu usuario.</p></div>`;
+    if (!F()) return h + `<div class="card"><p>Live games need a student login, so they work in the <b>Smart Results app</b> and on <a href="https://teacherdario.github.io/student-lesson-dashboard/" target="_blank" rel="noopener">teacherdario.github.io/student-lesson-dashboard</a>.</p><p class="sub">Los juegos en vivo funcionan en la app y en el sitio con tu usuario.</p></div>`;
     if (window.TD_TEACHER) { setTimeout(resumeHosted, 0); h += sessBar(); }
     if (L.pin) return h + (L.host ? hostHTML() : playHTML());
     if (window.TD_TEACHER) return h + `<div class="row" style="margin-bottom:10px"><span class="sub">Or join as a player: · O entra como jugador:</span></div>${setupHTML()}<details class="card" style="margin-top:12px"><summary>Join with a PIN · Entrar con PIN</summary>${joinHTML()}</details>`;
@@ -541,7 +541,7 @@
     else if (a === "newg") { Object.assign(L, { pin: null, host: false, game: null, players: [], err: "" }); draw(); window.scrollTo(0, 0); }
     else if (a === "again") { closeGame(); }
     else if (a === "copy") { const u = joinURL(L.pin); (navigator.clipboard ? navigator.clipboard.writeText(shareText(L.pin)) : Promise.reject()).then(() => { b.textContent = "✓ Copied · Copiado"; }).catch(() => { prompt("Copy this link:", u); }); }
-    else if (a === "share") { navigator.share({ title: "Teacher Dario · Live game", text: shareText(L.pin) }).catch(() => { }); }
+    else if (a === "share") { navigator.share({ title: "Smart Results · Live game", text: shareText(L.pin) }).catch(() => { }); }
     else if (a === "join") { const i = document.getElementById("lv-pin"); join(i && i.value); }
     else if (a === "ans") answer(+b.dataset.v);
     else if (a === "leave") leave();

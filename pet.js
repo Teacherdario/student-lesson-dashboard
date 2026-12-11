@@ -1,4 +1,4 @@
-/* B1 Preliminary (PET) preparation module. Created by Teacher Dario.
+/* B1 Preliminary (PET) preparation module. Smart Results · Talk with Power.
    Uses the shared helpers from the B2 First module (app.js): timers, browser voices, dictation and text analysis. */
 "use strict";
 window.PET = window.PET || { tests: [] };
@@ -393,7 +393,7 @@ function PET_T(t) {
   function renderPET() {
     const el = document.getElementById("v-pet"); if (!el) return; const p = PS();
     const tabs = [["guide", "Exam guide"], ["tests", "Practice tests"], ["learn", "Learn"]];
-    let h = `<div class="head fce-hero"><div><h1>B1 Preliminary (PET) preparation</h1><p class="credit">Cambridge B1 Preliminary practice · Created by Teacher Dario</p></div></div>
+    let h = `<div class="head fce-hero"><div><h1>B1 Preliminary (PET) preparation</h1><p class="credit">Cambridge B1 Preliminary practice · Smart Results</p></div></div>
       <div class="seg" role="group" aria-label="B1 Preliminary sections">${tabs.map(([k, l]) => `<button class="chip" type="button" data-pet="tab" data-v="${k}" aria-pressed="${p.tab === k}">${l}</button>`).join("")}</div>`;
     if (p.tab === "guide") h += renderGuide();
     if (p.tab === "learn") h += renderLearn();

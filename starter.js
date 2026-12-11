@@ -146,7 +146,7 @@
 
   /* ---------- teacher print ---------- */
   function printUnit(list, title) {
-    let h = `<header class="pd-head"><div><div class="pd-school">${e((S.tools && S.tools.school) || "Teacher Dario · English")}</div><h1>${e(title)}</h1><div class="pd-sub">Level 0 · Starter · Nivel 0</div></div><div class="pd-lines"><span>Name · Nombre: ____________________________</span><span>Date · Fecha: ______________</span></div></header>`;
+    let h = `<header class="pd-head"><div><div class="pd-school">${e((S.tools && S.tools.school) || "Smart Results · English")}</div><h1>${e(title)}</h1><div class="pd-sub">Level 0 · Starter · Nivel 0</div></div><div class="pd-lines"><span>Name · Nombre: ____________________________</span><span>Date · Fecha: ______________</span></div></header>`;
     list.forEach((u, n) => {
       const W = words(u);
       h += `${n ? '<div class="pd-break"></div>' : ""}<section class="pd-sec"><h2><span>${U.indexOf(u) + 1}</span> ${e(u.t)} · ${e(u.es)}</h2><p class="pd-inst">${e(u.goal[0])} · ${e(u.goal[1])}</p>

@@ -7,7 +7,7 @@ window.TOOLS = window.TOOLS || {};
   const L = i => "ABCDEFGH"[i];
   const tests = lv => ((lv === "PET" ? window.PET : window.FCE) || {}).tests || [];
   const NAME = { PET: "B1 Preliminary (PET)", FCE: "B2 First (FCE)" };
-  const school = () => (window.S && S.tools && S.tools.school) || "Teacher Dario · English";
+  const school = () => (window.S && S.tools && S.tools.school) || "Smart Results · English";
   const keyOn = () => !(window.S && S.tools && S.tools.key === false);
   let seed = 7; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const shuffle = a => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };

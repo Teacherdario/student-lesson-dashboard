@@ -63,7 +63,7 @@
   function levelHtml(lv) {
     const Ls = ALLL().filter(x => x.level === lv); const scs = Ls.map(score); const ok = scs.reduce((a, b) => a + b.ok, 0), n = scs.reduce((a, b) => a + b.n, 0); const pct = n ? Math.round(ok / n * 100) : 0;
     const lvs = myLevels();
-    return `<div class="head"><div><h1>📒 Workbook</h1><p class="sub">Cuaderno de trabajo digital · Extra practice for every unit · Created by Teacher Dario</p></div></div>
+    return `<div class="head"><div><h1>📒 Workbook</h1><p class="sub">Cuaderno de trabajo digital · Extra practice for every unit · Smart Results</p></div></div>
     ${lvs.length > 1 ? `<div class="seg wb-lvs" role="group" aria-label="Level">${lvs.map(x => `<button class="chip" data-wb="lv" data-v="${x}" aria-pressed="${x === lv}">${x}</button>`).join("")}</div>` : ""}
     <div class="wb-head lv-${lv}"><span class="wb-kick">${lv} · ${NAME[lv]}</span><h1>Workbook ${lv}</h1><p>${Ls.length} units · ${n} exercises · Vocabulary, grammar, reading, listening and writing</p><div class="wb-bar"><i style="width:${pct}%"></i></div><p class="wb-sc">${pct}% complete · completado</p></div>
     <div class="wb-units">${Ls.map((l, i) => `<button class="wb-ucard" type="button" data-wb="unit" data-v="${l.id}"><span class="wb-un">Unit ${i + 1}</span><b>${E(l.title)}</b><small>${E(l.gr.t)}</small><span class="wb-bar sm"><i style="width:${scs[i].pct}%"></i></span><span class="sub">${scs[i].pct}%</span></button>`).join("")}</div>
