@@ -79,7 +79,7 @@
     ["zip", "⚡", "Turbo Zip", "Súper velocidad", "Run super fast with Zip! Dash through the box with the right English word for a boost. Collect stars, jump on bots."],
     ["mz", "🌀", "Word Maze 3D", "Laberinto 3D", "Tilt the 3D board and roll the ball onto the pad with the right English word. Watch out for holes!"],
     ["cdy", "🍬", "Sweet Words", "Palabras dulces", "Drag through the candies to spell the English word for each Spanish clue. Candies pop, fall and combo!"],
-    ["zs", "⚽", "Zombie Goal", "Gol zombi", "Big-head soccer: survive the zombies, or pick a national team and win a FIFA-style cup (quarterfinal, semifinal, final, penalties). Score with the right English word!"],
+    ["zs", "⚽", "Zombie Goal", "Gol zombi", "Big-head soccer: survive the zombies, or pick your national team and play a FIFA-style friendly or cup (5 v 5, teammates play by themselves, penalties). Score with the right English word!"],
     ["typ", "⌨️", "Word Typer", "Escribe y dispara", "Words fall with their English and Spanish translation. Type them fast to shoot them down. Phone keyboard included!"],
     ["kart", "🏎️", "Verb Kart", "Carrera de verbos", "Kart race! Drive through the gate with the English verb for a turbo. Beat 5 rivals in 3 laps!"],
     ["pkart", "🏁", "Phrasal Kart", "Carrera de phrasal verbs", "Kart race with phrasal verbs: the right gate gives you a turbo, the wrong one makes you spin!"],
@@ -1488,7 +1488,7 @@
   const ZSK = { up: 0, down: 0, left: 0, right: 0 };
   let ZSMODE = "z"; try { ZSMODE = localStorage.getItem("td-zsm") || "z"; } catch (e) { }
   function zsPool() { const p = cmdPool().filter(v => v && v.w && v.es && v.w.length <= 14 && String(v.es).length <= 26); const seen = new Set(); return p.filter(v => { const k = v.w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
-  function zsNew() { if (!G.live && ZSMODE === "cup") return cupNew(); curName(); const s = G.st = { pool: zsPool(), score: 0, lives: 3, right: 0, xp: 0, lvl: 1, combo: 0, wave: 1, t: 0, parts: [], pops: [], shake: 0,
+  function zsNew() { if (!G.live && (ZSMODE === "cup" || ZSMODE === "fr")) return cupNew(); curName(); const s = G.st = { pool: zsPool(), score: 0, lives: 3, right: 0, xp: 0, lvl: 1, combo: 0, wave: 1, t: 0, parts: [], pops: [], shake: 0,
       p: { x: 250, y: 560, vx: 0, vy: 0, dx: 0, dy: -1, stun: 0, inv: 0, run: 0 }, b: { x: 250, y: 535, vx: 0, vy: 0, own: true, cd: 0 }, zs: [], joy: null, kickT: 0, q: null, opts: [], goalT: 0 };
     zsQ(s); zsSpawn(s, 2); s.paint = zsPaint; G.arc = arcLoop(zsStep, () => 33); }
   function zsQ(s) { const v = pickR(s.pool); if (!v) return; const others = shuf(s.pool.filter(o => o.w !== v.w && o.es !== v.es)).slice(0, 2); s.q = v; s.opts = shuf([v, ...others]);
@@ -1574,10 +1574,11 @@
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
     <p class="gm-help">Dribble the ball past the zombies and kick it into the goal with the <b>English word</b> for the yellow word. Kick the ball at a zombie to knock it out. Every goal gives XP: level up to run faster and kick harder. <b>PC:</b> arrows or WASD to move, Space to kick. <b>Phone:</b> drag on the left to move, tap ⚽ KICK. · Lleva el balón entre los zombis y mete gol en la portería con la palabra correcta en inglés. Patea a los zombis para noquearlos. Cada gol da XP para subir de nivel.</p>`; }
   document.addEventListener("keydown", ev => { if (G.game !== "zs" || !G.st || G.st.done) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; const k = ev.key.toLowerCase();
-    const m = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" }[k]; if (m) { ZSK[m] = 1; ev.preventDefault(); } else if (k === " " || k === "enter") { zsKick(); ev.preventDefault(); } });
+    const m = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" }[k]; if (m) { ZSK[m] = 1; ev.preventDefault(); } else if (k === " " || k === "enter") { zsKick(); ev.preventDefault(); } else if ((k === "q" || k === "shift" || k === "e") && G.st.cup !== undefined) { cupSwitch(); ev.preventDefault(); } });
   document.addEventListener("keyup", ev => { const k = ev.key.toLowerCase(), m = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" }[k]; if (m) ZSK[m] = 0; });
   (function () { let jid = null; const pos = (ev, cv) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
     document.addEventListener("pointerdown", ev => { if (G.game !== "zs" || !G.st || G.st.done || ev.target.id !== "gm-cv") return; const s = G.st, cv = ev.target, [px, py] = pos(ev, cv); ev.preventDefault();
+      if (s.sb && Math.hypot(px - s.sb.x, py - s.sb.y) < s.sb.r * 1.2) { cupSwitch(); return; }
       if (s.kb && Math.hypot(px - s.kb.x, py - s.kb.y) < s.kb.r * 1.3) { zsKick(); return; }
       if (ev.pointerType === "mouse") { zsKick(); return; }
       jid = ev.pointerId; s.joy = { ox: px, oy: py, dx: 0, dy: 0 }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } }, { passive: false });
@@ -1593,17 +1594,18 @@
   const cupLoad = () => { try { return JSON.parse(localStorage.getItem("td-zcup") || "null"); } catch (e) { return null; } };
   const cupSave = c => { try { localStorage.setItem("td-zcup", JSON.stringify(c)); } catch (e) { } };
   const cupTrophies = () => { try { return +localStorage.getItem("td-zcup-wins") || 0; } catch (e) { return 0; } };
-  function cupNew() { curName(); const c = cupLoad(); const s = G.st = { cup: c && !c.over ? c : null, ph: c && !c.over ? "bracket" : "team", pool: zsPool(), score: c && !c.over ? c.pts || 0 : 0, t: 0, parts: [], pops: [], shake: 0, joy: null, kickT: 0, q: null, opts: [], right: 0 };
+  function cupNew() { curName(); if (ZSMODE === "fr") { const s = G.st = { cup: null, fr: true, ph: "team", pool: zsPool(), score: 0, t: 0, parts: [], pops: [], shake: 0, joy: null, kickT: 0, q: null, opts: [], right: 0 }; s.paint = cupPaint; G.arc = arcLoop(cupStep, () => 33); return; }
+    const c = cupLoad(); const s = G.st = { cup: c && !c.over ? c : null, ph: c && !c.over ? "bracket" : "team", pool: zsPool(), score: c && !c.over ? c.pts || 0 : 0, t: 0, parts: [], pops: [], shake: 0, joy: null, kickT: 0, q: null, opts: [], right: 0 };
     s.paint = cupPaint; G.arc = arcLoop(cupStep, () => 33); }
-  function cupPick(id) { const s = G.st; const others = shuf(ZT.filter(t => t[0] !== id)).slice(0, 7).map(t => t[0]), br = shuf([id, ...others]);
+  function cupPick(id) { const s = G.st; if (s.fr) { s.cup = { me: id, fr: true, rd: 0, res: [[], [], []], pts: 0, gf: 0, ga: 0, over: false }; s.ph = "rival"; flashMsg = ""; draw(); return; } const others = shuf(ZT.filter(t => t[0] !== id)).slice(0, 7).map(t => t[0]), br = shuf([id, ...others]);
     s.cup = { me: id, br, rd: 0, alive: br.slice(), res: [[], [], []], pts: 0, gf: 0, ga: 0, over: false }; s.score = 0; cupSave(s.cup); s.ph = "bracket"; flashMsg = ""; draw(); }
   function cupSim(a, b) { const sa = ZTm(a)[5], sb = ZTm(b)[5]; let ga = 0, gb2 = 0; for (let i = 0; i < 5; i++) { if (Math.random() < .16 + sa * .07) ga++; if (Math.random() < .16 + sb * .07) gb2++; } let pen = "";
     if (ga === gb2) { const w = Math.random() < .5 + (sa - sb) * .1; pen = w ? "a" : "b"; } return { a, b, ga, gb: gb2, pen, w: ga > gb2 || pen === "a" ? a : b }; }
-  function cupOpp(c) { const i = c.alive.indexOf(c.me); return c.alive[i % 2 ? i - 1 : i + 1]; }
+  function cupOpp(c) { if (c.fr) return c.opp; const i = c.alive.indexOf(c.me); return c.alive[i % 2 ? i - 1 : i + 1]; }
   function cupMatch() { const s = G.st, c = s.cup, op = cupOpp(c), str = ZTm(op)[5] + c.rd, H = ZVH;
     const mk = (x, y) => ({ x, y, hx: x, hy: y, st: 0, cd: 0, run: Math.random() * 6 });
-    s.m = { op, str, t: 0, gm: 0, go: 0, mates: [mk(130, 470), mk(370, 470)], rivs: [mk(120, 230), mk(380, 230), mk(250, 180)], rk: mk(250, 34), mk: mk(250, H - 30), kick: "me", pause: 1.2, own: null, last: null };
-    s.p = { x: 250, y: 360, dx: 0, dy: -1, stun: 0, inv: 0, run: 0 }; s.b = { x: 250, y: 335, vx: 0, vy: 0, cd: 0 }; s.m.own = s.p; s.ph = "match"; s.pens = null; zsQ(s); draw(); }
+    s.m = { op, str, t: 0, gm: 0, go: 0, mates: [mk(90, 470), mk(410, 470), mk(250, 545)], rivs: [mk(110, 230), mk(390, 230), mk(250, 200), mk(250, 120)], rk: mk(250, 34), mk: mk(250, H - 30), kick: "me", pause: 1.2, own: null, last: null };
+    s.p = { x: 250, y: 360, dx: 0, dy: -1, stun: 0, inv: 0, run: 0, k: 0 }; s.m.mates.forEach((e, i) => e.k = i + 1); s.swCd = 0; s.swT = 0; s.b = { x: 250, y: 335, vx: 0, vy: 0, cd: 0 }; s.m.own = s.p; s.ph = "match"; s.pens = null; zsQ(s); draw(); }
   function cupReset(s, who) { const m = s.m; m.mates.forEach(e => { e.x = e.hx; e.y = e.hy; e.st = 0; }); m.rivs.forEach(e => { e.x = e.hx; e.y = e.hy; e.st = 0; }); m.rk.x = 250; m.mk.x = 250; m.pause = 1.2; m.hold = 0;
     if (who === "me") { s.p.x = 250; s.p.y = 360; s.b = { x: 250, y: 335, vx: 0, vy: 0, cd: 0 }; m.own = s.p; } else { s.p.x = 250; s.p.y = 420; const r = m.rivs[2]; r.x = 250; r.y = 300; s.b = { x: 250, y: 320, vx: 0, vy: 0, cd: 0 }; m.own = r; } }
   function cupKick(s) { const m = s.m; if (!m || m.own !== s.p || s.p.stun > 0 || m.pause > 0) return; const p = s.p, l = Math.hypot(p.dx, p.dy) || 1, pw = 600; m.own = null; m.shot = "me"; m.last = "me"; s.b.cd = .3; s.b.vx = p.dx / l * pw; s.b.vy = p.dy / l * pw; s.kickT = .25;
@@ -1616,6 +1618,8 @@
       else { s.pops.push({ t: `✗ ${o.w}`, x: ZGX[i], y: 90, life: 1.3, c: "#ff6b6b" }); hit(false, lbl); flashMsg = `❌ ${v.es} = ${v.w} (no ${o.w}) · Goal kick`; m.own = m.rk; s.b.x = m.rk.x; s.b.y = m.rk.y + 18; s.b.vx = s.b.vy = 0; m.hold = .9; }
       setTxt("gm-fm", esc(flashMsg)); return; }
     m.go++; s.cup.ga++; s.shake = 10; s.pops.push({ t: `${ZTm(m.op)[1]} goal…`, x: 250, y: 420, life: 1.4, c: "#ff8a8a" }); cupReset(s, "me"); }
+  function cupSwap(s, e) { const p = s.p, m = s.m; [p.x, e.x] = [e.x, p.x]; [p.y, e.y] = [e.y, p.y]; [p.k, e.k] = [e.k, p.k]; if (m.own === e) m.own = p; else if (m.own === p) m.own = e; e.st = 0; p.stun = 0; s.swT = .5; s.swCd = .8; }
+  function cupSwitch() { const s = G.st; if (!s || !s.m || s.ph !== "match" || s.m.own === s.p) return; const b = s.b, [e] = cupNear(s.m.mates, b.x, b.y); if (e) cupSwap(s, e); }
   function cupNear(list, x, y) { let b = null, bd = 1e9; list.forEach(e => { const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; b = e; } }); return [b, bd]; }
   function cupMove(e, tx, ty, sp, dt) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < 2) return; const k = Math.min(d, sp * dt) / d; e.x += dx * k; e.y += dy * k; e.run += dt * 10; e.fx = dx / d; }
   function cupStep() { const s = G.st; if (!s || (s.ph !== "match" && s.ph !== "pens")) return; const dt = .033, m = s.m, p = s.p, b = s.b; s.t += dt;
@@ -1638,8 +1642,10 @@
       if (b.cd <= 0 && m.pause <= 0) { const sp = Math.hypot(b.vx, b.vy);
         for (const e of all) { if (e.st > 0 || (e === p && p.stun > 0)) continue; if (sp > 160 && ((m.shot === "me" && m.mates.includes(e)) || (m.shot === "op" && m.rivs.includes(e)))) continue; const r = e === m.rk || e === m.mk ? 26 : 22; if (Math.hypot(b.x - e.x, b.y - e.y) < r && (sp < 430 || e === m.rk || e === m.mk || Math.random() < .12)) {
           if ((e === m.rk || e === m.mk) && sp > 200) { s.pops.push({ t: e === m.rk ? "🧤 Saved! · ¡Atajada!" : "🧤 ¡Atajada!", x: e.x, y: e.y + (e === m.rk ? 50 : -40), life: 1.1, c: "#fff" }); }
-          m.own = e; m.shot = null; if (e === m.rk || e === m.mk) m.hold = .8; else m.hold = .5 + Math.random() * .4; break; } } } }
+          m.own = e; m.shot = null; if (m.mates.includes(e)) { cupSwap(s, e); break; } if (e === m.rk || e === m.mk) m.hold = .8; else m.hold = .5 + Math.random() * .4; break; } } } }
     if (m.pause > 0) return;
+    if (s.swCd > 0) s.swCd -= dt; if (s.swT > 0) s.swT -= dt;
+    if (m.own !== p && m.own !== m.mk && s.swCd <= 0) { const [e, de] = cupNear(m.mates, b.x, b.y); if (e && de + 110 < Math.hypot(p.x - b.x, p.y - b.y)) cupSwap(s, e); }
     const cur = m.own, mineHas = cur === p || m.mates.includes(cur) || cur === m.mk, opHas = m.rivs.includes(cur) || cur === m.rk;
     // goalkeepers
     const kTrack = (k, y, lo, hi, sp) => { if (k === cur) return; const tx = Math.max(lo, Math.min(hi, b.x)); cupMove(k, tx, y, sp, dt); };
@@ -1663,7 +1669,7 @@
     // tackles
     if (cur && cur !== m.rk && cur !== m.mk) { const def = opHas ? [p, ...m.mates] : m.rivs;
       for (const d of def) { if ((d === p ? p.stun : d.st) > 0 || d.cd > 0) continue; if (Math.hypot(d.x - cur.x, d.y - cur.y) < 26) { d.cd = .9; const pr = d === p ? .85 : opHas ? .35 : .22 + m.str * .07;
-        if (Math.random() < pr) { if (cur === p) { p.stun = .45; s.pops.push({ t: "Tackled! · ¡Barrida!", x: p.x, y: p.y - 40, life: .9, c: "#ff8a8a" }); } else cur.st = .7; m.own = d; m.hold = .5; m.aim = null; if (d === p) s.pops.push({ t: "💪 Ball won!", x: p.x, y: p.y - 40, life: .8, c: "#7fffb2" }); break; } } } }
+        if (Math.random() < pr) { if (cur === p) { p.stun = .45; s.pops.push({ t: "Tackled! · ¡Barrida!", x: p.x, y: p.y - 40, life: .9, c: "#ff8a8a" }); } else cur.st = .7; m.own = d; m.hold = .5; m.aim = null; if (m.mates.includes(d)) cupSwap(s, d); if (d === p) s.pops.push({ t: "💪 Ball won!", x: p.x, y: p.y - 40, life: .8, c: "#7fffb2" }); break; } } } }
     // keep players apart
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], c = all[j], d = Math.hypot(a.x - c.x, a.y - c.y); if (d < 26 && d > 0) { const k = (26 - d) / 2 / d; if (a !== p) { a.x -= (c.x - a.x) * k; a.y -= (c.y - a.y) * k; } if (c !== p) { c.x += (c.x - a.x) * k; c.y += (c.y - a.y) * k; } } }
     all.forEach(e => { e.x = Math.max(14, Math.min(ZVW - 14, e.x)); e.y = Math.max(24, Math.min(ZVH - 18, e.y)); }); }
@@ -1684,33 +1690,42 @@
     else if (na === nc && a !== c) res = a > c;
     if (res != null) cupDone(s, res, ` (pen ${a}-${c})`); }
   function cupDone(s, win, pen) { const m = s.m, c = s.cup, me = c.me, op = m.op; s.ph = "result"; s.win = win;
-    const r = { a: me, b: op, ga: m.gm, gb: m.go, pen: pen ? (win ? "a" : "b") : "", pt: pen, w: win ? me : op }; c.res[c.rd].push(r); s.mr = r; s.mrd = c.rd;
+    const r = { a: me, b: op, ga: m.gm, gb: m.go, pen: pen ? (win ? "a" : "b") : "", pt: pen, w: win ? me : op };
+    if (c.fr) { s.mr = r; s.mrd = 0; if (win) s.score += 300; c.pts = s.score; c.over = true; draw(); return; } c.res[c.rd].push(r); s.mr = r; s.mrd = c.rd;
     for (let i = 0; i < c.alive.length; i += 2) { const a = c.alive[i], b2 = c.alive[i + 1]; if (a === me || b2 === me) continue; c.res[c.rd].push(cupSim(a, b2)); }
     if (win) s.score += 300 + c.rd * 200; c.pts = s.score;
     c.alive = c.alive.filter((t, i) => { const pair = i % 2 ? c.alive[i - 1] : c.alive[i + 1], rr = c.res[c.rd].find(x => (x.a === t && x.b === pair) || (x.a === pair && x.b === t)); return rr && rr.w === t; });
     if (!win || c.rd === 2) { c.over = true; c.champ = win && c.rd === 2; if (c.champ) { try { localStorage.setItem("td-zcup-wins", cupTrophies() + 1); } catch (e) { } } }
     else c.rd++;
     cupSave(c); draw(); }
-  function cupFinish() { const s = G.st, c = s.cup; const det = c.champ ? `🏆 Champions with ${ZTm(c.me)[2]}! · ¡Campeones! · ${c.gf} goals` : `${ZTm(c.me)[1]} ${ZTm(c.me)[2]} · out in the ${ZRN[s.mrd || 0]} · ${c.gf} goals`; finish(s.score, det); draw(); }
+  function cupFinish() { const s = G.st, c = s.cup; const det = c.fr ? `⚽ Friendly · Amistoso: ${ZTm(c.me)[1]} ${s.m.gm}-${s.m.go} ${ZTm(c.opp)[1]}${s.mr && s.mr.pt ? s.mr.pt : ""}` : c.champ ? `🏆 Champions with ${ZTm(c.me)[2]}! · ¡Campeones! · ${c.gf} goals` : `${ZTm(c.me)[1]} ${ZTm(c.me)[2]} · out in the ${ZRN[s.mrd || 0]} · ${c.gf} goals`; finish(s.score, det); draw(); }
   function cupBracket(c) { const col = (rd, list) => { const pairs = []; for (let i = 0; i < list.length; i += 2) pairs.push([list[i], list[i + 1]]);
       return `<div class="zc-col"><h4>${["Quarterfinals · Cuartos", "Semifinals", "Final"][rd]}</h4>${pairs.map(([a, b]) => { const r = (c.res[rd] || []).find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); const sc = t => r ? (r.a === t ? r.ga : r.gb) : "";
         return `<div class="zc-m">${[a, b].map(t => t ? `<div class="${t === c.me ? "me " : ""}${r && r.w === t ? "w" : r ? "l" : ""}"><span>${ZTm(t)[1]}</span>${esc(ZTm(t)[2])}<b>${sc(t)}${r && r.pen && r.w === t ? "ᵖ" : ""}</b></div>` : `<div class="tbd">—</div>`).join("")}</div>`; }).join("")}</div>`; };
     const rounds = [c.br]; for (let rd = 0; rd < 2; rd++) { const prev = rounds[rd], nx = []; for (let i = 0; i < prev.length; i += 2) { const r = (c.res[rd] || []).find(x => (x.a === prev[i] && x.b === prev[i + 1]) || (x.a === prev[i + 1] && x.b === prev[i])); nx.push(r ? r.w : null); } rounds.push(nx); }
     const champ = (c.res[2] || [])[0]; return `<div class="zc-br">${rounds.map((l, i) => col(i, l)).join("")}<div class="zc-col"><h4>🏆</h4><div class="zc-cup">${champ ? `<span>${ZTm(champ.w)[1]}</span><b>${esc(ZTm(champ.w)[2])}</b>` : "?"}</div></div></div>`; }
   function cupHTML() { const s = G.st, c = s.cup, wins = cupTrophies();
+    if (s.ph === "team" && s.fr) return `<div class="zc"><h3>⚽ Friendly match · Partido amistoso</h3><p class="sub">1 · Choose YOUR team. Your teammates and goalkeeper play by themselves, like in FIFA; you control the player with the ball. · Elige TU equipo; tus compañeros juegan solos como en FIFA.</p>
+      <div class="zc-teams">${ZT.map(t => `<button type="button" class="zc-t" data-zc="team" data-v="${t[0]}"><i style="background:linear-gradient(135deg,${t[3]} 60%,${t[4]} 60%)"></i><span>${t[1]}</span><b>${esc(t[2])}</b><small>${"★".repeat(t[5])}${"☆".repeat(3 - t[5])}</small></button>`).join("")}</div></div>`;
+    if (s.ph === "rival") { const me0 = ZTm(c.me); return `<div class="zc"><h3>${me0[1]} ${esc(me0[2])} vs … ?</h3><p class="sub">2 · Choose the RIVAL team. More stars = harder. · Elige el equipo RIVAL. Más estrellas = más difícil.</p>
+      <div class="zc-teams">${ZT.filter(t => t[0] !== c.me).map(t => `<button type="button" class="zc-t" data-zc="rival" data-v="${t[0]}"><i style="background:linear-gradient(135deg,${t[3]} 60%,${t[4]} 60%)"></i><span>${t[1]}</span><b>${esc(t[2])}</b><small>${"★".repeat(t[5])}${"☆".repeat(3 - t[5])}</small></button>`).join("")}</div>
+      <div class="gm-row"><button type="button" class="gm-btn g" data-zc="newcup">← Change my team · Cambiar mi equipo</button></div></div>`; }
     if (s.ph === "team") return `<div class="zc"><h3>🏆 Choose your team · Elige tu selección</h3><p class="sub">Knockout cup: quarterfinal, semifinal and final. A draw goes to penalties. · Eliminación directa; si empatan, penales.${wins ? ` · Your trophies · Tus copas: ${"🏆".repeat(Math.min(10, wins))}` : ""}</p>
       <div class="zc-teams">${ZT.map(t => `<button type="button" class="zc-t" data-zc="team" data-v="${t[0]}"><i style="background:linear-gradient(135deg,${t[3]} 60%,${t[4]} 60%)"></i><span>${t[1]}</span><b>${esc(t[2])}</b><small>${"★".repeat(t[5])}${"☆".repeat(3 - t[5])}</small></button>`).join("")}</div></div>`;
     const me = ZTm(c.me);
     if (s.ph === "bracket") { const op = ZTm(cupOpp(c)); return `<div class="zc"><h3>${me[1]} ${esc(me[2])} · ${esc(ZRN[c.rd])}</h3>${cupBracket(c)}<div class="zc-vs"><span>${me[1]}</span><b>${esc(me[2])}</b><em>vs</em><b>${esc(op[2])}</b><span>${op[1]}</span></div>
       <div class="gm-row"><button type="button" class="gm-btn" data-zc="play">▶ Play the match · Jugar el partido</button><button type="button" class="gm-btn g" data-zc="newcup">🔄 New cup · Nueva copa</button></div></div>`; }
+    if (s.ph === "result" && c.fr) { const m = s.m, op = ZTm(m.op), mr = s.mr || {};
+      return `<div class="zc"><div class="zc-res ${s.win ? "w" : "l"}"><div class="gm-big">${s.win ? "🎉" : "😢"}</div><h3>${me[1]} ${esc(me[2])} ${m.gm} – ${m.go} ${esc(op[2])} ${op[1]}${esc(mr.pt || "")}</h3><p><b>${s.win ? "You win! · ¡Ganaste!" : "You lost · Perdiste"}</b></p><p>⭐ ${s.score} pts</p></div>
+      <div class="gm-row"><button type="button" class="gm-btn" data-zc="rematch">🔁 Rematch · Revancha</button><button type="button" class="gm-btn g" data-zc="newcup">🔄 Other teams · Otros equipos</button><button type="button" class="gm-btn g" data-zc="end">🏁 Finish · Terminar</button></div></div>`; }
     if (s.ph === "result") { const m = s.m, op = ZTm(m.op), mr = s.mr || {};
       return `<div class="zc"><div class="zc-res ${s.win ? "w" : "l"}"><div class="gm-big">${c.champ ? "🏆" : s.win ? "🎉" : "😢"}</div><h3>${me[1]} ${m.gm} – ${m.go} ${op[1]}${esc(mr.pt || "")}</h3><p><b>${c.champ ? `CHAMPIONS! ${esc(me[2])} wins the cup · ¡Campeones del mundo!` : s.win ? "You go through! · ¡Pasas a la siguiente ronda!" : "Eliminated · Eliminados"}</b></p><p>⭐ ${s.score} pts</p></div>${cupBracket(c)}
       <div class="gm-row">${c.over ? `<button type="button" class="gm-btn" data-zc="end">🏁 See score · Ver puntaje</button>` : `<button type="button" class="gm-btn" data-zc="next">▶ Next round · Siguiente ronda</button>`}</div></div>`; }
     const m = s.m;
-    return `<div class="gm-top"><b>🏆 ${me[1]} ${esc(me[2])} vs ${esc(ZTm(m.op)[2])} ${ZTm(m.op)[1]}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>${esc(ZRN[c.rd].split(" · ")[0])}</span></div>
+    return `<div class="gm-top"><b>${c.fr ? "⚽" : "🏆"} ${me[1]} ${esc(me[2])} vs ${esc(ZTm(m.op)[2])} ${ZTm(m.op)[1]}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>${c.fr ? "Friendly · Amistoso" : esc(ZRN[c.rd].split(" · ")[0])}</span></div>
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
-    <p class="gm-help">${s.ph === "pens" ? "Penalties: shoot into the goal with the <b>English word</b> for the yellow word. Watch the goalkeeper! · Penales: tira a la portería con la palabra correcta en inglés." : "Real soccer, 3 against 3 with goalkeepers. Score in the top goal with the <b>English word</b> for the yellow word; a wrong word is a goal kick. Defend your goal at the bottom: run into the rival with the ball to tackle. Your teammates pass to you. <b>PC:</b> arrows/WASD + Space. <b>Phone:</b> drag to move, tap ⚽ KICK. · Mete gol en la portería con la palabra correcta en inglés y defiende tu portería."}</p>`; }
+    <p class="gm-help">${s.ph === "pens" ? "Penalties: shoot into the goal with the <b>English word</b> for the yellow word. Watch the goalkeeper! · Penales: tira a la portería con la palabra correcta en inglés." : "Real soccer, 5 against 5: your teammates and goalkeeper play by themselves, like in FIFA. You always control the player with the ball (yellow arrow); when you defend, control jumps to the teammate closest to the ball, or press <b>Q</b> / 🔄 to switch. Score in the top goal with the <b>English word</b> for the yellow word; a wrong word is a goal kick. Defend your goal at the bottom: run into the rival with the ball to tackle. Your teammates pass to you. <b>PC:</b> arrows/WASD + Space, Q to switch. <b>Phone:</b> drag to move, tap ⚽ KICK, 🔄 to switch. · Tus compañeros juegan solos; tú controlas al jugador con el balón. Mete gol en la portería con la palabra correcta en inglés y defiende tu portería."}</p>`; }
   function cupBody(x, cx, cy, r, shirt, trim, skin, hair, dir, mark) { x.fillStyle = "rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(cx, cy + r * 1.9, r * .9, r * .3, 0, 0, 7); x.fill();
     x.fillStyle = shirt; x.fillRect(cx - r * .5, cy + r * .7, r, r * .95); x.fillStyle = trim; x.fillRect(cx - r * .5, cy + r * .7, r, r * .18); x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1; x.strokeRect(cx - r * .5, cy + r * .7, r, r * .95);
     x.fillStyle = skin; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1.5; x.stroke();
@@ -1728,8 +1743,8 @@
     x.fillStyle = "rgba(255,255,255,.2)"; x.fillRect(ZGL, ZVH - 22, ZGR - ZGL, 22); x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.moveTo(ZGL, ZVH - 26); x.lineTo(ZGL, ZVH); x.moveTo(ZGR, ZVH - 26); x.lineTo(ZGR, ZVH); x.moveTo(ZGL, ZVH - 24); x.lineTo(ZGR, ZVH - 24); x.stroke();
     if (s.q) { x.font = "800 17px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; const t = `🇲🇽 ${s.q.es}`, tw = x.measureText(t).width + 24; x.fillStyle = "#ffd54aee"; x.beginPath(); x.roundRect ? x.roundRect(ZVW / 2 - tw / 2, 124, tw, 30, 10) : x.rect(ZVW / 2 - tw / 2, 124, tw, 30); x.fill(); x.fillStyle = "#0f172a"; x.fillText(t, ZVW / 2, 140); }
     const pens = s.ph === "pens", ents = [];
-    if (!pens) { m.mates.forEach((e, i) => ents.push([e, me[3], me[4], i + 1, 0])); m.rivs.forEach((e, i) => ents.push([e, op[3], op[4], i + 2, 0])); ents.push([m.mk, "#2b2b2b", me[3], 4, 0]); }
-    ents.push([m.rk, "#ff9f1c", "#222", 3, 0]); ents.push([s.p, me[3], me[4], 0, 1]);
+    if (!pens) { m.mates.forEach((e, i) => ents.push([e, me[3], me[4], e.k != null ? e.k : i + 1, 0])); m.rivs.forEach((e, i) => ents.push([e, op[3], op[4], i + 2, 0])); ents.push([m.mk, "#2b2b2b", me[3], 4, 0]); }
+    ents.push([m.rk, "#ff9f1c", "#222", 3, 0]); ents.push([s.p, me[3], me[4], s.p.k || 0, 1]); if (s.swT > 0) { x.strokeStyle = "#ffd54a"; x.lineWidth = 3; x.globalAlpha = s.swT * 2; x.beginPath(); x.arc(s.p.x, s.p.y + 14, 22 + (1 - s.swT * 2) * 14, 0, 7); x.stroke(); x.globalAlpha = 1; }
     ents.sort((a, c) => a[0].y - c[0].y).forEach(([e, sh, tr, n, mk]) => { x.globalAlpha = (e.st > 0 || (e === s.p && s.p.stun > 0)) ? .6 : 1; cupBody(x, e.x, e.y - 16 + Math.abs(Math.sin(e.run || 0)) * -2, 17, sh, tr, ZSKIN[n % 5], ZHAIR[n % 5], Math.max(-1, Math.min(1, e === s.p ? e.dx : e.fx || 0)), mk); x.globalAlpha = 1; });
     const b = s.b; x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.ellipse(b.x, b.y + 8, 9, 3, 0, 0, 7); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(b.x, b.y, 9, 0, 7); x.fill(); x.strokeStyle = "#111"; x.lineWidth = 1.5; x.stroke(); x.fillStyle = "#111"; x.beginPath(); x.arc(b.x, b.y, 3.2, 0, 7); x.fill();
     s.parts.forEach(q => { x.globalAlpha = Math.max(0, q.life * 1.6); x.fillStyle = q.c; x.fillRect(q.x - 3, q.y - 3, 6, 6); }); x.globalAlpha = 1;
@@ -1743,7 +1758,8 @@
     if (m.pause > 0 && !pens && m.t < 1) { x.font = "900 30px system-ui"; x.textAlign = "center"; x.fillStyle = "#ffd54a"; x.strokeStyle = "#0009"; x.lineWidth = 5; x.strokeText("KICK OFF!", ZVW / 2, 260); x.fillText("KICK OFF!", ZVW / 2, 260); }
     x.restore();
     if (s.joy) { x.globalAlpha = .35; x.fillStyle = "#fff"; x.beginPath(); x.arc(s.joy.ox, s.joy.oy, 46, 0, 7); x.fill(); x.globalAlpha = .7; x.beginPath(); x.arc(s.joy.ox + s.joy.dx * 40, s.joy.oy + s.joy.dy * 40, 22, 0, 7); x.fill(); x.globalAlpha = 1; }
-    if (matchMedia("(pointer:coarse)").matches) { const r = Math.min(46, W * .11), bx = W - r - 16, by = H - r - 16; x.globalAlpha = s.kickT > 0 ? .95 : .7; x.fillStyle = "#ffd54a"; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#0f172a"; x.font = `900 ${Math.floor(r * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("⚽", bx, by - r * .12); x.font = `800 ${Math.floor(r * .26)}px system-ui`; x.fillText("KICK", bx, by + r * .42); s.kb = { x: bx, y: by, r }; } }
+    if (matchMedia("(pointer:coarse)").matches) { const r = Math.min(46, W * .11), bx = W - r - 16, by = H - r - 16; x.globalAlpha = s.kickT > 0 ? .95 : .7; x.fillStyle = "#ffd54a"; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#0f172a"; x.font = `900 ${Math.floor(r * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("⚽", bx, by - r * .12); x.font = `800 ${Math.floor(r * .26)}px system-ui`; x.fillText("KICK", bx, by + r * .42); s.kb = { x: bx, y: by, r };
+      if (s.ph === "match") { const r2 = r * .62, sx = bx - r - r2 - 12, sy = by + r - r2; x.globalAlpha = s.m.own === s.p ? .35 : .8; x.fillStyle = "#7fc8ff"; x.beginPath(); x.arc(sx, sy, r2, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#0f172a"; x.font = `900 ${Math.floor(r2 * .7)}px system-ui`; x.fillText("🔄", sx, sy); s.sb = { x: sx, y: sy, r: r2 }; } else s.sb = null; } }
   window.TD_CUP = () => G.game === "zs" && G.st && G.st.cup !== undefined ? G.st : null;
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-zc],[data-zsm]"); if (!b || G.game !== "zs" || !G.st || G.live) return; const r = root(); if (!r || !r.contains(b)) return;
     if (b.dataset.zsm) { ZSMODE = b.dataset.zsm; try { localStorage.setItem("td-zsm", ZSMODE); } catch (e) { } stopTimer(); flashMsg = ""; zsNew(); draw(); return; }
@@ -1751,12 +1767,14 @@
     if (a === "team") cupPick(b.dataset.v);
     else if (a === "play") cupMatch();
     else if (a === "next") { s.ph = "bracket"; draw(); }
-    else if (a === "newcup") { try { localStorage.removeItem("td-zcup"); } catch (e) { } s.cup = null; s.ph = "team"; s.score = 0; draw(); }
+    else if (a === "newcup") { if (!s.fr) { try { localStorage.removeItem("td-zcup"); } catch (e) { } } s.cup = null; s.ph = "team"; s.score = 0; draw(); }
+    else if (a === "rival") { s.cup.opp = b.dataset.v; s.cup.over = false; cupMatch(); }
+    else if (a === "rematch") { s.cup.over = false; cupMatch(); }
     else if (a === "end") cupFinish(); });
   (function () { const st = document.createElement("style"); st.textContent = `.zc{display:flex;flex-direction:column;gap:12px}.zc h3{margin:4px 0}.zc-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.zc-t{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:12px;border:1px solid var(--line,#ccd);background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer;font:inherit;transition:transform .3s cubic-bezier(.22,1,.36,1)}.zc-t:hover{transform:translateY(-2px)}.zc-t i{width:34px;height:24px;border-radius:6px;border:1px solid #0002}.zc-t span{font-size:28px;line-height:1}.zc-t small{color:#d89e00}
 .zc-br{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:center;overflow-x:auto}.zc-col{display:flex;flex-direction:column;gap:8px;justify-content:space-around;min-height:100%}.zc-col h4{margin:0;font-size:12px;text-align:center;color:var(--muted,#667)}.zc-m{border:1px solid var(--line,#ccd);border-radius:10px;overflow:hidden;background:var(--surface,#fff)}.zc-m>div{display:flex;align-items:center;gap:4px;padding:4px 6px;font-size:12px;white-space:nowrap}.zc-m>div+div{border-top:1px solid var(--line,#ccd)}.zc-m b{margin-left:auto}.zc-m .me{background:#1f4e9c18;font-weight:700}.zc-m .l{opacity:.5}.zc-m .w b{color:#26890c}.zc-m .tbd{color:#999}.zc-cup{text-align:center;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}.zc-cup span{font-size:30px}
 .zc-vs{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;padding:12px;border-radius:14px;background:#0f172a;color:#fff}.zc-vs span{font-size:30px}.zc-vs em{opacity:.6}.zc-res{text-align:center;padding:12px;border-radius:14px;background:#1f4e9c14}.zc-res.l{background:#e21b3c14}.gm-zsm{flex-wrap:wrap}`; document.head.appendChild(st); })();
-  function zsModes() { return G.live ? "" : `<div class="gm-bar gm-zsm">${[["z", "🧟 Zombie survival · Supervivencia"], ["cup", "🏆 Tournament · Torneo (FIFA)"]].map(m => `<button type="button" class="gm-src" data-zsm="${m[0]}" aria-pressed="${ZSMODE === m[0]}">${m[1]}</button>`).join("")}</div>`; }
+  function zsModes() { return G.live ? "" : `<div class="gm-bar gm-zsm">${[["z", "🧟 Zombie survival · Supervivencia"], ["cup", "🏆 Tournament · Torneo (FIFA)"], ["fr", "⚽ Friendly · Amistoso"]].map(m => `<button type="button" class="gm-src" data-zsm="${m[0]}" aria-pressed="${ZSMODE === m[0]}">${m[1]}</button>`).join("")}</div>`; }
   /* ---- 🍬 Sweet Words: candy grid; drag through neighbouring candies to spell the English word for each Spanish clue. Candies pop and fall. ---- */
   const CDN = 7, CDCOL = ["#ff4d6d", "#ffa62b", "#ffd60a", "#2ec4b6", "#4d96ff", "#b15cff"];
   const CDA = "eeeeaaaiioonrstlhdcmupgybwfkv";
