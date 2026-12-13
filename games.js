@@ -79,7 +79,7 @@
     ["zip", "⚡", "Turbo Zip", "Súper velocidad", "Run super fast with Zip! Dash through the box with the right English word for a boost. Collect stars, jump on bots."],
     ["mz", "🌀", "Word Maze 3D", "Laberinto 3D", "Tilt the 3D board and roll the ball onto the pad with the right English word. Watch out for holes!"],
     ["cdy", "🍬", "Sweet Words", "Palabras dulces", "Drag through the candies to spell the English word for each Spanish clue. Candies pop, fall and combo!"],
-    ["zs", "⚽", "Zombie Goal", "Gol zombi", "Big-head soccer RPG: dribble past zombies and score in the goal with the right English word. Level up as you play!"],
+    ["zs", "⚽", "Zombie Goal", "Gol zombi", "Big-head soccer: survive the zombies, or pick a national team and win a FIFA-style cup (quarterfinal, semifinal, final, penalties). Score with the right English word!"],
     ["typ", "⌨️", "Word Typer", "Escribe y dispara", "Words fall with their English and Spanish translation. Type them fast to shoot them down. Phone keyboard included!"],
     ["kart", "🏎️", "Verb Kart", "Carrera de verbos", "Kart race! Drive through the gate with the English verb for a turbo. Beat 5 rivals in 3 laps!"],
     ["pkart", "🏁", "Phrasal Kart", "Carrera de phrasal verbs", "Kart race with phrasal verbs: the right gate gives you a turbo, the wrong one makes you spin!"],
@@ -1486,14 +1486,15 @@
   /* ---- ⚽ Zombie Goal: big-head soccer RPG. Dribble past zombies and kick into the goal with the right word. Level up as you score. ---- */
   const ZVW = 500, ZVH = 650, ZGX = [95, 250, 405], ZGW = 118;
   const ZSK = { up: 0, down: 0, left: 0, right: 0 };
+  let ZSMODE = "z"; try { ZSMODE = localStorage.getItem("td-zsm") || "z"; } catch (e) { }
   function zsPool() { const p = cmdPool().filter(v => v && v.w && v.es && v.w.length <= 14 && String(v.es).length <= 26); const seen = new Set(); return p.filter(v => { const k = v.w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
-  function zsNew() { curName(); const s = G.st = { pool: zsPool(), score: 0, lives: 3, right: 0, xp: 0, lvl: 1, combo: 0, wave: 1, t: 0, parts: [], pops: [], shake: 0,
+  function zsNew() { if (!G.live && ZSMODE === "cup") return cupNew(); curName(); const s = G.st = { pool: zsPool(), score: 0, lives: 3, right: 0, xp: 0, lvl: 1, combo: 0, wave: 1, t: 0, parts: [], pops: [], shake: 0,
       p: { x: 250, y: 560, vx: 0, vy: 0, dx: 0, dy: -1, stun: 0, inv: 0, run: 0 }, b: { x: 250, y: 535, vx: 0, vy: 0, own: true, cd: 0 }, zs: [], joy: null, kickT: 0, q: null, opts: [], goalT: 0 };
     zsQ(s); zsSpawn(s, 2); s.paint = zsPaint; G.arc = arcLoop(zsStep, () => 33); }
   function zsQ(s) { const v = pickR(s.pool); if (!v) return; const others = shuf(s.pool.filter(o => o.w !== v.w && o.es !== v.es)).slice(0, 2); s.q = v; s.opts = shuf([v, ...others]);
     flashMsg = `⚽ ${v.es}  →  ?`; setTxt("gm-fm", esc(flashMsg)); }
   function zsSpawn(s, n) { for (let i = 0; i < n; i++) { const side = Math.random() < .5; s.zs.push({ x: side ? 30 + Math.random() * 120 : 350 + Math.random() * 120, y: 140 + Math.random() * 220, ko: 0, ph: Math.random() * 6, hue: Math.floor(Math.random() * 3) }); } }
-  function zsKick() { const s = G.st; if (!s || s.done || G.paused || G.game !== "zs") return; const b = s.b, p = s.p; if (!b.own || p.stun > 0) return;
+  function zsKick() { const s = G.st; if (!s || s.done || G.paused || G.game !== "zs") return; if (s.cup !== undefined) { cupKick(s); return; } const b = s.b, p = s.p; if (!b.own || p.stun > 0) return;
     const m = Math.hypot(p.dx, p.dy) || 1, pw = 560 + s.lvl * 22; b.own = false; b.cd = .35; b.vx = p.dx / m * pw; b.vy = p.dy / m * pw; s.kickT = .25;
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const k = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; k.type = "triangle"; k.frequency.setValueAtTime(180, t); k.frequency.exponentialRampToValueAtTime(70, t + .12); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); k.connect(g); g.connect(AC.destination); k.start(t); k.stop(t + .15); } catch (e) { } }
   window.TD_CD = () => G.game === "cdy" ? G.st : null;
@@ -1509,7 +1510,8 @@
     else { s.combo = 0; s.pops.push({ t: `✗ ${o.w}`, x: ZGX[i], y: 90, life: 1.2, c: "#ff6b6b" }); flashMsg = `❌ ${v.es} = ${v.w} (no ${o.w})`; hit(false, lbl); zsHurt(s, "goal"); }
     setTxt("gm-fm", esc(flashMsg)); setTxt("gm-sc", s.score); if (G.st !== s || s.done) return;
     s.b = { x: s.p.x, y: s.p.y - 25, vx: 0, vy: 0, own: true, cd: 0 }; s.zs.forEach(z => { if (z.y > 380) z.y = 200 + Math.random() * 100; }); zsQ(s); }
-  function zsStep() { const s = G.st, dt = .033, p = s.p, b = s.b; s.t += dt; if (s.shake > 0) s.shake *= .85; if (s.goalT > 0) s.goalT -= dt; if (s.kickT > 0) s.kickT -= dt;
+  function zsStep() { const s = G.st, dt = .033, p = s.p, b = s.b; s.t += dt;
+    if (G.live && G.live.pos) { s.posT = (s.posT || 0) - dt; if (s.posT <= 0) { s.posT = 1; try { G.live.pos({ g: "zs", x: Math.round(p.x), y: Math.round(p.y), bx: Math.round(b.x), by: Math.round(b.y), l: s.lives, s: s.score, t: Date.now() }); } catch (e) { } } } if (s.shake > 0) s.shake *= .85; if (s.goalT > 0) s.goalT -= dt; if (s.kickT > 0) s.kickT -= dt;
     s.parts.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.life -= dt; }); s.parts = s.parts.filter(q => q.life > 0); s.pops.forEach(q => q.life -= dt); s.pops = s.pops.filter(q => q.life > 0);
     let ix = ZSK.right - ZSK.left, iy = ZSK.down - ZSK.up; if (s.joy) { ix = s.joy.dx; iy = s.joy.dy; }
     const il = Math.hypot(ix, iy); if (p.inv > 0) p.inv -= dt;
@@ -1547,17 +1549,27 @@
       if (o) { x.font = `800 ${fs}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; const t = o.w, tw = Math.min(ZGW + 20, x.measureText(t).width + 16); x.fillStyle = "#0f172aee"; x.beginPath(); x.roundRect ? x.roundRect(gx - tw / 2, 32, tw, 26, 8) : x.rect(gx - tw / 2, 32, tw, 26); x.fill(); x.fillStyle = "#fff"; x.fillText(t, gx, 46, ZGW + 12); } });
     if (s.q) { x.font = `800 17px system-ui`; x.textAlign = "center"; const t = `🇲🇽 ${s.q.es}`, tw = x.measureText(t).width + 24; x.fillStyle = "#ffd54aee"; x.beginPath(); x.roundRect ? x.roundRect(ZVW / 2 - tw / 2, 70, tw, 30, 10) : x.rect(ZVW / 2 - tw / 2, 70, tw, 30); x.fill(); x.fillStyle = "#0f172a"; x.fillText(t, ZVW / 2, 86); }
     s.zs.slice().sort((a, c) => a.y - c.y).forEach(z => { x.globalAlpha = z.ko > 0 ? .55 : 1; zsHead(x, z.x, z.y - 14 + (z.ko > 0 ? 6 : Math.sin(s.t * 6 + z.ph) * 1.5), 17, ["#8fbf6a", "#9ccf7a", "#7fae5c"][z.hue], "#3b4a2a", true, 0, z.ko > 0); x.globalAlpha = 1; });
+    zsGhosts(x, s);
     const p = s.p, b = s.b; x.globalAlpha = p.inv > 0 && Math.floor(s.t * 10) % 2 ? .45 : 1; zsHead(x, p.x, p.y - 16 + Math.abs(Math.sin(p.run)) * -2, 19, "#f1c27d", "#3b2414", false, Math.max(-1, Math.min(1, p.dx)), false); x.globalAlpha = 1;
     if (p.stun > 0) { x.font = "18px system-ui"; x.fillText("💫", p.x, p.y - 44); }
     x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.ellipse(b.x, b.y + 8, 9, 3, 0, 0, 7); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(b.x, b.y, 9, 0, 7); x.fill(); x.strokeStyle = "#111"; x.lineWidth = 1.5; x.stroke(); x.fillStyle = "#111"; x.beginPath(); x.arc(b.x, b.y, 3.2, 0, 7); x.fill();
     s.parts.forEach(q => { x.globalAlpha = Math.max(0, q.life * 1.6); x.fillStyle = q.c; x.fillRect(q.x - 3, q.y - 3, 6, 6); }); x.globalAlpha = 1;
     s.pops.forEach(q => { x.globalAlpha = Math.min(1, q.life * 1.5); x.fillStyle = q.c; x.font = "900 22px system-ui"; x.textAlign = "center"; x.strokeStyle = "#0008"; x.lineWidth = 4; x.strokeText(q.t, q.x, q.y - (1.4 - q.life) * 30); x.fillText(q.t, q.x, q.y - (1.4 - q.life) * 30); }); x.globalAlpha = 1;
+    zsTeamBar(x);
     x.fillStyle = "#0f172acc"; x.fillRect(10, ZVH - 22, 160, 12); x.fillStyle = "#7fffb2"; x.fillRect(10, ZVH - 22, 160 * Math.min(1, s.xp / (s.lvl * 100)), 12); x.fillStyle = "#fff"; x.font = "700 11px system-ui"; x.textAlign = "left"; x.fillText(`XP · Lv ${s.lvl}`, 14, ZVH - 16);
     x.restore();
     if (s.joy) { x.globalAlpha = .35; x.fillStyle = "#fff"; x.beginPath(); x.arc(s.joy.ox, s.joy.oy, 46, 0, 7); x.fill(); x.globalAlpha = .7; x.beginPath(); x.arc(s.joy.ox + s.joy.dx * 40, s.joy.oy + s.joy.dy * 40, 22, 0, 7); x.fill(); x.globalAlpha = 1; }
     if (matchMedia("(pointer:coarse)").matches) { const r = Math.min(46, W * .11), bx = W - r - 16, by = H - r - 16; x.globalAlpha = s.kickT > 0 ? .95 : .7; x.fillStyle = "#ffd54a"; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#0f172a"; x.font = `900 ${Math.floor(r * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("⚽", bx, by - r * .12); x.font = `800 ${Math.floor(r * .26)}px system-ui`; x.fillText("KICK", bx, by + r * .42); s.kb = { x: bx, y: by, r }; } }
-  function zsHTML() { const s = G.st;
-    return `<div class="gm-top"><b>⚽ Zombie Goal · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>🏅 Lv <b id="gm-lv">${s.lvl}</b></span></div>
+  const ZTC = { r: ["#e21b3c", "🔴", "Red · Rojo"], b: ["#1368ce", "🔵", "Blue · Azul"] };
+  function zsGhosts(x, s) { if (!G.live || !G.peers || !G.peers.length) return; const now2 = Date.now(), PC = ["#8e44ad", "#16a085", "#d35400", "#2c3e50", "#c0392b", "#27ae60", "#2980b9", "#f39c12"]; G.gh = G.gh || {};
+    G.peers.forEach((pr, i) => { const c = pr.cx; if (!c || c.g !== "zs" || now2 - c.t > 9000 || c.l <= 0) return; const gh = G.gh[pr.id] || (G.gh[pr.id] = { x: c.x, y: c.y, bx: c.bx, by: c.by }); gh.x += (c.x - gh.x) * .06; gh.y += (c.y - gh.y) * .06; gh.bx += ((c.bx || c.x) - gh.bx) * .06; gh.by += ((c.by || c.y) - gh.by) * .06;
+      const col = pr.tm && ZTC[pr.tm] ? ZTC[pr.tm][0] : PC[i % PC.length]; x.globalAlpha = .55; x.fillStyle = "#fff"; x.beginPath(); x.arc(gh.bx, gh.by, 6, 0, 7); x.fill();
+      x.fillStyle = col; x.fillRect(gh.x - 8, gh.y - 4, 16, 16); x.beginPath(); x.arc(gh.x, gh.y - 14, 14, 0, 7); x.fill(); x.globalAlpha = .9; x.font = "700 11px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#fff"; x.strokeStyle = "#0009"; x.lineWidth = 3; const nm = String(pr.name || "").split(" ")[0]; x.strokeText(nm, gh.x, gh.y - 36); x.fillText(nm, gh.x, gh.y - 36); x.globalAlpha = 1; }); }
+  function zsTeamBar(x) { const t = G.live && G.zteam; if (!t || !t.on) return; const W = 300, X = ZVW / 2 - W / 2, Y = ZVH - 70; x.fillStyle = "#0f172ae0"; x.beginPath(); x.roundRect ? x.roundRect(X, Y, W, 34, 12) : x.rect(X, Y, W, 34); x.fill();
+    x.fillStyle = ZTC.r[0]; x.fillRect(X + 6, Y + 6, 10, 22); x.fillStyle = ZTC.b[0]; x.fillRect(X + W - 16, Y + 6, 10, 22); x.font = "800 16px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#fff";
+    x.fillText(`Red ${t.r}  –  ${t.b} Blue`, ZVW / 2, Y + 17); if (t.mine && ZTC[t.mine]) { x.font = "700 11px system-ui"; x.fillStyle = ZTC[t.mine][0]; x.fillText(`You · Tú: ${ZTC[t.mine][1]} ${ZTC[t.mine][2]}`, ZVW / 2, Y - 10); } }
+  function zsHTML() { const s = G.st; if (s.cup !== undefined) return zsModes() + cupHTML();
+    return zsModes() + `<div class="gm-top"><b>⚽ Zombie Goal · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>🏅 Lv <b id="gm-lv">${s.lvl}</b></span></div>
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
     <p class="gm-help">Dribble the ball past the zombies and kick it into the goal with the <b>English word</b> for the yellow word. Kick the ball at a zombie to knock it out. Every goal gives XP: level up to run faster and kick harder. <b>PC:</b> arrows or WASD to move, Space to kick. <b>Phone:</b> drag on the left to move, tap ⚽ KICK. · Lleva el balón entre los zombis y mete gol en la portería con la palabra correcta en inglés. Patea a los zombis para noquearlos. Cada gol da XP para subir de nivel.</p>`; }
@@ -1571,6 +1583,180 @@
       jid = ev.pointerId; s.joy = { ox: px, oy: py, dx: 0, dy: 0 }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } }, { passive: false });
     document.addEventListener("pointermove", ev => { const s = G.st; if (G.game !== "zs" || !s || !s.joy || ev.pointerId !== jid) return; const cv = document.getElementById("gm-cv"); if (!cv) return; const [px, py] = pos(ev, cv), dx = (px - s.joy.ox) / 40, dy = (py - s.joy.oy) / 40, l = Math.hypot(dx, dy); s.joy.dx = l > 1 ? dx / l : dx; s.joy.dy = l > 1 ? dy / l : dy; });
     const end = ev => { const s = G.st; if (ev.pointerId === jid) { jid = null; if (s) s.joy = null; } }; document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end); })();
+  /* ---- 🏆 Zombie Goal · Tournament (FIFA style): pick a national team, play a knockout cup (quarterfinal → semifinal → final), penalties on a draw. ---- */
+  const ZT = [["mx", "🇲🇽", "México", "#0b7a3e", "#ffffff", 2], ["ar", "🇦🇷", "Argentina", "#7cb6e8", "#ffffff", 3], ["br", "🇧🇷", "Brasil", "#f6d21a", "#0b7a3e", 3], ["es", "🇪🇸", "España", "#c8102e", "#f1bf00", 2],
+    ["fr", "🇫🇷", "Francia", "#1f3a93", "#ffffff", 3], ["de", "🇩🇪", "Alemania", "#f4f4f4", "#111111", 2], ["jp", "🇯🇵", "Japón", "#1d3f9e", "#ffffff", 1], ["us", "🇺🇸", "USA", "#ffffff", "#b22234", 1],
+    ["co", "🇨🇴", "Colombia", "#fcd116", "#003893", 1], ["pt", "🇵🇹", "Portugal", "#a3142e", "#0b6b3a", 2], ["it", "🇮🇹", "Italia", "#1a56b8", "#ffffff", 2], ["gb", "🏴", "Inglaterra", "#ffffff", "#1d2a6b", 2]];
+  const ZTm = id => ZT.find(t => t[0] === id) || ZT[0];
+  const ZRN = ["Quarterfinal · Cuartos de final", "Semifinal", "Final"];
+  const ZDUR = 120, ZGL = 170, ZGR = 330;
+  const cupLoad = () => { try { return JSON.parse(localStorage.getItem("td-zcup") || "null"); } catch (e) { return null; } };
+  const cupSave = c => { try { localStorage.setItem("td-zcup", JSON.stringify(c)); } catch (e) { } };
+  const cupTrophies = () => { try { return +localStorage.getItem("td-zcup-wins") || 0; } catch (e) { return 0; } };
+  function cupNew() { curName(); const c = cupLoad(); const s = G.st = { cup: c && !c.over ? c : null, ph: c && !c.over ? "bracket" : "team", pool: zsPool(), score: c && !c.over ? c.pts || 0 : 0, t: 0, parts: [], pops: [], shake: 0, joy: null, kickT: 0, q: null, opts: [], right: 0 };
+    s.paint = cupPaint; G.arc = arcLoop(cupStep, () => 33); }
+  function cupPick(id) { const s = G.st; const others = shuf(ZT.filter(t => t[0] !== id)).slice(0, 7).map(t => t[0]), br = shuf([id, ...others]);
+    s.cup = { me: id, br, rd: 0, alive: br.slice(), res: [[], [], []], pts: 0, gf: 0, ga: 0, over: false }; s.score = 0; cupSave(s.cup); s.ph = "bracket"; flashMsg = ""; draw(); }
+  function cupSim(a, b) { const sa = ZTm(a)[5], sb = ZTm(b)[5]; let ga = 0, gb2 = 0; for (let i = 0; i < 5; i++) { if (Math.random() < .16 + sa * .07) ga++; if (Math.random() < .16 + sb * .07) gb2++; } let pen = "";
+    if (ga === gb2) { const w = Math.random() < .5 + (sa - sb) * .1; pen = w ? "a" : "b"; } return { a, b, ga, gb: gb2, pen, w: ga > gb2 || pen === "a" ? a : b }; }
+  function cupOpp(c) { const i = c.alive.indexOf(c.me); return c.alive[i % 2 ? i - 1 : i + 1]; }
+  function cupMatch() { const s = G.st, c = s.cup, op = cupOpp(c), str = ZTm(op)[5] + c.rd, H = ZVH;
+    const mk = (x, y) => ({ x, y, hx: x, hy: y, st: 0, cd: 0, run: Math.random() * 6 });
+    s.m = { op, str, t: 0, gm: 0, go: 0, mates: [mk(130, 470), mk(370, 470)], rivs: [mk(120, 230), mk(380, 230), mk(250, 180)], rk: mk(250, 34), mk: mk(250, H - 30), kick: "me", pause: 1.2, own: null, last: null };
+    s.p = { x: 250, y: 360, dx: 0, dy: -1, stun: 0, inv: 0, run: 0 }; s.b = { x: 250, y: 335, vx: 0, vy: 0, cd: 0 }; s.m.own = s.p; s.ph = "match"; s.pens = null; zsQ(s); draw(); }
+  function cupReset(s, who) { const m = s.m; m.mates.forEach(e => { e.x = e.hx; e.y = e.hy; e.st = 0; }); m.rivs.forEach(e => { e.x = e.hx; e.y = e.hy; e.st = 0; }); m.rk.x = 250; m.mk.x = 250; m.pause = 1.2; m.hold = 0;
+    if (who === "me") { s.p.x = 250; s.p.y = 360; s.b = { x: 250, y: 335, vx: 0, vy: 0, cd: 0 }; m.own = s.p; } else { s.p.x = 250; s.p.y = 420; const r = m.rivs[2]; r.x = 250; r.y = 300; s.b = { x: 250, y: 320, vx: 0, vy: 0, cd: 0 }; m.own = r; } }
+  function cupKick(s) { const m = s.m; if (!m || m.own !== s.p || s.p.stun > 0 || m.pause > 0) return; const p = s.p, l = Math.hypot(p.dx, p.dy) || 1, pw = 600; m.own = null; m.shot = "me"; m.last = "me"; s.b.cd = .3; s.b.vx = p.dx / l * pw; s.b.vy = p.dy / l * pw; s.kickT = .25;
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const k = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; k.type = "triangle"; k.frequency.setValueAtTime(180, t); k.frequency.exponentialRampToValueAtTime(70, t + .12); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); k.connect(g); g.connect(AC.destination); k.start(t); k.stop(t + .15); } catch (e) { } }
+  function cupShoot(s, e, tx, ty, pw, shot) { const m = s.m; m.shot = shot || null; const d = Math.hypot(tx - e.x, ty - e.y) || 1; m.own = null; m.last = s.m.rivs.includes(e) || e === m.rk ? "op" : "me"; s.b.cd = .35; s.b.vx = (tx - e.x) / d * pw; s.b.vy = (ty - e.y) / d * pw; }
+  function cupScore(s, mine, i) { const m = s.m, v = s.q;
+    if (mine) { const o = s.opts[i], ok = o === v, lbl = `${v.es} = ${v.w}`;
+      if (s.pens) { cupPenRes(s, ok, ok ? `✅ ${v.w}` : `✗ ${o.w}`); hit(ok, lbl); if (ok) say(v.w); zsQ(s); return; }
+      if (ok) { m.gm++; s.right++; s.score += 150; s.cup.gf++; boomAt(s, ZGX[i], 30, "#ffd54a", 34); s.pops.push({ t: "GOOOL! ⚽ +150", x: 250, y: 300, life: 1.6, c: "#ffd54a" }); say(v.w); hit(true, lbl); flashMsg = `✅ ${lbl}`; zsQ(s); cupReset(s, "op"); }
+      else { s.pops.push({ t: `✗ ${o.w}`, x: ZGX[i], y: 90, life: 1.3, c: "#ff6b6b" }); hit(false, lbl); flashMsg = `❌ ${v.es} = ${v.w} (no ${o.w}) · Goal kick`; m.own = m.rk; s.b.x = m.rk.x; s.b.y = m.rk.y + 18; s.b.vx = s.b.vy = 0; m.hold = .9; }
+      setTxt("gm-fm", esc(flashMsg)); return; }
+    m.go++; s.cup.ga++; s.shake = 10; s.pops.push({ t: `${ZTm(m.op)[1]} goal…`, x: 250, y: 420, life: 1.4, c: "#ff8a8a" }); cupReset(s, "me"); }
+  function cupNear(list, x, y) { let b = null, bd = 1e9; list.forEach(e => { const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; b = e; } }); return [b, bd]; }
+  function cupMove(e, tx, ty, sp, dt) { const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy); if (d < 2) return; const k = Math.min(d, sp * dt) / d; e.x += dx * k; e.y += dy * k; e.run += dt * 10; e.fx = dx / d; }
+  function cupStep() { const s = G.st; if (!s || (s.ph !== "match" && s.ph !== "pens")) return; const dt = .033, m = s.m, p = s.p, b = s.b; s.t += dt;
+    if (s.shake > 0) s.shake *= .85; if (s.kickT > 0) s.kickT -= dt; s.parts.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.life -= dt; }); s.parts = s.parts.filter(q => q.life > 0); s.pops.forEach(q => q.life -= dt); s.pops = s.pops.filter(q => q.life > 0);
+    let ix = ZSK.right - ZSK.left, iy = ZSK.down - ZSK.up; if (s.joy) { ix = s.joy.dx; iy = s.joy.dy; } const il = Math.hypot(ix, iy);
+    if (p.stun > 0) p.stun -= dt; else if (il > .15 && m.pause <= 0) { const sp = 165; p.x += ix / Math.max(1, il) * sp * dt; p.y += iy / Math.max(1, il) * sp * dt; p.dx = ix; p.dy = iy; p.run += dt * 10; }
+    p.x = Math.max(16, Math.min(ZVW - 16, p.x)); p.y = Math.max(50, Math.min(ZVH - 20, p.y));
+    if (s.ph === "pens") { cupPenStep(s, dt); return; }
+    if (m.pause > 0) { m.pause -= dt; } else m.t += dt;
+    if (m.t >= ZDUR) { cupEnd(s); return; }
+    const rsp = 92 + m.str * 11, msp = 120, all = [p, ...m.mates, ...m.rivs, m.rk, m.mk];
+    [...m.mates, ...m.rivs, m.rk, m.mk].forEach(e => { if (e.st > 0) e.st -= dt; if (e.cd > 0) e.cd -= dt; });
+    if (b.cd > 0) b.cd -= dt;
+    const own = m.own;
+    if (own) { const ofs = own === p ? (() => { const l = Math.hypot(p.dx, p.dy) || 1; return [p.dx / l * (p.dy / l < -.3 ? 34 : 24), p.dy / l * (p.dy / l < -.3 ? 34 : 24) + 6]; })() : m.rivs.includes(own) || own === m.rk ? [0, 22] : [0, -22]; b.x = own.x + ofs[0]; b.y = own.y + ofs[1]; b.vx = b.vy = 0; }
+    else { b.x += b.vx * dt; b.y += b.vy * dt; const f = Math.pow(.25, dt); b.vx *= f; b.vy *= f;
+      if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx) * .7; } if (b.x > ZVW - 8) { b.x = ZVW - 8; b.vx = -Math.abs(b.vx) * .7; }
+      if (b.y < 26) { const gi = ZGX.findIndex(gx => Math.abs(b.x - gx) < ZGW / 2 - 8); if (gi >= 0 && b.y < 14) { cupScore(s, true, gi); return; } if (gi < 0) { b.y = 26; b.vy = Math.abs(b.vy) * .7; } }
+      if (b.y > ZVH - 26) { const inG = b.x > ZGL + 8 && b.x < ZGR - 8; if (inG && b.y > ZVH - 12) { cupScore(s, false); return; } if (!inG) { b.y = ZVH - 26; b.vy = -Math.abs(b.vy) * .7; } }
+      if (b.cd <= 0 && m.pause <= 0) { const sp = Math.hypot(b.vx, b.vy);
+        for (const e of all) { if (e.st > 0 || (e === p && p.stun > 0)) continue; if (sp > 160 && ((m.shot === "me" && m.mates.includes(e)) || (m.shot === "op" && m.rivs.includes(e)))) continue; const r = e === m.rk || e === m.mk ? 26 : 22; if (Math.hypot(b.x - e.x, b.y - e.y) < r && (sp < 430 || e === m.rk || e === m.mk || Math.random() < .12)) {
+          if ((e === m.rk || e === m.mk) && sp > 200) { s.pops.push({ t: e === m.rk ? "🧤 Saved! · ¡Atajada!" : "🧤 ¡Atajada!", x: e.x, y: e.y + (e === m.rk ? 50 : -40), life: 1.1, c: "#fff" }); }
+          m.own = e; m.shot = null; if (e === m.rk || e === m.mk) m.hold = .8; else m.hold = .5 + Math.random() * .4; break; } } } }
+    if (m.pause > 0) return;
+    const cur = m.own, mineHas = cur === p || m.mates.includes(cur) || cur === m.mk, opHas = m.rivs.includes(cur) || cur === m.rk;
+    // goalkeepers
+    const kTrack = (k, y, lo, hi, sp) => { if (k === cur) return; const tx = Math.max(lo, Math.min(hi, b.x)); cupMove(k, tx, y, sp, dt); };
+    kTrack(m.rk, 34, 70, 430, 95 + m.str * 18); kTrack(m.mk, ZVH - 30, ZGL + 10, ZGR - 10, 120);
+    if (cur === m.rk) { m.hold -= dt; if (m.hold <= 0) { const [t2] = cupNear(m.rivs, m.rk.x, m.rk.y + 120); cupShoot(s, m.rk, t2.x, t2.y, 380); m.last = "op"; } }
+    if (cur === m.mk) { m.hold -= dt; if (m.hold <= 0) { const t2 = Math.random() < .6 ? p : m.mates[Math.floor(Math.random() * 2)]; cupShoot(s, m.mk, t2.x, t2.y, 400); m.last = "me"; } }
+    // my teammates
+    m.mates.forEach((e, i) => { if (e.st > 0) return;
+      if (e === cur) { cupMove(e, e.x + (i ? -10 : 10), e.y - 40, msp, dt); m.hold -= dt; if (m.hold <= 0 || e.y < 140) { cupShoot(s, e, p.x + p.dx * 20, p.y - 10, 420); flashMsg = "📨 Pass! · ¡Pase!"; } return; }
+      if (opHas) { const [nm] = cupNear([...m.mates.filter(x => x.st <= 0)], cur.x, cur.y); if (nm === e) cupMove(e, cur.x, cur.y, msp, dt); else cupMove(e, e.hx, e.hy + 40, msp, dt); }
+      else if (!cur) { const [nm, d] = cupNear(m.mates, b.x, b.y); if (nm === e && d < Math.hypot(p.x - b.x, p.y - b.y)) cupMove(e, b.x, b.y, msp, dt); else cupMove(e, e.hx, Math.min(e.hy, p.y + 60), msp, dt); }
+      else cupMove(e, e.hx, Math.max(150, Math.min(e.hy, p.y - 30 + i * 60)), msp * .9, dt); });
+    // rivals
+    m.rivs.forEach((e, i) => { if (e.st > 0) return;
+      if (e === cur) { const gx = m.aim != null ? m.aim : (m.aim = ZGL + 25 + Math.random() * (ZGR - ZGL - 50)); cupMove(e, gx + Math.sin(s.t * 2 + i) * 30, ZVH - 60, rsp * .9, dt);
+        if (e.y > ZVH - 190 - m.str * 10) { const ax = ZGL + 18 + Math.random() * (ZGR - ZGL - 36); cupShoot(s, e, ax, ZVH, 470 + m.str * 30, "op"); m.aim = null; }
+        return; }
+      if (mineHas) { const [nm] = cupNear(m.rivs.filter(x => x.st <= 0), cur.x, cur.y); if (nm === e) cupMove(e, cur.x, cur.y, rsp, dt); else cupMove(e, e.hx + (cur.x - 250) * .3, Math.max(120, Math.min(cur.y - 50, e.hy + 120)), rsp * .8, dt); }
+      else if (!cur) { const [nm] = cupNear(m.rivs, b.x, b.y); if (nm === e) cupMove(e, b.x, b.y, rsp, dt); else cupMove(e, e.hx, e.hy + 60, rsp * .7, dt); }
+      else cupMove(e, e.hx + (i - 1) * 20, Math.min(ZVH - 120, cur.y + (i - 1) * 40 - 20), rsp * .8, dt); });
+    // tackles
+    if (cur && cur !== m.rk && cur !== m.mk) { const def = opHas ? [p, ...m.mates] : m.rivs;
+      for (const d of def) { if ((d === p ? p.stun : d.st) > 0 || d.cd > 0) continue; if (Math.hypot(d.x - cur.x, d.y - cur.y) < 26) { d.cd = .9; const pr = d === p ? .85 : opHas ? .35 : .22 + m.str * .07;
+        if (Math.random() < pr) { if (cur === p) { p.stun = .45; s.pops.push({ t: "Tackled! · ¡Barrida!", x: p.x, y: p.y - 40, life: .9, c: "#ff8a8a" }); } else cur.st = .7; m.own = d; m.hold = .5; m.aim = null; if (d === p) s.pops.push({ t: "💪 Ball won!", x: p.x, y: p.y - 40, life: .8, c: "#7fffb2" }); break; } } } }
+    // keep players apart
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], c = all[j], d = Math.hypot(a.x - c.x, a.y - c.y); if (d < 26 && d > 0) { const k = (26 - d) / 2 / d; if (a !== p) { a.x -= (c.x - a.x) * k; a.y -= (c.y - a.y) * k; } if (c !== p) { c.x += (c.x - a.x) * k; c.y += (c.y - a.y) * k; } } }
+    all.forEach(e => { e.x = Math.max(14, Math.min(ZVW - 14, e.x)); e.y = Math.max(24, Math.min(ZVH - 18, e.y)); }); }
+  function cupEnd(s) { const m = s.m; if (m.gm === m.go) { s.ph = "pens"; s.pens = { me: [], op: [], turn: "me", wait: 1.5 }; s.pops.push({ t: "Penalties! · ¡Penales!", x: 250, y: 300, life: 2, c: "#ffd54a" }); cupPenSet(s); draw(); return; } cupDone(s, m.gm > m.go, ""); }
+  function cupPenSet(s) { const m = s.m; s.p.x = 250; s.p.y = 330; s.p.dx = 0; s.p.dy = -1; s.b = { x: 250, y: 305, vx: 0, vy: 0, cd: 0 }; m.own = s.p; m.rk.x = 250; m.pause = .8; }
+  function cupPenStep(s, dt) { const m = s.m, P = s.pens, b = s.b; if (m.pause > 0) { m.pause -= dt; }
+    if (P.turn === "op") { P.wait -= dt; if (P.wait <= 0) { const ok = Math.random() < .62 + m.str * .04; P.op.push(ok); s.pops.push({ t: ok ? `${ZTm(m.op)[1]} ⚽ scores` : `${ZTm(m.op)[1]} ✗ misses!`, x: 250, y: 380, life: 1.5, c: ok ? "#ff8a8a" : "#7fffb2" }); P.turn = "me"; cupPenCheck(s); if (s.ph === "pens") cupPenSet(s); } return; }
+    if (P.turn !== "me") return;
+    const p = s.p; if (m.own === p) { const l = Math.hypot(p.dx, p.dy) || 1; b.x = p.x + p.dx / l * 24; b.y = p.y + p.dy / l * 24 + 6; p.y = Math.max(250, p.y); }
+    else { b.x += b.vx * dt; b.y += b.vy * dt;
+      cupMove(m.rk, Math.max(70, Math.min(430, b.x + (m.dive || 0))), 34, 70 + m.str * 18, dt);
+      if (Math.hypot(b.x - m.rk.x, b.y - m.rk.y) < 24) { s.pops.push({ t: "🧤 Saved!", x: m.rk.x, y: 90, life: 1.2, c: "#fff" }); cupPenRes(s, false, "🧤"); return; }
+      if (b.y < 14) { const gi = ZGX.findIndex(gx => Math.abs(b.x - gx) < ZGW / 2 - 8); if (gi >= 0) cupScore(s, true, gi); else cupPenRes(s, false, "✗"); return; }
+      if (b.y > ZVH || b.x < 0 || b.x > ZVW || Math.hypot(b.vx, b.vy) < 40) cupPenRes(s, false, "✗"); } }
+  function cupPenRes(s, ok, t) { const P = s.pens; if (!P || P.turn !== "me") return; P.me.push(ok); if (ok) { s.score += 50; s.pops.push({ t: "⚽ GOAL!", x: 250, y: 300, life: 1.2, c: "#ffd54a" }); } P.turn = "op"; P.wait = 1.4; s.m.own = null; s.b.vx = s.b.vy = 0; s.m.dive = (Math.random() - .5) * 160; cupPenCheck(s); }
+  function cupPenCheck(s) { const P = s.pens, a = P.me.filter(Boolean).length, c = P.op.filter(Boolean).length, na = P.me.length, nc = P.op.length;
+    let res = null; if (na <= 5 && nc <= 5) { if (a > c + (5 - nc)) res = true; else if (c > a + (5 - na)) res = false; else if (na === 5 && nc === 5 && a !== c) res = a > c; }
+    else if (na === nc && a !== c) res = a > c;
+    if (res != null) cupDone(s, res, ` (pen ${a}-${c})`); }
+  function cupDone(s, win, pen) { const m = s.m, c = s.cup, me = c.me, op = m.op; s.ph = "result"; s.win = win;
+    const r = { a: me, b: op, ga: m.gm, gb: m.go, pen: pen ? (win ? "a" : "b") : "", pt: pen, w: win ? me : op }; c.res[c.rd].push(r); s.mr = r; s.mrd = c.rd;
+    for (let i = 0; i < c.alive.length; i += 2) { const a = c.alive[i], b2 = c.alive[i + 1]; if (a === me || b2 === me) continue; c.res[c.rd].push(cupSim(a, b2)); }
+    if (win) s.score += 300 + c.rd * 200; c.pts = s.score;
+    c.alive = c.alive.filter((t, i) => { const pair = i % 2 ? c.alive[i - 1] : c.alive[i + 1], rr = c.res[c.rd].find(x => (x.a === t && x.b === pair) || (x.a === pair && x.b === t)); return rr && rr.w === t; });
+    if (!win || c.rd === 2) { c.over = true; c.champ = win && c.rd === 2; if (c.champ) { try { localStorage.setItem("td-zcup-wins", cupTrophies() + 1); } catch (e) { } } }
+    else c.rd++;
+    cupSave(c); draw(); }
+  function cupFinish() { const s = G.st, c = s.cup; const det = c.champ ? `🏆 Champions with ${ZTm(c.me)[2]}! · ¡Campeones! · ${c.gf} goals` : `${ZTm(c.me)[1]} ${ZTm(c.me)[2]} · out in the ${ZRN[s.mrd || 0]} · ${c.gf} goals`; finish(s.score, det); draw(); }
+  function cupBracket(c) { const col = (rd, list) => { const pairs = []; for (let i = 0; i < list.length; i += 2) pairs.push([list[i], list[i + 1]]);
+      return `<div class="zc-col"><h4>${["Quarterfinals · Cuartos", "Semifinals", "Final"][rd]}</h4>${pairs.map(([a, b]) => { const r = (c.res[rd] || []).find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); const sc = t => r ? (r.a === t ? r.ga : r.gb) : "";
+        return `<div class="zc-m">${[a, b].map(t => t ? `<div class="${t === c.me ? "me " : ""}${r && r.w === t ? "w" : r ? "l" : ""}"><span>${ZTm(t)[1]}</span>${esc(ZTm(t)[2])}<b>${sc(t)}${r && r.pen && r.w === t ? "ᵖ" : ""}</b></div>` : `<div class="tbd">—</div>`).join("")}</div>`; }).join("")}</div>`; };
+    const rounds = [c.br]; for (let rd = 0; rd < 2; rd++) { const prev = rounds[rd], nx = []; for (let i = 0; i < prev.length; i += 2) { const r = (c.res[rd] || []).find(x => (x.a === prev[i] && x.b === prev[i + 1]) || (x.a === prev[i + 1] && x.b === prev[i])); nx.push(r ? r.w : null); } rounds.push(nx); }
+    const champ = (c.res[2] || [])[0]; return `<div class="zc-br">${rounds.map((l, i) => col(i, l)).join("")}<div class="zc-col"><h4>🏆</h4><div class="zc-cup">${champ ? `<span>${ZTm(champ.w)[1]}</span><b>${esc(ZTm(champ.w)[2])}</b>` : "?"}</div></div></div>`; }
+  function cupHTML() { const s = G.st, c = s.cup, wins = cupTrophies();
+    if (s.ph === "team") return `<div class="zc"><h3>🏆 Choose your team · Elige tu selección</h3><p class="sub">Knockout cup: quarterfinal, semifinal and final. A draw goes to penalties. · Eliminación directa; si empatan, penales.${wins ? ` · Your trophies · Tus copas: ${"🏆".repeat(Math.min(10, wins))}` : ""}</p>
+      <div class="zc-teams">${ZT.map(t => `<button type="button" class="zc-t" data-zc="team" data-v="${t[0]}"><i style="background:linear-gradient(135deg,${t[3]} 60%,${t[4]} 60%)"></i><span>${t[1]}</span><b>${esc(t[2])}</b><small>${"★".repeat(t[5])}${"☆".repeat(3 - t[5])}</small></button>`).join("")}</div></div>`;
+    const me = ZTm(c.me);
+    if (s.ph === "bracket") { const op = ZTm(cupOpp(c)); return `<div class="zc"><h3>${me[1]} ${esc(me[2])} · ${esc(ZRN[c.rd])}</h3>${cupBracket(c)}<div class="zc-vs"><span>${me[1]}</span><b>${esc(me[2])}</b><em>vs</em><b>${esc(op[2])}</b><span>${op[1]}</span></div>
+      <div class="gm-row"><button type="button" class="gm-btn" data-zc="play">▶ Play the match · Jugar el partido</button><button type="button" class="gm-btn g" data-zc="newcup">🔄 New cup · Nueva copa</button></div></div>`; }
+    if (s.ph === "result") { const m = s.m, op = ZTm(m.op), mr = s.mr || {};
+      return `<div class="zc"><div class="zc-res ${s.win ? "w" : "l"}"><div class="gm-big">${c.champ ? "🏆" : s.win ? "🎉" : "😢"}</div><h3>${me[1]} ${m.gm} – ${m.go} ${op[1]}${esc(mr.pt || "")}</h3><p><b>${c.champ ? `CHAMPIONS! ${esc(me[2])} wins the cup · ¡Campeones del mundo!` : s.win ? "You go through! · ¡Pasas a la siguiente ronda!" : "Eliminated · Eliminados"}</b></p><p>⭐ ${s.score} pts</p></div>${cupBracket(c)}
+      <div class="gm-row">${c.over ? `<button type="button" class="gm-btn" data-zc="end">🏁 See score · Ver puntaje</button>` : `<button type="button" class="gm-btn" data-zc="next">▶ Next round · Siguiente ronda</button>`}</div></div>`; }
+    const m = s.m;
+    return `<div class="gm-top"><b>🏆 ${me[1]} ${esc(me[2])} vs ${esc(ZTm(m.op)[2])} ${ZTm(m.op)[1]}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>${esc(ZRN[c.rd].split(" · ")[0])}</span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
+    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
+    <p class="gm-help">${s.ph === "pens" ? "Penalties: shoot into the goal with the <b>English word</b> for the yellow word. Watch the goalkeeper! · Penales: tira a la portería con la palabra correcta en inglés." : "Real soccer, 3 against 3 with goalkeepers. Score in the top goal with the <b>English word</b> for the yellow word; a wrong word is a goal kick. Defend your goal at the bottom: run into the rival with the ball to tackle. Your teammates pass to you. <b>PC:</b> arrows/WASD + Space. <b>Phone:</b> drag to move, tap ⚽ KICK. · Mete gol en la portería con la palabra correcta en inglés y defiende tu portería."}</p>`; }
+  function cupBody(x, cx, cy, r, shirt, trim, skin, hair, dir, mark) { x.fillStyle = "rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(cx, cy + r * 1.9, r * .9, r * .3, 0, 0, 7); x.fill();
+    x.fillStyle = shirt; x.fillRect(cx - r * .5, cy + r * .7, r, r * .95); x.fillStyle = trim; x.fillRect(cx - r * .5, cy + r * .7, r, r * .18); x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1; x.strokeRect(cx - r * .5, cy + r * .7, r, r * .95);
+    x.fillStyle = skin; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1.5; x.stroke();
+    x.fillStyle = hair; x.beginPath(); x.arc(cx, cy - r * .15, r, Math.PI * 1.05, Math.PI * 1.95); x.fill(); const ex = (dir || 0) * r * .18;
+    x.fillStyle = "#fff"; [-1, 1].forEach(sd => { x.beginPath(); x.arc(cx + sd * r * .36 + ex, cy + r * .02, r * .2, 0, 7); x.fill(); }); x.fillStyle = "#111"; [-1, 1].forEach(sd => { x.beginPath(); x.arc(cx + sd * r * .36 + ex * 1.6, cy + r * .04, r * .09, 0, 7); x.fill(); });
+    x.strokeStyle = "#7a2b18"; x.lineWidth = 2; x.beginPath(); x.arc(cx + ex, cy + r * .38, r * .25, .15 * Math.PI, .85 * Math.PI); x.stroke();
+    if (mark) { x.fillStyle = "#ffd54a"; x.beginPath(); x.moveTo(cx - 7, cy - r - 14); x.lineTo(cx + 7, cy - r - 14); x.lineTo(cx, cy - r - 5); x.fill(); } }
+  const ZSKIN = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524", "#ffdbac"], ZHAIR = ["#3b2414", "#111", "#6b3e1e", "#d9a441", "#222"];
+  function cupPaint(cv) { const s = G.st; if (!s.m) return; const [W, H] = arcDims(560, 1.3, 320), x = fitCv(cv, W, H), k = Math.min(W / ZVW, H / ZVH), ox = (W - ZVW * k) / 2 + (s.shake > .5 ? (Math.random() - .5) * s.shake : 0), oy = (H - ZVH * k) / 2, m = s.m, me = ZTm(s.cup.me), op = ZTm(m.op);
+    x.fillStyle = "#1e5b2a"; x.fillRect(0, 0, W, H); x.save(); x.translate(ox, oy); x.scale(k, k);
+    for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? "#2f8a3e" : "#34953f"; x.fillRect(0, i * ZVH / 10, ZVW, ZVH / 10); }
+    x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.strokeRect(6, 6, ZVW - 12, ZVH - 12); x.beginPath(); x.moveTo(6, ZVH / 2); x.lineTo(ZVW - 6, ZVH / 2); x.stroke(); x.beginPath(); x.arc(ZVW / 2, ZVH / 2, 55, 0, 7); x.stroke(); x.strokeRect(110, 6, 280, 110); x.strokeRect(120, ZVH - 116, 260, 110);
+    ZGX.forEach((gx, i) => { const o = s.opts[i]; x.fillStyle = "rgba(255,255,255,.18)"; x.fillRect(gx - ZGW / 2, 0, ZGW, 22); x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.moveTo(gx - ZGW / 2, 26); x.lineTo(gx - ZGW / 2, 0); x.moveTo(gx + ZGW / 2, 26); x.lineTo(gx + ZGW / 2, 0); x.moveTo(gx - ZGW / 2, 24); x.lineTo(gx + ZGW / 2, 24); x.stroke();
+      if (o) { x.font = "800 15px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; const tw = Math.min(ZGW + 20, x.measureText(o.w).width + 16); x.fillStyle = "#0f172aee"; x.beginPath(); x.roundRect ? x.roundRect(gx - tw / 2, 32, tw, 26, 8) : x.rect(gx - tw / 2, 32, tw, 26); x.fill(); x.fillStyle = "#fff"; x.fillText(o.w, gx, 46, ZGW + 12); } });
+    x.fillStyle = "rgba(255,255,255,.2)"; x.fillRect(ZGL, ZVH - 22, ZGR - ZGL, 22); x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.moveTo(ZGL, ZVH - 26); x.lineTo(ZGL, ZVH); x.moveTo(ZGR, ZVH - 26); x.lineTo(ZGR, ZVH); x.moveTo(ZGL, ZVH - 24); x.lineTo(ZGR, ZVH - 24); x.stroke();
+    if (s.q) { x.font = "800 17px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; const t = `🇲🇽 ${s.q.es}`, tw = x.measureText(t).width + 24; x.fillStyle = "#ffd54aee"; x.beginPath(); x.roundRect ? x.roundRect(ZVW / 2 - tw / 2, 124, tw, 30, 10) : x.rect(ZVW / 2 - tw / 2, 124, tw, 30); x.fill(); x.fillStyle = "#0f172a"; x.fillText(t, ZVW / 2, 140); }
+    const pens = s.ph === "pens", ents = [];
+    if (!pens) { m.mates.forEach((e, i) => ents.push([e, me[3], me[4], i + 1, 0])); m.rivs.forEach((e, i) => ents.push([e, op[3], op[4], i + 2, 0])); ents.push([m.mk, "#2b2b2b", me[3], 4, 0]); }
+    ents.push([m.rk, "#ff9f1c", "#222", 3, 0]); ents.push([s.p, me[3], me[4], 0, 1]);
+    ents.sort((a, c) => a[0].y - c[0].y).forEach(([e, sh, tr, n, mk]) => { x.globalAlpha = (e.st > 0 || (e === s.p && s.p.stun > 0)) ? .6 : 1; cupBody(x, e.x, e.y - 16 + Math.abs(Math.sin(e.run || 0)) * -2, 17, sh, tr, ZSKIN[n % 5], ZHAIR[n % 5], Math.max(-1, Math.min(1, e === s.p ? e.dx : e.fx || 0)), mk); x.globalAlpha = 1; });
+    const b = s.b; x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.ellipse(b.x, b.y + 8, 9, 3, 0, 0, 7); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(b.x, b.y, 9, 0, 7); x.fill(); x.strokeStyle = "#111"; x.lineWidth = 1.5; x.stroke(); x.fillStyle = "#111"; x.beginPath(); x.arc(b.x, b.y, 3.2, 0, 7); x.fill();
+    s.parts.forEach(q => { x.globalAlpha = Math.max(0, q.life * 1.6); x.fillStyle = q.c; x.fillRect(q.x - 3, q.y - 3, 6, 6); }); x.globalAlpha = 1;
+    s.pops.forEach(q => { x.globalAlpha = Math.min(1, q.life * 1.5); x.fillStyle = q.c; x.font = "900 22px system-ui"; x.textAlign = "center"; x.strokeStyle = "#0008"; x.lineWidth = 4; x.strokeText(q.t, q.x, q.y - (1.4 - q.life) * 30); x.fillText(q.t, q.x, q.y - (1.4 - q.life) * 30); }); x.globalAlpha = 1;
+    // scoreboard + clock
+    const min = Math.min(90, Math.floor(m.t / ZDUR * 90)); const SY = 88; x.fillStyle = "#0f172ae6"; x.beginPath(); x.roundRect ? x.roundRect(ZVW / 2 - 120, SY - 15, 240, 30, 10) : x.rect(ZVW / 2 - 120, SY - 15, 240, 30); x.fill();
+    x.font = "800 16px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#fff";
+    const sb = pens ? `${me[1]} ${s.pens.me.filter(Boolean).length}  PEN  ${s.pens.op.filter(Boolean).length} ${op[1]}` : `${me[1]} ${m.gm} – ${m.go} ${op[1]}   ⏱ ${min}'`; x.fillText(sb, ZVW / 2, SY + 1); x.globalAlpha = 1;
+    if (pens) { const dots = (arr, yy, lbl) => { x.font = "700 12px system-ui"; x.textAlign = "left"; x.fillStyle = "#fff"; x.fillText(lbl, 14, yy); for (let i = 0; i < Math.max(5, arr.length); i++) { x.fillStyle = arr[i] == null ? "#ffffff55" : arr[i] ? "#3DC46B" : "#e21b3c"; x.beginPath(); x.arc(50 + i * 18, yy, 6, 0, 7); x.fill(); } };
+      dots(s.pens.me, ZVH - 44, me[1]); dots(s.pens.op, ZVH - 26, op[1]); if (s.pens.turn === "op") { x.font = "800 18px system-ui"; x.textAlign = "center"; x.fillStyle = "#fff"; x.fillText(`${op[1]} ${op[2]} shoots… · tira…`, ZVW / 2, 420); } }
+    if (m.pause > 0 && !pens && m.t < 1) { x.font = "900 30px system-ui"; x.textAlign = "center"; x.fillStyle = "#ffd54a"; x.strokeStyle = "#0009"; x.lineWidth = 5; x.strokeText("KICK OFF!", ZVW / 2, 260); x.fillText("KICK OFF!", ZVW / 2, 260); }
+    x.restore();
+    if (s.joy) { x.globalAlpha = .35; x.fillStyle = "#fff"; x.beginPath(); x.arc(s.joy.ox, s.joy.oy, 46, 0, 7); x.fill(); x.globalAlpha = .7; x.beginPath(); x.arc(s.joy.ox + s.joy.dx * 40, s.joy.oy + s.joy.dy * 40, 22, 0, 7); x.fill(); x.globalAlpha = 1; }
+    if (matchMedia("(pointer:coarse)").matches) { const r = Math.min(46, W * .11), bx = W - r - 16, by = H - r - 16; x.globalAlpha = s.kickT > 0 ? .95 : .7; x.fillStyle = "#ffd54a"; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#0f172a"; x.font = `900 ${Math.floor(r * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("⚽", bx, by - r * .12); x.font = `800 ${Math.floor(r * .26)}px system-ui`; x.fillText("KICK", bx, by + r * .42); s.kb = { x: bx, y: by, r }; } }
+  window.TD_CUP = () => G.game === "zs" && G.st && G.st.cup !== undefined ? G.st : null;
+  document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-zc],[data-zsm]"); if (!b || G.game !== "zs" || !G.st || G.live) return; const r = root(); if (!r || !r.contains(b)) return;
+    if (b.dataset.zsm) { ZSMODE = b.dataset.zsm; try { localStorage.setItem("td-zsm", ZSMODE); } catch (e) { } stopTimer(); flashMsg = ""; zsNew(); draw(); return; }
+    const a = b.dataset.zc, s = G.st;
+    if (a === "team") cupPick(b.dataset.v);
+    else if (a === "play") cupMatch();
+    else if (a === "next") { s.ph = "bracket"; draw(); }
+    else if (a === "newcup") { try { localStorage.removeItem("td-zcup"); } catch (e) { } s.cup = null; s.ph = "team"; s.score = 0; draw(); }
+    else if (a === "end") cupFinish(); });
+  (function () { const st = document.createElement("style"); st.textContent = `.zc{display:flex;flex-direction:column;gap:12px}.zc h3{margin:4px 0}.zc-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.zc-t{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:12px;border:1px solid var(--line,#ccd);background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer;font:inherit;transition:transform .3s cubic-bezier(.22,1,.36,1)}.zc-t:hover{transform:translateY(-2px)}.zc-t i{width:34px;height:24px;border-radius:6px;border:1px solid #0002}.zc-t span{font-size:28px;line-height:1}.zc-t small{color:#d89e00}
+.zc-br{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:center;overflow-x:auto}.zc-col{display:flex;flex-direction:column;gap:8px;justify-content:space-around;min-height:100%}.zc-col h4{margin:0;font-size:12px;text-align:center;color:var(--muted,#667)}.zc-m{border:1px solid var(--line,#ccd);border-radius:10px;overflow:hidden;background:var(--surface,#fff)}.zc-m>div{display:flex;align-items:center;gap:4px;padding:4px 6px;font-size:12px;white-space:nowrap}.zc-m>div+div{border-top:1px solid var(--line,#ccd)}.zc-m b{margin-left:auto}.zc-m .me{background:#1f4e9c18;font-weight:700}.zc-m .l{opacity:.5}.zc-m .w b{color:#26890c}.zc-m .tbd{color:#999}.zc-cup{text-align:center;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}.zc-cup span{font-size:30px}
+.zc-vs{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;padding:12px;border-radius:14px;background:#0f172a;color:#fff}.zc-vs span{font-size:30px}.zc-vs em{opacity:.6}.zc-res{text-align:center;padding:12px;border-radius:14px;background:#1f4e9c14}.zc-res.l{background:#e21b3c14}.gm-zsm{flex-wrap:wrap}`; document.head.appendChild(st); })();
+  function zsModes() { return G.live ? "" : `<div class="gm-bar gm-zsm">${[["z", "🧟 Zombie survival · Supervivencia"], ["cup", "🏆 Tournament · Torneo (FIFA)"]].map(m => `<button type="button" class="gm-src" data-zsm="${m[0]}" aria-pressed="${ZSMODE === m[0]}">${m[1]}</button>`).join("")}</div>`; }
   /* ---- 🍬 Sweet Words: candy grid; drag through neighbouring candies to spell the English word for each Spanish clue. Candies pop and fall. ---- */
   const CDN = 7, CDCOL = ["#ff4d6d", "#ffa62b", "#ffd60a", "#2ec4b6", "#4d96ff", "#b15cff"];
   const CDA = "eeeeaaaiioonrstlhdcmupgybwfkv";
@@ -1847,5 +2033,5 @@ body.gm-full .gm-pad:not(.run):not(.cmd) button{height:52px}}
     const tabs = document.getElementById("tabs"); if (tabs) tabs.style.gridTemplateColumns = "repeat(" + VIEWS.length + ",1fr)";
     if (typeof render === "function") { const base = render; render = function () { base.apply(this, arguments); if (curView() === "games") draw(); }; try { render(); } catch (e) { } }
   }
-  window.GAMES = { useWords: (list, label, lv) => { G.cw = list && list.length ? { list, label } : null; if (lv) G.lv = lv; G.game = null; G.st = null; stopTimer(); }, draw, bank, myLevels, start, list: GAMES, state: () => G, startLive, stopLive, peers: l => { G.peers = l || []; }, team: o => { G.team = o; }, pause: b => { G.paused = !!b; }, redraw: () => draw() };
+  window.GAMES = { useWords: (list, label, lv) => { G.cw = list && list.length ? { list, label } : null; if (lv) G.lv = lv; G.game = null; G.st = null; stopTimer(); }, draw, bank, myLevels, start, list: GAMES, state: () => G, startLive, stopLive, peers: l => { G.peers = l || []; }, team: o => { G.team = o; }, zteam: o => { G.zteam = o; }, pause: b => { G.paused = !!b; }, redraw: () => draw() };
 })();

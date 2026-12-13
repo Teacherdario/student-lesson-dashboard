@@ -176,6 +176,44 @@
   const L = { pin: null, host: false, game: null, players: [], me: null, uns: [], qRecv: 0, tick: null, err: "", busy: false };
   const cfg = () => { if (!S.liveCfg) S.liveCfg = { src: [], lv: window.TD_LEVEL || "A1", type: "mix", n: 10, secs: 20, allow: [], mode: "classic" }; const C = S.liveCfg; if (!C.mode) C.mode = "classic"; if (!C.style) C.style = "phone"; if (!C.game) C.game = "mix"; if (!Array.isArray(C.games) || !C.games.length) C.games = ["ws", "ana", "hang", "bog", "sent", "mem"]; if (!C.wkind) C.wkind = "level"; if (!Array.isArray(C.wcourse)) C.wcourse = []; if (!C.wsrc) C.wsrc = "both"; if (!C.dur) C.dur = 5; return C; };
   const store = () => { try { save(); } catch (e) { } };
+  /* ---------- ⚽ Zombie Goal teams: students pick Red or Blue, the teacher can move them; goals of every member add to the team ---------- */
+  (function () { const st = document.createElement("style"); st.textContent = `.lv-tsb{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0;font-size:16px}.lv-tsb>div{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:12px;color:#fff;min-width:120px;transition:transform .5s cubic-bezier(.22,1,.36,1)}.lv-tsb .r{background:#e21b3c;justify-content:flex-start}.lv-tsb .b{background:#1368ce;justify-content:flex-end}.lv-tsb em{font-style:normal;font-weight:800;font-size:22px}.lv-tsb .lead{transform:scale(1.06);box-shadow:0 8px 20px #0003}.lv-tsb.big{font-size:20px;margin:12px 0}.lv-tsb.big>div{min-width:180px;padding:12px 20px}.lv-tsb.big em{font-size:40px}.lv-tsb>i{font-style:normal;font-size:24px}
+.lv-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}.lv-tcol{border-radius:14px;padding:10px;border:2px solid}.lv-tcol.r{border-color:#e21b3c;background:#e21b3c10}.lv-tcol.b{border-color:#1368ce;background:#1368ce10}.lv-tcol h3{margin:0 0 8px;font-size:16px}.lv-tcol .lv-names{display:flex;flex-wrap:wrap;gap:6px}
+.lv-tpick{display:flex;gap:10px;justify-content:center;margin:8px 0}.lv-tbtn{flex:1;max-width:200px;min-height:56px;border-radius:14px;border:3px solid transparent;color:#fff;font:700 18px inherit;cursor:pointer;transition:transform .3s cubic-bezier(.22,1,.36,1)}.lv-tbtn.r{background:#e21b3c}.lv-tbtn.b{background:#1368ce}.lv-tbtn[aria-pressed=true]{border-color:#ffd54a;transform:scale(1.05)}.lv-tbtn:active{transform:scale(.98)}
+.lv-stad{width:100%;display:block;border-radius:14px;margin:6px 0 12px;box-shadow:0 10px 30px #0002}.lv-twin{text-align:center;font-size:24px;font-weight:800;padding:14px;border-radius:16px;margin:10px 0;background:#d89e0022;display:flex;flex-direction:column;gap:4px}.lv-twin.r{background:#e21b3c;color:#fff}.lv-twin.b{background:#1368ce;color:#fff}.lv-twin small{font-size:16px;opacity:.9}.lv-hpd{margin-top:12px}.lv-hpd>summary{cursor:pointer;font-weight:700}`; document.head.appendChild(st); })();
+  const TM = { r: ["#e21b3c", "🔴", "Red · Rojo"], b: ["#1368ce", "🔵", "Blue · Azul"] };
+  const myUid = () => F() && F().auth.currentUser ? F().auth.currentUser.uid : "";
+  const teamOf = p => (L.game && L.game.tm && L.game.tm[p.id]) || p.team || "";
+  const tsum = t => L.players.filter(p => teamOf(p) === t).reduce((a, p) => a + (p.hits || 0), 0);
+  const isTeams = () => !!(L.game && L.game.teams);
+  const hplay = () => !!(L.host && L.hplayPin && L.hplayPin === L.pin);
+  function balanceTm(all) { const g = L.game, tm = Object.assign({}, g.tm || {}); const cnt = { r: 0, b: 0 }; const ps = L.players.slice().sort((a, b) => (a.joined || 0) - (b.joined || 0));
+    if (all) { shuf(ps).forEach((p, i) => { tm[p.id] = i % 2 ? "b" : "r"; }); return tm; }
+    ps.forEach(p => { const t = tm[p.id] || p.team; if (t) cnt[t]++; }); ps.forEach(p => { if (!(tm[p.id] || p.team)) { const t = cnt.r <= cnt.b ? "r" : "b"; tm[p.id] = t; cnt[t]++; } }); return tm; }
+  function teamWin() { const r = tsum("r"), b = tsum("b"); return `<div class="lv-twin ${r === b ? "" : r > b ? "r" : "b"}">${r === b ? "🤝 It's a draw! · ¡Empate!" : `🏆 ${TM[r > b ? "r" : "b"][1]} ${TM[r > b ? "r" : "b"][2]} wins! · ¡Gana!`}<small>🔴 ${r} – ${b} 🔵</small></div>`; }
+  function teamBoard(big) { if (!isTeams()) return ""; const r = tsum("r"), b = tsum("b"), lead = r === b ? "" : r > b ? "r" : "b";
+    return `<div class="lv-tsb${big ? " big" : ""}"><div class="r${lead === "r" ? " lead" : ""}"><span>🔴</span><b>Red</b><em>${r}</em></div><i>⚽</i><div class="b${lead === "b" ? " lead" : ""}"><em>${b}</em><b>Blue</b><span>🔵</span></div></div>`; }
+  function teamCols(host) { const col = t => { const ps = L.players.filter(p => teamOf(p) === t); return `<div class="lv-tcol ${t}"><h3>${TM[t][1]} ${TM[t][2]} <small>${ps.length}</small></h3><div class="lv-names">${ps.map(p => host ? `<button type="button" class="chip sm" data-lv="mv" data-v="${esc(p.id)}" title="Move to the other team · Cambiar de equipo">${esc(p.name)} ⇄</button>` : `<span>${esc(p.name)}</span>`).join("") || '<span class="sub">—</span>'}</div></div>`; };
+    const none = L.players.filter(p => !teamOf(p)); return `<div class="lv-teams">${col("r")}${col("b")}</div>${none.length ? `<p class="sub">No team yet · Sin equipo: ${none.map(p => host ? `<button type="button" class="chip sm" data-lv="mv" data-v="${esc(p.id)}">${esc(p.name)} →</button>` : esc(p.name)).join(" ")}</p>` : ""}`; }
+  let STAD = false, STADF = null;
+  function stadium() { if (STAD) return; STAD = true; const pos = {};
+    STADF = () => { const cv = document.getElementById("lv-stad"); if (cv && L.host && L.game && L.game.state === "race") { const W = cv.clientWidth || 600, H = Math.round(W * .62), d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv.style.height = H + "px"; }
+        const x = cv.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); for (let i = 0; i < 12; i++) { x.fillStyle = i % 2 ? "#2f8a3e" : "#34953f"; x.fillRect(i * W / 12, 0, W / 12, H); }
+        x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.strokeRect(6, 6, W - 12, H - 12); x.beginPath(); x.moveTo(W / 2, 6); x.lineTo(W / 2, H - 6); x.stroke(); x.beginPath(); x.arc(W / 2, H / 2, H * .14, 0, 7); x.stroke(); x.strokeRect(6, H * .3, W * .1, H * .4); x.strokeRect(W - 6 - W * .1, H * .3, W * .1, H * .4);
+        x.fillStyle = "#fff"; x.fillRect(0, H * .4, 8, H * .2); x.fillRect(W - 8, H * .4, 8, H * .2);
+        const t = now(); L.players.forEach((p, i) => { const c = p.cx; if (!c || c.g !== "zs" || t - c.t > 10000) return; const tm = teamOf(p), side = tm === "b" ? -1 : 1;
+          // the zombie field is vertical (goal at the top); on the stadium Red attacks to the right and Blue to the left
+          const fx = 1 - c.y / 650, fy = c.x / 500, tx = side > 0 ? 20 + fx * (W - 40) : W - 20 - fx * (W - 40), ty = 16 + fy * (H - 32);
+          const bfx = 1 - (c.by || c.y) / 650, bfy = (c.bx || c.x) / 500, tbx = side > 0 ? 20 + bfx * (W - 40) : W - 20 - bfx * (W - 40), tby = 16 + bfy * (H - 32);
+          const q = pos[p.id] || (pos[p.id] = { x: tx, y: ty, bx: tbx, by: tby }); q.x += (tx - q.x) * .05; q.y += (ty - q.y) * .05; q.bx += (tbx - q.bx) * .05; q.by += (tby - q.by) * .05;
+          x.fillStyle = "#fff"; x.beginPath(); x.arc(q.bx, q.by, 5, 0, 7); x.fill(); x.strokeStyle = "#111"; x.lineWidth = 1; x.stroke();
+          const col = TM[tm] ? TM[tm][0] : ["#8e44ad", "#d35400", "#16a085", "#2c3e50"][i % 4]; x.fillStyle = col; x.fillRect(q.x - 7, q.y + 2, 14, 12); x.fillStyle = "#f1c27d"; x.beginPath(); x.arc(q.x, q.y - 8, 11, 0, 7); x.fill(); x.strokeStyle = col; x.lineWidth = 3; x.stroke();
+          x.font = "700 12px system-ui"; x.textAlign = "center"; x.fillStyle = "#fff"; x.strokeStyle = "#0009"; x.lineWidth = 3; const nm = String(p.name || "").split(" ")[0]; x.strokeText(nm, q.x, q.y - 24); x.fillText(nm, q.x, q.y - 24); }); } };
+    const f = () => { STADF(); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  async function hostPlay() { const fb = F(); if (!fb || !L.pin) return; const uid = myUid(), ref = fb.doc(fb.db, "live", L.pin, "players", uid);
+    try { const old = await fb.getDoc(ref); if (!old.exists()) { const ch = CH[Math.floor(Math.random() * 12)]; const cnt = { r: 0, b: 0 }; L.players.forEach(p => { const t = teamOf(p); if (t) cnt[t]++; });
+        await fb.setDoc(ref, { name: String(window.TD_ME || "Teacher"), score: 0, ans: {}, joined: now(), gold: 0, fx: [], ev: [], ch, chs: [ch], team: cnt.r <= cnt.b ? "r" : "b" }); }
+      const d = await fb.getDoc(ref); L.me = d.exists() ? d.data() : { name: String(window.TD_ME || "Teacher"), score: 0 }; L.hplayPin = L.pin; L.qRecv = L.game && L.game.qAt || now(); draw(); } catch (e) { L.err = "Could not join as a player. · No se pudo entrar como jugador."; draw(); } }
   function stop() { L.uns.forEach(u => { try { u(); } catch (e) { } }); L.uns = []; clearInterval(L.tick); L.tick = null; }
   let roster = null;
   async function loadRoster() { if (roster || !F()) return; try { const fb = F(); const qs = await fb.getDocs(fb.collection(fb.db, "roster")); roster = []; qs.forEach(d => { const v = d.data(); if (v.name && v.role !== "teacher") roster.push(v.name); }); roster.sort(); draw(); } catch (e) { roster = []; } }
@@ -197,7 +235,7 @@
     L.busy = true; draw();
     const pin = String(100000 + Math.floor(Math.random() * 900000));
     try {
-      await fb.setDoc(fb.doc(fb.db, "live", pin), { host: fb.auth.currentUser.uid, kind: "race", game: c.games[0], games: c.games, wl: JSON.stringify(wl), wsrc: c.wsrc, dur: c.dur, state: "lobby", qi: -1, qAt: 0, secs: 0, lv: c.wkind === "course" ? "B1" : c.lv, lvTxt, title, mode: c.mode || "classic", allow: c.allow || [], qs: "[]", tx: "[]", created: now() });
+      await fb.setDoc(fb.doc(fb.db, "live", pin), { host: fb.auth.currentUser.uid, kind: "race", game: c.games[0], games: c.games, wl: JSON.stringify(wl), wsrc: c.wsrc, dur: c.dur, state: "lobby", qi: -1, qAt: 0, secs: 0, lv: c.wkind === "course" ? "B1" : c.lv, lvTxt, title, mode: c.mode || "classic", allow: c.allow || [], qs: "[]", tx: "[]", teams: !!(c.zteams && c.games.includes("zs")), tm: {}, created: now() });
       L.pin = pin; L.host = true; L.err = ""; watchHost();
     } catch (e) { L.err = "Could not create the game. · No se pudo crear el juego. " + (e.code || ""); }
     L.busy = false; draw();
@@ -245,7 +283,7 @@
   function hostAuto() { if (L.host && SESS[L.pin]) hostAutoS(SESS[L.pin]); }
   async function setStateS(s, o) { if (s.setting) return; s.setting = true; const fb = F(); try { await fb.setDoc(fb.doc(fb.db, "live", s.pin), o, { merge: true }); } catch (e) { } s.setting = false; }
   function setState(o) { return setStateS(SESS[L.pin] || (SESS[L.pin] = { pin: L.pin, game: L.game, players: L.players, uns: [], setting: false }), o); }
-  async function closeGame() { const fb = F(); const pin = L.pin, s = SESS[pin], pl = (s ? s.players : L.players).slice(); if (s) { s.uns.forEach(u => { try { u(); } catch (e) { } }); delete SESS[pin]; } saveHosted(); Object.assign(L, { pin: null, host: false, game: null, players: [] }); draw(); try { for (const p of pl) await fb.deleteDoc(fb.doc(fb.db, "live", pin, "players", p.id)); await fb.deleteDoc(fb.doc(fb.db, "live", pin)); } catch (e) { } }
+  async function closeGame() { const fb = F(); const pin = L.pin; if (L.hplayPin === pin) { L.hplayPin = null; L.me = null; try { GAMES.stopLive(); } catch (e) { } } const s = SESS[pin], pl = (s ? s.players : L.players).slice(); if (s) { s.uns.forEach(u => { try { u(); } catch (e) { } }); delete SESS[pin]; } saveHosted(); Object.assign(L, { pin: null, host: false, game: null, players: [] }); draw(); try { for (const p of pl) await fb.deleteDoc(fb.doc(fb.db, "live", pin, "players", p.id)); await fb.deleteDoc(fb.doc(fb.db, "live", pin)); } catch (e) { } }
 
   /* ---------- player ---------- */
   async function join(pin) {
@@ -402,6 +440,7 @@
       <div class="card"><h2>2 · Level or course · Nivel o curso</h2><div class="seg" style="margin-bottom:10px"><button type="button" class="chip" data-lv="wkind" data-v="level" aria-pressed="${c.wkind !== "course"}">📶 By level · Por nivel</button><button type="button" class="chip" data-lv="wkind" data-v="course" aria-pressed="${c.wkind === "course"}">📚 By course or theme · Por curso o tema</button></div>
         ${words}<p class="sub"><b>${n}</b> words · palabras${c.wkind === "course" ? "" : ` · ${c.lv}`}</p></div>
       <div class="card"><h2>3 · Time · Tiempo</h2><div class="row lv-row"><span>Minutes · Minutos</span>${[3, 5, 8, 10, 15].map(m => `<button type="button" class="chip sm" data-lv="dur" data-v="${m}" aria-pressed="${c.dur === m}">${m}</button>`).join("")}</div></div>
+      ${c.games.includes("zs") ? `<div class="card"><h2>⚽ Zombie Goal · Teams · Equipos</h2><p class="sub">Students choose a team (🔴 Red or 🔵 Blue) and every goal counts for their team. You can move players and play too. · Los alumnos eligen equipo y cada gol cuenta para su equipo. Tú puedes cambiarlos y jugar también.</p><div class="seg"><button type="button" class="chip" data-lv="zteams" data-v="1" aria-pressed="${!!c.zteams}">🔴 vs 🔵 Teams · Equipos</button><button type="button" class="chip" data-lv="zteams" data-v="" aria-pressed="${!c.zteams}">👤 Everyone for themselves · Individual</button></div></div>` : ""}
       ${players}${L.err ? `<p class="lv-err">${esc(L.err)}</p>` : ""}<button type="button" class="btn primary lv-big" data-lv="create" ${L.busy ? "disabled" : ""}>🎮 Create game · Crear juego</button>`; }
     return style + `<div class="card"><h2>Game mode · Modo de juego</h2><div class="lv-modes">
         <button type="button" class="lv-mode" data-lv="mode" data-v="classic" aria-pressed="${c.mode !== "gold"}"><span>🏁</span><b>Classic · Clásico</b><small>Fast correct answers earn more points (like Kahoot).</small></button>
@@ -425,7 +464,8 @@
       <div class="lv-way"><b>1 · PIN</b><span class="sub">App → 🎮 Live → type the PIN · escribe el PIN</span><div class="lv-bigpin">${L.pin}</div></div>
       <div class="lv-way"><b>2 · QR</b><span class="sub">Scan with the phone camera · Escanea con la cámara</span><div class="lv-qr">${qrReady ? qrSVG(url) : "…"}</div></div>
       <div class="lv-way"><b>3 · Link · Enlace</b><span class="sub">Send it on WhatsApp · Envíalo por WhatsApp</span><code class="lv-url">${esc(url)}</code><div class="lv-share"><button type="button" class="btn" data-lv="copy">📋 Copy · Copiar</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(shareText(L.pin))}" target="_blank" rel="noopener">🟢 WhatsApp</a>${navigator.share ? '<button type="button" class="btn" data-lv="share">📤 Share · Compartir</button>' : ""}</div></div></div>
-      <p><b>${L.players.length}</b> players · jugadores</p><div class="lv-names">${L.players.map(p => `<span>${isGold() && p.ch ? p.ch + " " : ""}${esc(p.name)}</span>`).join("") || '<span class="sub">Waiting for players… · Esperando…</span>'}</div>
+      <p><b>${L.players.length}</b> players · jugadores</p>${isTeams() ? `${teamCols(true)}<div class="row lv-row"><button type="button" class="chip sm" data-lv="bal">🔀 Mix teams · Revolver equipos</button><span class="sub">Tap a name to move it · Toca un nombre para cambiarlo de equipo</span></div>` : `<div class="lv-names">${L.players.map(p => `<span>${isGold() && p.ch ? p.ch + " " : ""}${esc(p.name)}</span>`).join("") || '<span class="sub">Waiting for players… · Esperando…</span>'}</div>`}
+      ${g.kind === "race" ? (hplay() ? `<p class="sub">✅ You are playing too · Tú también juegas${isTeams() && L.me ? ` (${TM[teamOf(Object.assign({ id: myUid() }, L.me))] ? TM[teamOf(Object.assign({ id: myUid() }, L.me))][2] : ""})` : ""}</p>` : `<button type="button" class="btn" data-lv="hplay">🎮 Play too · Jugar también</button>`) : ""}
       <button type="button" class="btn primary lv-big" data-lv="start" ${L.players.length ? "" : "disabled"}>▶ Start · Empezar (${g.kind === "race" ? g.dur + " min" : g.Q.length + " questions"})</button></div>`; }
     if (g.state === "race") return raceHostHTML(head);
     const q = g.Q[g.qi];
@@ -434,7 +474,7 @@
       return head + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span></div>${qBlock(q, true)}${INTER(q) ? `<div class="lv-answer">✅ ${esc(q.w)}<small>${L.players.filter(p => p.ans && p.ans[g.qi] && p.ans[g.qi].o === q.a).length} solved · resolvieron &nbsp; ❌ ${L.players.filter(p => !(p.ans && p.ans[g.qi] && p.ans[g.qi].o === q.a)).length}</small></div>` : ""}<div class="lv-bars" ${INTER(q) ? 'style="display:none"' : ""}>${q.o.map((o, i) => `<div class="${i === q.a ? "ok" : "no"}"><i style="height:${Math.round(cnt[i] / mx * 100)}%;background:${COLS[i]}"></i><b>${cnt[i]}</b><span>${SH[i]} ${esc(o)}${i === q.a ? " ✓" : ""}</span></div>`).join("")}</div>
         ${isGold() ? feedHTML() : ""}<h3>🏆 Top 5</h3>${board(5)}<button type="button" class="btn primary lv-big" data-lv="next">${g.qi + 1 < g.Q.length ? "Next question · Siguiente ▶" : "🏁 Final results · Resultados"}</button>`; }
     if (g.state === "end") { const r = rank();
-      return head + `<div class="lv-podium">${[1, 0, 2].map(i => r[i] ? `<div class="p${i + 1}">${isGold() && r[i].ch ? `<i class="lv-bigch">${r[i].ch}</i>` : ""}<b>${esc(r[i].name)}</b><em>${sc(r[i])} ${unit()}</em><span>${i + 1}</span></div>` : "<div></div>").join("")}</div>${board(50)}${g.kind === "race" ? progHTML() : ""}
+      return head + (isTeams() ? teamWin() : "") + `<div class="lv-podium">${[1, 0, 2].map(i => r[i] ? `<div class="p${i + 1}">${isGold() && r[i].ch ? `<i class="lv-bigch">${r[i].ch}</i>` : ""}<b>${esc(r[i].name)}</b><em>${sc(r[i])} ${unit()}</em><span>${i + 1}</span></div>` : "<div></div>").join("")}</div>${board(50)}${g.kind === "race" ? progHTML() : ""}
         <div class="row"><button type="button" class="btn primary" data-lv="again">🔁 New game · Nuevo juego</button><button type="button" class="btn ghost" data-lv="close">✕ Close · Cerrar</button></div>`; }
     return head;
   }
@@ -442,7 +482,8 @@
     const g = L.game, me = String(window.TD_ME || "");
     if (!g) return `<div class="card lv-wait"><p>The game was closed by the teacher. · El maestro cerró el juego.</p><button type="button" class="btn" data-lv="leave">OK</button></div>`;
     const top = `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span>${isGold() && L.me && L.me.ch ? `<i class="lv-ch">${L.me.ch}</i> ` : ""}<b>${esc(me)}</b> · ${L.me ? sc(meP()) : 0} ${unit()}</span></div>`;
-    if (g.state === "lobby") return top + `<div class="card lv-wait"><div class="lv-spin">🎮</div><h2>You're in! · ¡Ya entraste!</h2><p>Wait for the teacher to start. · Espera a que el maestro empiece.</p>${g.kind === "race" ? `<p><b>${esc(rgList(g.games || [g.game]))} · ${esc(g.lvTxt || g.lv)}</b></p>` : ""}<p class="sub">${L.players.length} players · jugadores</p></div>`;
+    if (g.state === "lobby") return top + `<div class="card lv-wait"><div class="lv-spin">🎮</div><h2>You're in! · ¡Ya entraste!</h2><p>Wait for the teacher to start. · Espera a que el maestro empiece.</p>${g.kind === "race" ? `<p><b>${esc(rgList(g.games || [g.game]))} · ${esc(g.lvTxt || g.lv)}</b></p>` : ""}<p class="sub">${L.players.length} players · jugadores</p>
+      ${isTeams() ? (() => { const mt = teamOf(meP()); return `<h3>⚽ Choose your team · Elige tu equipo</h3><div class="lv-tpick">${["r", "b"].map(t => `<button type="button" class="lv-tbtn ${t}" data-lv="team" data-v="${t}" aria-pressed="${mt === t}">${TM[t][1]} ${TM[t][2]}${mt === t ? " ✓" : ""}</button>`).join("")}</div>${g.tm && g.tm[myUid()] ? `<p class="sub">Your teacher put you in this team · Tu maestro te puso en este equipo</p>` : ""}${teamCols(false)}`; })() : ""}</div>`;
     const q = g.Q[g.qi], a = L.me && L.me.ans && L.me.ans[g.qi];
     if (g.state === "q") return top + `<div class="lv-qhead"><span>${g.qi + 1}/${g.Q.length}</span><span class="lv-timer" id="lv-time">${g.secs}</span></div>${INTER(q) && !a ? "" : qBlock(q)}${a && isGold() ? (a.o === q.a ? chestHTML() : `<div class="card lv-res no"><h2>❌ Not this time · Esta vez no</h2><p>No chest this time. Answer: <b>${esc(q.o[q.a])}</b></p></div>`) : a ? `<div class="card lv-wait"><h2>${INTER(q) ? (a.o === q.a ? "✅ Solved! · ¡Resuelto!" : "❌ Not this time · Esta vez no") : "Answer sent ✔ · Respuesta enviada"}</h2><p>Wait for the others… · Espera a los demás…</p></div>` : INTER(q) ? `<div class="card lv-pz">${pzHTML(q)}</div>` : `<div class="lv-opts">${q.o.map((o, i) => `<button type="button" class="lv-opt" style="background:${COLS[i]}" data-lv="ans" data-v="${i}"><span>${SH[i]}</span>${esc(o)}</button>`).join("")}</div>`}`;
     if (g.state === "reveal") { const ok = a && a.o === q.a; const pos = rank().findIndex(p => p.name === me) + 1;
@@ -450,7 +491,7 @@
       if (isGold()) return top + `<div class="card lv-res ${ok ? "ok" : "no"}"><h2>${a ? ok ? "✅ Correct!" : "❌ Not this time · Esta vez no" : "⏰ Time's up · Se acabó el tiempo"}</h2><p>Answer · Respuesta: <b>${esc(q.o[q.a])}</b>${q.es ? ` (${esc(q.es)})` : ""}</p><p>You are <b>#${pos || "–"}</b> of ${L.players.length}</p></div>${board(5, me)}`;
       return top + `<div class="card lv-res ${ok ? "ok" : "no"}"><h2>${a ? ok ? "✅ Correct! · ¡Correcto!" : "❌ Not this time · Esta vez no" : "⏰ Time's up · Se acabó el tiempo"}</h2>${a ? `<p>+${a.p} points</p>` : ""}<p>Answer · Respuesta: <b>${esc(q.o[q.a])}</b>${q.es ? ` (${esc(q.es)})` : ""}</p><p>You are <b>#${pos || "–"}</b> of ${L.players.length}</p></div>`; }
     if (g.state === "end") { const pos = rank().findIndex(p => p.name === me) + 1;
-      return top + `<div class="card lv-res ok"><h2>${pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : "🎉"} You finished #${pos} · Quedaste en el lugar ${pos}</h2><p>${L.me ? sc(meP()) : 0} ${isGold() ? "🪙 gold" : "points"}</p>${isGold() && L.me && L.me.chs ? `<p>Your characters · Tus personajes: <span class="lv-bigch">${L.me.chs.join(" ")}</span></p>` : ""}</div>${board(10, me)}<button type="button" class="btn" data-lv="leave">Exit · Salir</button>`; }
+      return top + (isTeams() ? teamWin() : "") + `<div class="card lv-res ok"><h2>${pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : "🎉"} You finished #${pos} · Quedaste en el lugar ${pos}</h2><p>${L.me ? sc(meP()) : 0} ${isGold() ? "🪙 gold" : "points"}</p>${isGold() && L.me && L.me.chs ? `<p>Your characters · Tus personajes: <span class="lv-bigch">${L.me.chs.join(" ")}</span></p>` : ""}</div>${board(10, me)}<button type="button" class="btn" data-lv="leave">Exit · Salir</button>`; }
     return top;
   }
   function joinHTML() {
@@ -479,23 +520,29 @@
     RC = { opts: [roll(), roll(), roll()], pick: null, target: null }; try { GAMES.pause(true); } catch (e) { } draw();
   }
   function raceTop() { const g = L.game, me = String(window.TD_ME || ""), pos = rank().findIndex(p => p.name === me) + 1;
-    return `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span class="lv-rclock">⏱ <b id="lv-rtime">${clockS(L.qRecv + g.dur * 60000 - now())}</b></span><span>${isGold() && L.me && L.me.ch ? `<i class="lv-ch">${L.me.ch}</i> ` : ""}<b>${esc(me)}</b> · ${L.me ? sc(meP()) : 0} ${unit()} · #${pos || "–"}</span></div>`; }
+    return (isTeams() ? teamBoard(false) : "") + `<div class="row lv-top"><span class="lv-pin">PIN <b>${L.pin}</b></span><span class="lv-rclock">⏱ <b id="lv-rtime">${clockS((L.host ? g.qAt : L.qRecv) + g.dur * 60000 - now())}</b></span><span>${isGold() && L.me && L.me.ch ? `<i class="lv-ch">${L.me.ch}</i> ` : ""}<b>${esc(me)}</b> · ${L.me ? sc(meP()) : 0} ${unit()} · #${pos || "–"}</span></div>`; }
   function miniRank() {
     const r = rank(), me = String(window.TD_ME || ""); if (r.length < 2) return ""; const mx = Math.max(1, sc(r[0])); const pos = r.findIndex(p => p.name === me);
     const show = r.slice(0, 5); if (pos >= 5) show.push(r[pos]);
     return `<details class="lv-mini" ${MINI ? "open" : ""}><summary>🏆 Ranking · Posiciones — you are #${pos + 1 || "–"} of ${r.length}</summary>${show.map(p => { const i = r.indexOf(p); return `<div class="lv-mr${p.name === me ? " me" : ""}"><span>${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)}</span><b>${esc(p.name)}</b><i style="width:${Math.max(4, Math.round(sc(p) / mx * 100))}%"></i><em>${sc(p)}</em></div>`; }).join("")}</details>`;
   }
   let MINI = !(window.matchMedia && matchMedia("(pointer:coarse)").matches); document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("lv-mini")) MINI = e.target.open; }, true);
-  function pushPeers() { if (!window.GAMES || !GAMES.peers || L.host) return; const uid = F() && F().auth.currentUser ? F().auth.currentUser.uid : ""; GAMES.peers(L.players.filter(p => p.id !== uid).map(p => ({ id: p.id, name: p.name, ch: isGold() && p.ch ? p.ch + " " : "", cx: p.cx })));
+  function pushPeers() { if (!window.GAMES || !GAMES.peers || (L.host && !hplay())) return; const uid = myUid(); GAMES.peers(L.players.filter(p => p.id !== uid).map(p => ({ id: p.id, name: p.name, ch: isGold() && p.ch ? p.ch + " " : "", cx: p.cx, tm: isTeams() ? teamOf(p) : "" })));
+    if (GAMES.zteam) GAMES.zteam(isTeams() ? { on: true, r: tsum("r"), b: tsum("b"), mine: teamOf(meP()) } : null);
     const n = L.players.length, done = L.players.reduce((a, p) => a + (p.found || []).length, 0); GAMES.team({ done, goal: Math.max(20, n * 12), n }); }
   function raceDraw(s) {
     const g = L.game; let box = document.getElementById("lv-race");
     if (!box) { s.innerHTML = `<div id="lv-race"><div id="lv-rtop"></div><div id="lv-rgame"></div><div id="lv-rchest"></div></div>`; box = document.getElementById("lv-race"); }
     const el = document.getElementById("lv-rgame"), st = window.GAMES && GAMES.state();
-    if (window.GAMES && (!st.live || st.live.el !== el)) { let wl = null; try { wl = JSON.parse(g.wl || "[]"); } catch (e) { } GAMES.startLive({ el, games: g.games || [g.game], words: wl, lv: g.lv, src: g.wsrc, label: g.lvTxt || g.lv, on: onHit, pos: o => { if (L.pin && !L.host) wsave({ cx: o }); }, onRound: (gn, th) => { const now2 = `${gn} · ${th}`; L.me = Object.assign({}, L.me || {}, { now: now2 }); wsave({ now: now2 }); } }); }
+    if (window.GAMES && (!st.live || st.live.el !== el)) { let wl = null; try { wl = JSON.parse(g.wl || "[]"); } catch (e) { } GAMES.startLive({ el, games: g.games || [g.game], words: wl, lv: g.lv, src: g.wsrc, label: g.lvTxt || g.lv, on: onHit, pos: o => { if (L.pin && (!L.host || hplay())) wsave({ cx: o }); }, onRound: (gn, th) => { const now2 = `${gn} · ${th}`; L.me = Object.assign({}, L.me || {}, { now: now2 }); wsave({ now: now2 }); } }); }
     document.getElementById("lv-rtop").innerHTML = raceTop() + miniRank(); pushPeers();
     const c = document.getElementById("lv-rchest"); c.innerHTML = RC ? `<div class="lv-rmodal"><div>${chestHTML()}</div></div>` : "";
   }
+  function hostPlayDraw(s) { let box = document.getElementById("lv-hp");
+    if (!box) { s.innerHTML = `<div id="lv-hp"><div id="lv-race"><div id="lv-rtop"></div><div id="lv-rgame"></div><div id="lv-rchest"></div></div><div id="lv-hpinfo"></div></div>`; }
+    const st = document.getElementById("lv-race"), a = document.activeElement; raceDraw(st);
+    document.getElementById("lv-hpinfo").innerHTML = `<details class="card lv-hpd" ${HPD ? "open" : ""}><summary>📺 Teacher view: pitch, teams and leaderboard · Vista del maestro</summary>${html()}</details>`; if (STADF) STADF(); }
+  let HPD = true; document.addEventListener("toggle", e => { if (e.target && e.target.classList && e.target.classList.contains("lv-hpd")) HPD = e.target.open; }, true);
   function progHTML() {
     const rows = rank(); if (!rows.length) return "";
     return `<h3>📋 Progress of each student · Avance de cada alumno</h3><div class="lv-prog">${rows.map(p => { const f = p.found || [], m = p.missed || [];
@@ -506,13 +553,16 @@
     return `<div class="lv-mission"><b>🤝 Class mission · Misión de la clase: ${done}/${goal}</b><div class="lv-mbar"><i style="width:${k}%"></i></div><small>Every right answer from any student counts · Cada respuesta correcta de cualquier alumno cuenta</small></div>`; }
   function raceHostHTML(head) { const g = L.game;
     return head + `<div class="lv-rhost"><div class="lv-rbig"><span>${esc(rgList(g.games || [g.game]))} · ${esc(g.lvTxt || g.lv)}</span><b id="lv-rtime">${clockS(g.qAt + g.dur * 60000 - now())}</b><small>Students are playing on their phones · Los alumnos juegan en su celular · ${g.mode === "gold" ? "🪙 Gold Quest: a chest after every word" : "🏁 +100 per word"}</small></div>
+      ${isTeams() ? teamBoard(true) : ""}${(g.games || [g.game]).includes("zs") ? (stadium(), `<h3>🏟️ Live pitch · Cancha en vivo</h3><canvas id="lv-stad" class="lv-stad" aria-label="Live view of every student's Zombie Goal player"></canvas>`) : ""}
+      ${hplay() ? "" : `<button type="button" class="btn" data-lv="hplay">🎮 Play too · Jugar también</button>`}${isTeams() ? `<h3>👥 Teams · Equipos</h3>${teamCols(true)}` : ""}
       ${missionHTML()}${feedHTML()}<h3>🏆 Leaderboard · Posiciones</h3>${board(15)}${progHTML()}<button type="button" class="btn primary lv-big" data-lv="next">🏁 Finish now · Terminar</button></div>`; }
   function draw() {
     const s = document.getElementById("v-live"); if (!s) return;
     if (L.pin && !L.host && L.game && L.game.state === "race") { raceDraw(s); return; }
+    if (hplay() && L.game && L.game.state === "race") { hostPlayDraw(s); return; }
     try { if (window.GAMES && GAMES.state().live) GAMES.stopLive(); } catch (e) { } RC = null;
     const a = document.activeElement, keep = a && a.id === "lv-pin" ? a.value : null;
-    s.innerHTML = html();
+    s.innerHTML = html(); if (STADF) STADF();
     if (keep != null) { const i = document.getElementById("lv-pin"); if (i) { i.value = keep; i.focus(); } }
   }
   window.LIVE = { draw, build: c => ({ qs: buildQuestions(c), tx: TX }), sources };
@@ -530,6 +580,11 @@
     else if (a === "wc") { const v = b.dataset.v, i = c.wcourse.indexOf(v); if (i < 0) c.wcourse.push(v); else c.wcourse.splice(i, 1); store(); draw(); }
     else if (a === "wsrc") { c.wsrc = b.dataset.v; store(); draw(); }
     else if (a === "dur") { c.dur = +b.dataset.v; store(); draw(); }
+    else if (a === "zteams") { c.zteams = !!b.dataset.v; store(); draw(); }
+    else if (a === "team") { if (!L.pin || L.host) return; L.me = Object.assign({}, L.me || {}, { team: b.dataset.v }); wsave({ team: b.dataset.v }); if (L.game && L.game.tm && L.game.tm[myUid()]) { /* the teacher's choice wins */ } draw(); }
+    else if (a === "mv") { if (!L.host || !L.game) return; const p = L.players.find(x => x.id === b.dataset.v); if (!p) return; const cur = teamOf(p), nx = cur === "r" ? "b" : "r"; const tm = Object.assign({}, L.game.tm || {}, { [p.id]: nx }); L.game.tm = tm; setState({ tm }); draw(); }
+    else if (a === "bal") { if (!L.host || !L.game) return; const tm = balanceTm(true); L.game.tm = tm; setState({ tm }); draw(); }
+    else if (a === "hplay") hostPlay();
     else if (a === "chest") pickChest(+b.dataset.v);
     else if (a === "pz") pzTap(+b.dataset.v);
     else if (a === "pzk") pzKey(b.dataset.v);
@@ -540,7 +595,7 @@
     else if (a === "n" || a === "secs") { c[a] = +b.dataset.v; store(); draw(); }
     else if (a === "allow") { c.allow = c.allow || []; const i = c.allow.indexOf(b.dataset.v); if (i < 0) c.allow.push(b.dataset.v); else c.allow.splice(i, 1); store(); draw(); }
     else if (a === "create") create();
-    else if (a === "start" || a === "next") { try { speechSynthesis.cancel(); } catch (e) { } const g = L.game; if (!g) return; if (g.kind === "race") { setState(g.state === "lobby" ? { state: "race", qAt: now() } : { state: "end" }); return; } if (g.qi + 1 >= g.Q.length) setState({ state: "end" }); else { const nq = g.Q[g.qi + 1]; if (nq.k) loadFor(nq.k); setState({ state: "q", qi: g.qi + 1, qAt: now() }); } }
+    else if (a === "start" || a === "next") { try { speechSynthesis.cancel(); } catch (e) { } const g = L.game; if (!g) return; if (g.kind === "race") { setState(g.state === "lobby" ? Object.assign({ state: "race", qAt: now() }, g.teams ? { tm: balanceTm(false) } : {}) : { state: "end" }); return; } if (g.qi + 1 >= g.Q.length) setState({ state: "end" }); else { const nq = g.Q[g.qi + 1]; if (nq.k) loadFor(nq.k); setState({ state: "q", qi: g.qi + 1, qAt: now() }); } }
     else if (a === "close") { if (L.host) closeGame(); }
     else if (a === "sess") { focusS(b.dataset.v); window.scrollTo(0, 0); }
     else if (a === "newg") { Object.assign(L, { pin: null, host: false, game: null, players: [], err: "" }); draw(); window.scrollTo(0, 0); }
