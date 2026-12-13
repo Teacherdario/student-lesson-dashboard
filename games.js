@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0, zip: 0, mz: 0, typ: 0 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0, zip: 0, mz: 0, typ: 0, zs: 0 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" || id === "zs" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -78,6 +78,7 @@
     ["snp", "🎯", "Word Sniper", "Francotirador", "Look through the scope and hit the bandit holding the right English word. Hold your breath, mind the wind!"],
     ["zip", "⚡", "Turbo Zip", "Súper velocidad", "Run super fast with Zip! Dash through the box with the right English word for a boost. Collect stars, jump on bots."],
     ["mz", "🌀", "Word Maze 3D", "Laberinto 3D", "Tilt the 3D board and roll the ball onto the pad with the right English word. Watch out for holes!"],
+    ["zs", "⚽", "Zombie Goal", "Gol zombi", "Big-head soccer RPG: dribble past zombies and score in the goal with the right English word. Level up as you play!"],
     ["typ", "⌨️", "Word Typer", "Escribe y dispara", "Words fall with their English and Spanish translation. Type them fast to shoot them down. Phone keyboard included!"],
     ["kart", "🏎️", "Verb Kart", "Carrera de verbos", "Kart race! Drive through the gate with the English verb for a turbo. Beat 5 rivals in 3 laps!"],
     ["pkart", "🏁", "Phrasal Kart", "Carrera de phrasal verbs", "Kart race with phrasal verbs: the right gate gives you a turbo, the wrong one makes you spin!"],
@@ -314,7 +315,7 @@
     const render = () => { const c = root() && root().querySelector("#gm-cv"); if (c && G.st && G.st.paint) G.st.paint(c); };
     requestAnimationFrame(f); return { stop() { alive = false; } };
   }
-  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ"];
+  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ", "zs"];
   const PHONE = () => matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) < 820;
   const FULL = () => document.body.classList.contains("gm-full");
   /* canvas size that always fits the screen (phone: everything visible without scrolling) */
@@ -1481,8 +1482,95 @@
     if (b.dataset.tym) { if (G.live) return; TYMODE = b.dataset.tym; if (G.arc) G.arc.stop(); flashMsg = ""; typNew(); draw(); return; }
     if (G.st.done) return; const k = b.dataset.tk; if (k === "drop") typDrop(); else typKey(k); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 90); });
   (function () { const st = document.createElement("style"); st.textContent = `.gm-pad.gm-kb,body.gm-full .gm-pad.gm-kb{display:flex!important;flex-direction:column;gap:6px;padding:6px 2px;margin:4px 0 0;position:static!important;width:auto!important;max-width:560px;margin-left:auto;margin-right:auto;opacity:1!important;pointer-events:auto;user-select:none;-webkit-user-select:none}.gm-pad.gm-kb .gm-kr{display:flex;gap:4px;justify-content:center}body .gm-pad.gm-kb button{flex:1 1 0;max-width:42px;min-width:0;width:auto;height:44px;border-radius:8px;border:1px solid var(--line,#ccd);background:var(--surface,#fff);color:var(--ink,#111);font:600 18px system-ui;padding:0;opacity:1;touch-action:manipulation;margin:0}body .gm-pad.gm-kb button.w{max-width:56px;flex:1.4 1 0}body .gm-pad.gm-kb button.sp{max-width:none;flex:1 1 auto;font-size:14px}body .gm-pad.gm-kb button.on{background:var(--accent,#1f4e9c);color:#fff}.gm-tym{flex-wrap:wrap}body.gm-full .gm-tym .gm-src{font-size:13px;padding:4px 10px;min-height:32px}`; document.head.appendChild(st); })();
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew, zip: zipNew, mz: mzNew, typ: typNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML, zip: zipHTML, mz: mzHTML, typ: typHTML };
+  /* ---- ⚽ Zombie Goal: big-head soccer RPG. Dribble past zombies and kick into the goal with the right word. Level up as you score. ---- */
+  const ZVW = 500, ZVH = 650, ZGX = [95, 250, 405], ZGW = 118;
+  const ZSK = { up: 0, down: 0, left: 0, right: 0 };
+  function zsPool() { const p = cmdPool().filter(v => v && v.w && v.es && v.w.length <= 14 && String(v.es).length <= 26); const seen = new Set(); return p.filter(v => { const k = v.w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
+  function zsNew() { curName(); const s = G.st = { pool: zsPool(), score: 0, lives: 3, right: 0, xp: 0, lvl: 1, combo: 0, wave: 1, t: 0, parts: [], pops: [], shake: 0,
+      p: { x: 250, y: 560, vx: 0, vy: 0, dx: 0, dy: -1, stun: 0, inv: 0, run: 0 }, b: { x: 250, y: 535, vx: 0, vy: 0, own: true, cd: 0 }, zs: [], joy: null, kickT: 0, q: null, opts: [], goalT: 0 };
+    zsQ(s); zsSpawn(s, 2); s.paint = zsPaint; G.arc = arcLoop(zsStep, () => 33); }
+  function zsQ(s) { const v = pickR(s.pool); if (!v) return; const others = shuf(s.pool.filter(o => o.w !== v.w && o.es !== v.es)).slice(0, 2); s.q = v; s.opts = shuf([v, ...others]);
+    flashMsg = `⚽ ${v.es}  →  ?`; setTxt("gm-fm", esc(flashMsg)); }
+  function zsSpawn(s, n) { for (let i = 0; i < n; i++) { const side = Math.random() < .5; s.zs.push({ x: side ? 30 + Math.random() * 120 : 350 + Math.random() * 120, y: 140 + Math.random() * 220, ko: 0, ph: Math.random() * 6, hue: Math.floor(Math.random() * 3) }); } }
+  function zsKick() { const s = G.st; if (!s || s.done || G.paused || G.game !== "zs") return; const b = s.b, p = s.p; if (!b.own || p.stun > 0) return;
+    const m = Math.hypot(p.dx, p.dy) || 1, pw = 560 + s.lvl * 22; b.own = false; b.cd = .35; b.vx = p.dx / m * pw; b.vy = p.dy / m * pw; s.kickT = .25;
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const k = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; k.type = "triangle"; k.frequency.setValueAtTime(180, t); k.frequency.exponentialRampToValueAtTime(70, t + .12); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); k.connect(g); g.connect(AC.destination); k.start(t); k.stop(t + .15); } catch (e) { } }
+  window.TD_ZS = () => G.game === "zs" ? G.st : null;
+  function zsHurt(s, why) { const p = s.p; if (p.inv > 0) return; s.lives--; p.inv = 1.6; p.stun = .5; s.combo = 0; s.shake = 8; setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives)));
+    if (s.b.own) { s.b.own = false; s.b.cd = .6; const a = Math.random() * 6.28; s.b.vx = Math.cos(a) * 260; s.b.vy = Math.sin(a) * 260; }
+    if (s.lives <= 0) { finish(s.score, `${s.right} goals ⚽ · Level ${s.lvl} · Wave ${s.wave}`); draw(); } }
+  function zsGoal(s, i) { const o = s.opts[i], ok = o === s.q, v = s.q, lbl = `${v.es} = ${v.w}`; s.goalT = 1.2;
+    if (ok) { s.right++; s.combo++; const mult = 1 + Math.min(4, Math.floor(s.combo / 3)), pts = 100 * mult; s.score += pts; s.xp += 25; boomAt(s, ZGX[i], 30, "#ffd54a", 30); s.pops.push({ t: `GOOOL! +${pts}${mult > 1 ? " ×" + mult : ""}`, x: 250, y: 300, life: 1.4, c: "#ffd54a" });
+      say(v.w); flashMsg = `✅ ${lbl}${s.combo >= 3 ? ` · 🔥 ×${mult}` : ""}`; hit(true, lbl);
+      if (s.xp >= s.lvl * 100) { s.xp -= s.lvl * 100; s.lvl++; s.pops.push({ t: `⭐ Level ${s.lvl}! Faster & stronger`, x: 250, y: 360, life: 1.8, c: "#7fffb2" }); setTxt("gm-lv", s.lvl); }
+      if (s.right % 4 === 0) { s.wave++; zsSpawn(s, 1); } }
+    else { s.combo = 0; s.pops.push({ t: `✗ ${o.w}`, x: ZGX[i], y: 90, life: 1.2, c: "#ff6b6b" }); flashMsg = `❌ ${v.es} = ${v.w} (no ${o.w})`; hit(false, lbl); zsHurt(s, "goal"); }
+    setTxt("gm-fm", esc(flashMsg)); setTxt("gm-sc", s.score); if (G.st !== s || s.done) return;
+    s.b = { x: s.p.x, y: s.p.y - 25, vx: 0, vy: 0, own: true, cd: 0 }; s.zs.forEach(z => { if (z.y > 380) z.y = 200 + Math.random() * 100; }); zsQ(s); }
+  function zsStep() { const s = G.st, dt = .033, p = s.p, b = s.b; s.t += dt; if (s.shake > 0) s.shake *= .85; if (s.goalT > 0) s.goalT -= dt; if (s.kickT > 0) s.kickT -= dt;
+    s.parts.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.life -= dt; }); s.parts = s.parts.filter(q => q.life > 0); s.pops.forEach(q => q.life -= dt); s.pops = s.pops.filter(q => q.life > 0);
+    let ix = ZSK.right - ZSK.left, iy = ZSK.down - ZSK.up; if (s.joy) { ix = s.joy.dx; iy = s.joy.dy; }
+    const il = Math.hypot(ix, iy); if (p.inv > 0) p.inv -= dt;
+    if (p.stun > 0) p.stun -= dt; else if (il > .15) { const sp = 150 + s.lvl * 10; p.x += ix / Math.max(1, il) * sp * dt; p.y += iy / Math.max(1, il) * sp * dt; p.dx = ix; p.dy = iy; p.run += dt * 10; }
+    p.x = Math.max(20, Math.min(ZVW - 20, p.x)); p.y = Math.max(60, Math.min(ZVH - 20, p.y));
+    if (b.cd > 0) b.cd -= dt;
+    if (b.own) { const m = Math.hypot(p.dx, p.dy) || 1, off = p.dy / m < -.3 ? 40 : 26; b.x = p.x + p.dx / m * off; b.y = p.y + p.dy / m * off + 6; }
+    else { b.x += b.vx * dt; b.y += b.vy * dt; const f = Math.pow(.2, dt); b.vx *= f; b.vy *= f;
+      if (b.x < 10) { b.x = 10; b.vx = Math.abs(b.vx) * .7; } if (b.x > ZVW - 10) { b.x = ZVW - 10; b.vx = -Math.abs(b.vx) * .7; } if (b.y > ZVH - 10) { b.y = ZVH - 10; b.vy = -Math.abs(b.vy) * .7; }
+      if (b.y < 26) { const gi = ZGX.findIndex(gx => Math.abs(b.x - gx) < ZGW / 2 - 8); if (gi >= 0 && b.y < 14) { zsGoal(s, gi); return; } if (gi < 0) { b.y = 26; b.vy = Math.abs(b.vy) * .7; } }
+      if (b.cd <= 0 && Math.hypot(b.x - p.x, b.y - p.y) < 30 && p.stun <= 0) b.own = true; }
+    const zsp = 34 + s.wave * 6 + s.lvl * 2;
+    for (const z of s.zs) { if (z.ko > 0) { z.ko -= dt; continue; } const tx = b.own ? p.x : b.x, ty = b.own ? p.y : b.y, d = Math.hypot(tx - z.x, ty - z.y) || 1;
+      z.x += (tx - z.x) / d * zsp * dt + Math.sin(s.t * 2 + z.ph) * 12 * dt; z.y += (ty - z.y) / d * zsp * dt;
+      if (!b.own && Math.hypot(b.x - z.x, b.y - z.y) < 26) { const bs = Math.hypot(b.vx, b.vy); if (bs > 220) { z.ko = 3.5; s.xp += 5; s.score += 15; setTxt("gm-sc", s.score); boomAt(s, z.x, z.y, "#7bdc5a", 14); s.pops.push({ t: "💥 +15", x: z.x, y: z.y - 20, life: .8, c: "#7bdc5a" }); b.vx *= -.5; b.vy *= -.5; } else { b.vx = (b.x - z.x) * 6; b.vy = (b.y - z.y) * 6; b.cd = .2; } }
+      if (Math.hypot(p.x - z.x, p.y - z.y) < 30) { zsHurt(s, "zombie"); if (G.st !== s || s.done) return; z.ko = 1.2; } }
+    for (let i = 0; i < s.zs.length; i++) for (let j = i + 1; j < s.zs.length; j++) { const a = s.zs[i], c = s.zs[j], d = Math.hypot(a.x - c.x, a.y - c.y); if (d < 34 && d > 0) { const k = (34 - d) / 2 / d; a.x -= (c.x - a.x) * k; a.y -= (c.y - a.y) * k; c.x += (c.x - a.x) * k; c.y += (c.y - a.y) * k; } } }
+  function zsHead(x, cx, cy, r, skin, hair, zombie, dir, ko) {
+    x.fillStyle = "rgba(0,0,0,.18)"; x.beginPath(); x.ellipse(cx, cy + r * 1.9, r * .9, r * .3, 0, 0, 7); x.fill();
+    x.fillStyle = zombie ? "#5b6b3a" : "#1f4e9c"; x.fillRect(cx - r * .45, cy + r * .7, r * .9, r * .9);
+    x.fillStyle = skin; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1.5; x.stroke();
+    x.fillStyle = hair; x.beginPath(); x.arc(cx, cy - r * .15, r, Math.PI * 1.05, Math.PI * 1.95); x.fill();
+    const ex = (dir || 0) * r * .18;
+    if (zombie) { x.strokeStyle = ko ? "#222" : "#c00"; x.lineWidth = 2; [-1, 1].forEach(sd => { const ox = cx + sd * r * .38 + ex, oy = cy + r * .05; if (ko) { x.beginPath(); x.moveTo(ox - 4, oy - 4); x.lineTo(ox + 4, oy + 4); x.moveTo(ox + 4, oy - 4); x.lineTo(ox - 4, oy + 4); x.stroke(); } else { x.fillStyle = "#ffeb3b"; x.beginPath(); x.arc(ox, oy, r * .17, 0, 7); x.fill(); x.fillStyle = "#c00"; x.beginPath(); x.arc(ox, oy, r * .07, 0, 7); x.fill(); } });
+      x.strokeStyle = "#2a2"; x.beginPath(); x.moveTo(cx - r * .35, cy + r * .5); for (let i = 0; i < 5; i++) x.lineTo(cx - r * .35 + i * r * .175, cy + r * (i % 2 ? .42 : .55)); x.stroke(); }
+    else { x.fillStyle = "#fff"; [-1, 1].forEach(sd => { x.beginPath(); x.arc(cx + sd * r * .36 + ex, cy + r * .02, r * .2, 0, 7); x.fill(); }); x.fillStyle = "#111"; [-1, 1].forEach(sd => { x.beginPath(); x.arc(cx + sd * r * .36 + ex * 1.6, cy + r * .04, r * .09, 0, 7); x.fill(); });
+      x.strokeStyle = "#7a2b18"; x.lineWidth = 2; x.beginPath(); x.arc(cx + ex, cy + r * .38, r * .25, .15 * Math.PI, .85 * Math.PI); x.stroke(); } }
+  function zsPaint(cv) { const s = G.st, [W, H] = arcDims(560, 1.3, 320), x = fitCv(cv, W, H), k = Math.min(W / ZVW, H / ZVH), ox = (W - ZVW * k) / 2 + (s.shake > .5 ? (Math.random() - .5) * s.shake : 0), oy = (H - ZVH * k) / 2;
+    x.fillStyle = "#1e5b2a"; x.fillRect(0, 0, W, H); x.save(); x.translate(ox, oy); x.scale(k, k);
+    for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? "#2f8a3e" : "#34953f"; x.fillRect(0, i * ZVH / 10, ZVW, ZVH / 10); }
+    x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = 3; x.strokeRect(6, 6, ZVW - 12, ZVH - 12); x.beginPath(); x.moveTo(6, ZVH * .62); x.lineTo(ZVW - 6, ZVH * .62); x.stroke(); x.beginPath(); x.arc(ZVW / 2, ZVH * .62, 55, 0, 7); x.stroke(); x.strokeRect(110, 6, 280, 110);
+    const fs = 15;
+    ZGX.forEach((gx, i) => { const o = s.opts[i]; x.fillStyle = "rgba(255,255,255,.18)"; x.fillRect(gx - ZGW / 2, 0, ZGW, 22); x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.moveTo(gx - ZGW / 2, 26); x.lineTo(gx - ZGW / 2, 0); x.moveTo(gx + ZGW / 2, 26); x.lineTo(gx + ZGW / 2, 0); x.moveTo(gx - ZGW / 2, 24); x.lineTo(gx + ZGW / 2, 24); x.stroke();
+      x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 1; for (let j = 1; j < 8; j++) { x.beginPath(); x.moveTo(gx - ZGW / 2 + j * ZGW / 8, 0); x.lineTo(gx - ZGW / 2 + j * ZGW / 8, 24); x.stroke(); }
+      if (o) { x.font = `800 ${fs}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; const t = o.w, tw = Math.min(ZGW + 20, x.measureText(t).width + 16); x.fillStyle = "#0f172aee"; x.beginPath(); x.roundRect ? x.roundRect(gx - tw / 2, 32, tw, 26, 8) : x.rect(gx - tw / 2, 32, tw, 26); x.fill(); x.fillStyle = "#fff"; x.fillText(t, gx, 46, ZGW + 12); } });
+    if (s.q) { x.font = `800 17px system-ui`; x.textAlign = "center"; const t = `🇲🇽 ${s.q.es}`, tw = x.measureText(t).width + 24; x.fillStyle = "#ffd54aee"; x.beginPath(); x.roundRect ? x.roundRect(ZVW / 2 - tw / 2, 70, tw, 30, 10) : x.rect(ZVW / 2 - tw / 2, 70, tw, 30); x.fill(); x.fillStyle = "#0f172a"; x.fillText(t, ZVW / 2, 86); }
+    s.zs.slice().sort((a, c) => a.y - c.y).forEach(z => { x.globalAlpha = z.ko > 0 ? .55 : 1; zsHead(x, z.x, z.y - 14 + (z.ko > 0 ? 6 : Math.sin(s.t * 6 + z.ph) * 1.5), 17, ["#8fbf6a", "#9ccf7a", "#7fae5c"][z.hue], "#3b4a2a", true, 0, z.ko > 0); x.globalAlpha = 1; });
+    const p = s.p, b = s.b; x.globalAlpha = p.inv > 0 && Math.floor(s.t * 10) % 2 ? .45 : 1; zsHead(x, p.x, p.y - 16 + Math.abs(Math.sin(p.run)) * -2, 19, "#f1c27d", "#3b2414", false, Math.max(-1, Math.min(1, p.dx)), false); x.globalAlpha = 1;
+    if (p.stun > 0) { x.font = "18px system-ui"; x.fillText("💫", p.x, p.y - 44); }
+    x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.ellipse(b.x, b.y + 8, 9, 3, 0, 0, 7); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(b.x, b.y, 9, 0, 7); x.fill(); x.strokeStyle = "#111"; x.lineWidth = 1.5; x.stroke(); x.fillStyle = "#111"; x.beginPath(); x.arc(b.x, b.y, 3.2, 0, 7); x.fill();
+    s.parts.forEach(q => { x.globalAlpha = Math.max(0, q.life * 1.6); x.fillStyle = q.c; x.fillRect(q.x - 3, q.y - 3, 6, 6); }); x.globalAlpha = 1;
+    s.pops.forEach(q => { x.globalAlpha = Math.min(1, q.life * 1.5); x.fillStyle = q.c; x.font = "900 22px system-ui"; x.textAlign = "center"; x.strokeStyle = "#0008"; x.lineWidth = 4; x.strokeText(q.t, q.x, q.y - (1.4 - q.life) * 30); x.fillText(q.t, q.x, q.y - (1.4 - q.life) * 30); }); x.globalAlpha = 1;
+    x.fillStyle = "#0f172acc"; x.fillRect(10, ZVH - 22, 160, 12); x.fillStyle = "#7fffb2"; x.fillRect(10, ZVH - 22, 160 * Math.min(1, s.xp / (s.lvl * 100)), 12); x.fillStyle = "#fff"; x.font = "700 11px system-ui"; x.textAlign = "left"; x.fillText(`XP · Lv ${s.lvl}`, 14, ZVH - 16);
+    x.restore();
+    if (s.joy) { x.globalAlpha = .35; x.fillStyle = "#fff"; x.beginPath(); x.arc(s.joy.ox, s.joy.oy, 46, 0, 7); x.fill(); x.globalAlpha = .7; x.beginPath(); x.arc(s.joy.ox + s.joy.dx * 40, s.joy.oy + s.joy.dy * 40, 22, 0, 7); x.fill(); x.globalAlpha = 1; }
+    if (matchMedia("(pointer:coarse)").matches) { const r = Math.min(46, W * .11), bx = W - r - 16, by = H - r - 16; x.globalAlpha = s.kickT > 0 ? .95 : .7; x.fillStyle = "#ffd54a"; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#0f172a"; x.font = `900 ${Math.floor(r * .5)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("⚽", bx, by - r * .12); x.font = `800 ${Math.floor(r * .26)}px system-ui`; x.fillText("KICK", bx, by + r * .42); s.kb = { x: bx, y: by, r }; } }
+  function zsHTML() { const s = G.st;
+    return `<div class="gm-top"><b>⚽ Zombie Goal · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>🏅 Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
+    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
+    <p class="gm-help">Dribble the ball past the zombies and kick it into the goal with the <b>English word</b> for the yellow word. Kick the ball at a zombie to knock it out. Every goal gives XP: level up to run faster and kick harder. <b>PC:</b> arrows or WASD to move, Space to kick. <b>Phone:</b> drag on the left to move, tap ⚽ KICK. · Lleva el balón entre los zombis y mete gol en la portería con la palabra correcta en inglés. Patea a los zombis para noquearlos. Cada gol da XP para subir de nivel.</p>`; }
+  document.addEventListener("keydown", ev => { if (G.game !== "zs" || !G.st || G.st.done) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; const k = ev.key.toLowerCase();
+    const m = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" }[k]; if (m) { ZSK[m] = 1; ev.preventDefault(); } else if (k === " " || k === "enter") { zsKick(); ev.preventDefault(); } });
+  document.addEventListener("keyup", ev => { const k = ev.key.toLowerCase(), m = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" }[k]; if (m) ZSK[m] = 0; });
+  (function () { let jid = null; const pos = (ev, cv) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    document.addEventListener("pointerdown", ev => { if (G.game !== "zs" || !G.st || G.st.done || ev.target.id !== "gm-cv") return; const s = G.st, cv = ev.target, [px, py] = pos(ev, cv); ev.preventDefault();
+      if (s.kb && Math.hypot(px - s.kb.x, py - s.kb.y) < s.kb.r * 1.3) { zsKick(); return; }
+      if (ev.pointerType === "mouse") { zsKick(); return; }
+      jid = ev.pointerId; s.joy = { ox: px, oy: py, dx: 0, dy: 0 }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } }, { passive: false });
+    document.addEventListener("pointermove", ev => { const s = G.st; if (G.game !== "zs" || !s || !s.joy || ev.pointerId !== jid) return; const cv = document.getElementById("gm-cv"); if (!cv) return; const [px, py] = pos(ev, cv), dx = (px - s.joy.ox) / 40, dy = (py - s.joy.oy) / 40, l = Math.hypot(dx, dy); s.joy.dx = l > 1 ? dx / l : dx; s.joy.dy = l > 1 ? dy / l : dy; });
+    const end = ev => { const s = G.st; if (ev.pointerId === jid) { jid = null; if (s) s.joy = null; } }; document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end); })();
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew, zip: zipNew, mz: mzNew, typ: typNew, zs: zsNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML, zip: zipHTML, mz: mzHTML, typ: typHTML, zs: zsHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -1496,7 +1584,7 @@
       ${isTeacher() ? `<div class="gm-tip">🎮 <b>Class mode:</b> open <a href="#live">Live</a>, choose <b>Vocabulary</b> or <b>Verbs</b> + a level, and the game type <b>🔤 Anagram</b>, <b>🎯 Missing letters</b> or <b>🧩 Sentence builder</b>. Your signed-in students join with the PIN.</div>` : ""}`;
   }
   function topChart() {
-    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
+    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ", "zs"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
     const mx = Math.max(1, log[0].score), last = (r.log || [])[(r.log || []).length - 1];
     return `<div class="gm-chart"><h4>🏆 Your top scores · Tus mejores puntajes (${G.lv})</h4>${log.map((x, i) => `<div class="gm-cr${x === last ? " me" : ""}"><span>${["🥇", "🥈", "🥉", "4", "5"][i]}</span><i style="width:${Math.max(6, Math.round(x.score / mx * 100))}%"></i><b>${x.score}</b>${x === last ? "<em>← now</em>" : ""}</div>`).join("")}</div>`;
   }
@@ -1523,7 +1611,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ";
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" || id === "zs";
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
