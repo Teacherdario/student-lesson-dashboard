@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0, zip: 0, mz: 0, typ: 0, zs: 0 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0, zip: 0, mz: 0, typ: 0, zs: 0, cdy: 0 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" || id === "zs" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" || id === "zs" || id === "cdy" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -78,6 +78,7 @@
     ["snp", "🎯", "Word Sniper", "Francotirador", "Look through the scope and hit the bandit holding the right English word. Hold your breath, mind the wind!"],
     ["zip", "⚡", "Turbo Zip", "Súper velocidad", "Run super fast with Zip! Dash through the box with the right English word for a boost. Collect stars, jump on bots."],
     ["mz", "🌀", "Word Maze 3D", "Laberinto 3D", "Tilt the 3D board and roll the ball onto the pad with the right English word. Watch out for holes!"],
+    ["cdy", "🍬", "Sweet Words", "Palabras dulces", "Drag through the candies to spell the English word for each Spanish clue. Candies pop, fall and combo!"],
     ["zs", "⚽", "Zombie Goal", "Gol zombi", "Big-head soccer RPG: dribble past zombies and score in the goal with the right English word. Level up as you play!"],
     ["typ", "⌨️", "Word Typer", "Escribe y dispara", "Words fall with their English and Spanish translation. Type them fast to shoot them down. Phone keyboard included!"],
     ["kart", "🏎️", "Verb Kart", "Carrera de verbos", "Kart race! Drive through the gate with the English verb for a turbo. Beat 5 rivals in 3 laps!"],
@@ -315,7 +316,7 @@
     const render = () => { const c = root() && root().querySelector("#gm-cv"); if (c && G.st && G.st.paint) G.st.paint(c); };
     requestAnimationFrame(f); return { stop() { alive = false; } };
   }
-  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ", "zs"];
+  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ", "zs", "cdy"];
   const PHONE = () => matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) < 820;
   const FULL = () => document.body.classList.contains("gm-full");
   /* canvas size that always fits the screen (phone: everything visible without scrolling) */
@@ -1495,6 +1496,7 @@
   function zsKick() { const s = G.st; if (!s || s.done || G.paused || G.game !== "zs") return; const b = s.b, p = s.p; if (!b.own || p.stun > 0) return;
     const m = Math.hypot(p.dx, p.dy) || 1, pw = 560 + s.lvl * 22; b.own = false; b.cd = .35; b.vx = p.dx / m * pw; b.vy = p.dy / m * pw; s.kickT = .25;
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const k = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; k.type = "triangle"; k.frequency.setValueAtTime(180, t); k.frequency.exponentialRampToValueAtTime(70, t + .12); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); k.connect(g); g.connect(AC.destination); k.start(t); k.stop(t + .15); } catch (e) { } }
+  window.TD_CD = () => G.game === "cdy" ? G.st : null;
   window.TD_ZS = () => G.game === "zs" ? G.st : null;
   function zsHurt(s, why) { const p = s.p; if (p.inv > 0) return; s.lives--; p.inv = 1.6; p.stun = .5; s.combo = 0; s.shake = 8; setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives)));
     if (s.b.own) { s.b.own = false; s.b.cd = .6; const a = Math.random() * 6.28; s.b.vx = Math.cos(a) * 260; s.b.vy = Math.sin(a) * 260; }
@@ -1569,8 +1571,80 @@
       jid = ev.pointerId; s.joy = { ox: px, oy: py, dx: 0, dy: 0 }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } }, { passive: false });
     document.addEventListener("pointermove", ev => { const s = G.st; if (G.game !== "zs" || !s || !s.joy || ev.pointerId !== jid) return; const cv = document.getElementById("gm-cv"); if (!cv) return; const [px, py] = pos(ev, cv), dx = (px - s.joy.ox) / 40, dy = (py - s.joy.oy) / 40, l = Math.hypot(dx, dy); s.joy.dx = l > 1 ? dx / l : dx; s.joy.dy = l > 1 ? dy / l : dy; });
     const end = ev => { const s = G.st; if (ev.pointerId === jid) { jid = null; if (s) s.joy = null; } }; document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end); })();
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew, zip: zipNew, mz: mzNew, typ: typNew, zs: zsNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML, zip: zipHTML, mz: mzHTML, typ: typHTML, zs: zsHTML };
+  /* ---- 🍬 Sweet Words: candy grid; drag through neighbouring candies to spell the English word for each Spanish clue. Candies pop and fall. ---- */
+  const CDN = 7, CDCOL = ["#ff4d6d", "#ffa62b", "#ffd60a", "#2ec4b6", "#4d96ff", "#b15cff"];
+  const CDA = "eeeeaaaiioonrstlhdcmupgybwfkv";
+  function cdPool() { const p = cmdPool().filter(v => v && v.w && v.es && /^[a-z]+$/i.test(v.w) && v.w.length >= 3 && v.w.length <= 8); const seen = new Set(); return p.filter(v => { const k = v.w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
+  function cdRand() { return { ch: CDA[Math.floor(Math.random() * CDA.length)], c: Math.floor(Math.random() * CDCOL.length), y: 0, vy: 0, pop: 0 }; }
+  function cdNew() { curName(); const s = G.st = { pool: cdPool(), g: [], tg: [], sel: [], score: 0, right: 0, level: 1, goal: 5, found: 0, moves: 18, combo: 0, t: 0, parts: [], pops: [], shake: 0, msgT: 2, drag: false, bad: 0 };
+    for (let r = 0; r < CDN; r++) { s.g[r] = []; for (let c = 0; c < CDN; c++) s.g[r][c] = cdRand(); }
+    for (let i = 0; i < 3; i++) cdAddTarget(s); cdEnsure(s); s.paint = cdPaint; G.arc = arcLoop(cdStep, () => 33); }
+  function cdMaxLen(s) { return Math.min(8, 4 + s.level); }
+  function cdAddTarget(s) { const used = new Set(s.tg.map(t => t.v.w.toLowerCase())); let c = s.pool.filter(v => !used.has(v.w.toLowerCase()) && v.w.length <= cdMaxLen(s)); if (!c.length) c = s.pool.filter(v => !used.has(v.w.toLowerCase())); const v = pickR(c); if (v) s.tg.push({ v, w: v.w.toLowerCase(), hint: 0 }); }
+  function cdFind(s, w) { const seen = new Set(); const go = (r, c, i, path) => { if (r < 0 || c < 0 || r >= CDN || c >= CDN) return null; const k = r * CDN + c; if (seen.has(k) || s.g[r][c].ch !== w[i]) return null; if (i === w.length - 1) return path.concat([[r, c]]);
+      seen.add(k); for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const p = go(r + dr, c + dc, i + 1, path.concat([[r, c]])); if (p) return p; } seen.delete(k); return null; };
+    for (let r = 0; r < CDN; r++) for (let c = 0; c < CDN; c++) { const p = go(r, c, 0, []); if (p) return p; } return null; }
+  function cdPlant(s, w, lock) { for (let tries = 0; tries < 200; tries++) { const path = []; let r = Math.floor(Math.random() * CDN), c = Math.floor(Math.random() * CDN), ok = true; const seen = new Set();
+      for (let i = 0; i < w.length; i++) { if (r < 0 || c < 0 || r >= CDN || c >= CDN || seen.has(r * CDN + c) || lock.has(r * CDN + c)) { ok = false; break; } seen.add(r * CDN + c); path.push([r, c]);
+        const opts = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const nr = r + dr, nc = c + dc; if ((dr || dc) && nr >= 0 && nc >= 0 && nr < CDN && nc < CDN && !seen.has(nr * CDN + nc) && !lock.has(nr * CDN + nc)) opts.push([nr, nc]); }
+        if (i < w.length - 1) { if (!opts.length) { ok = false; break; } [r, c] = opts[Math.floor(Math.random() * opts.length)]; } }
+      if (ok) { path.forEach(([pr, pc], i) => { s.g[pr][pc].ch = w[i]; lock.add(pr * CDN + pc); }); return true; } } return false; }
+  function cdEnsure(s) { const lock = new Set(); s.tg.forEach(t => { const p = cdFind(s, t.w); if (p) p.forEach(([r, c]) => lock.add(r * CDN + c)); });
+    s.tg.forEach(t => { if (!cdFind(s, t.w)) cdPlant(s, t.w, lock); }); }
+  function cdSubmit(s) { const sel = s.sel; s.sel = []; if (sel.length < 2) return; const w = sel.map(([r, c]) => s.g[r][c].ch).join(""); const ti = s.tg.findIndex(t => t.w === w);
+    s.moves--;
+    if (ti >= 0) { const t = s.tg[ti], v = t.v, lbl = `${v.es} = ${v.w}`; s.found++; s.right++; s.combo++; const mult = 1 + Math.min(4, Math.floor(s.combo / 3)), pts = (w.length * 20 + (w.length >= 6 ? 100 : 0)) * mult; s.score += pts;
+      sel.forEach(([r, c]) => { const cell = s.g[r][c]; cdBurst(s, c, r, CDCOL[cell.c]); s.g[r][c] = null; });
+      if (w.length >= 6) { const [r0] = sel[Math.floor(sel.length / 2)]; for (let c = 0; c < CDN; c++) if (s.g[r0][c]) { cdBurst(s, c, r0, "#fff"); s.g[r0][c] = null; } s.pops.push({ t: "🍭 Sweet bomb!", x: CDN / 2, y: r0, life: 1.2 }); }
+      s.pops.push({ t: `+${pts}${mult > 1 ? " ×" + mult : ""}`, x: sel[0][1] + .5, y: sel[0][0], life: 1 }); say(v.w); flashMsg = `✅ ${lbl}${s.combo >= 3 ? ` · 🔥 ×${mult}` : ""}`; setTxt("gm-fm", esc(flashMsg)); hit(true, lbl); if (G.st !== s || s.done) return;
+      s.tg.splice(ti, 1); cdAddTarget(s); cdFall(s);
+      if (s.found >= s.goal) { s.level++; s.found = 0; s.goal = Math.min(10, 4 + s.level); s.moves = Math.min(30, s.moves + 14); s.score += 300; s.msgT = 2; s.pops.push({ t: `⭐ Level ${s.level}!`, x: CDN / 2, y: CDN / 2, life: 1.8 }); setTxt("gm-lv", s.level); } }
+    else { s.combo = 0; s.bad = 8; s.shake = 6; }
+    setTxt("gm-sc", s.score); setTxt("gm-mv", s.moves); setTxt("gm-gl", `${s.found}/${s.goal}`);
+    if (s.moves <= 0) { finish(s.score, `${s.right} words 🍬 · Level ${s.level}`); draw(); } }
+  function cdBurst(s, c, r, col) { for (let i = 0; i < 10; i++) { const a = Math.random() * 6.3, v = 1.5 + Math.random() * 3; s.parts.push({ x: c + .5, y: r + .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, life: .6 + Math.random() * .3, c: col }); } }
+  function cdFall(s) { for (let c = 0; c < CDN; c++) { let w = CDN - 1; for (let r = CDN - 1; r >= 0; r--) { const cell = s.g[r][c]; if (!cell) continue; if (r !== w) { cell.y += r - w; s.g[r][c] = null; } s.g[w][c] = cell; w--; }
+      for (let r = w; r >= 0; r--) { const n = cdRand(); n.y = -(w + 1); s.g[r][c] = n; } }
+    cdEnsure(s); }
+  function cdStep() { const s = G.st, dt = .033; s.t += dt; if (s.msgT > 0) s.msgT -= dt; if (s.shake > 0) s.shake *= .8; if (s.bad > 0) s.bad--;
+    for (let r = 0; r < CDN; r++) for (let c = 0; c < CDN; c++) { const cell = s.g[r][c]; if (cell && cell.y < 0) { cell.vy += 30 * dt; cell.y = Math.min(0, cell.y + cell.vy * dt); if (!cell.y) cell.vy = 0; } }
+    s.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * dt; p.life -= dt; }); s.parts = s.parts.filter(p => p.life > 0); s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0); }
+  function cdGeom(W, H) { const sz = Math.min(W - 16, H - 16) / CDN, ox = (W - sz * CDN) / 2, oy = (H - sz * CDN) / 2; return { sz, ox, oy }; }
+  function cdPaint(cv) { const s = G.st, [W, H] = arcDims(520, 1, 300), x = fitCv(cv, W, H), { sz, ox, oy } = cdGeom(W, H); s.geo = { sz, ox, oy };
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#ffe3f1"); g.addColorStop(1, "#ffd1e8"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const sh = s.shake > .5 ? (Math.random() - .5) * s.shake : 0; x.save(); x.translate(sh, 0);
+    x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.roundRect ? x.roundRect(ox - 6, oy - 6, sz * CDN + 12, sz * CDN + 12, 16) : x.rect(ox - 6, oy - 6, sz * CDN + 12, sz * CDN + 12); x.fill();
+    const selSet = new Set(s.sel.map(([r, c]) => r * CDN + c));
+    for (let r = 0; r < CDN; r++) for (let c = 0; c < CDN; c++) { const cell = s.g[r][c]; if (!cell) continue; const cx = ox + (c + .5) * sz, cy = oy + (r + .5 + cell.y) * sz, rad = sz * .42, on = selSet.has(r * CDN + c);
+      const gr = x.createRadialGradient(cx - rad * .35, cy - rad * .4, rad * .1, cx, cy, rad); gr.addColorStop(0, "#fff"); gr.addColorStop(.25, CDCOL[cell.c]); gr.addColorStop(1, CDCOL[cell.c] + "cc");
+      x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, on ? rad * 1.08 : rad, 0, 7); x.fill(); if (on) { x.strokeStyle = "#fff"; x.lineWidth = 4; x.stroke(); }
+      x.fillStyle = "#fff"; x.font = `900 ${Math.floor(sz * .46)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 3; x.strokeText(cell.ch.toUpperCase(), cx, cy + 1); x.fillText(cell.ch.toUpperCase(), cx, cy + 1); }
+    if (s.sel.length) { x.strokeStyle = s.bad > 0 ? "#e63946cc" : "#ffffffcc"; x.lineWidth = sz * .14; x.lineCap = x.lineJoin = "round"; x.beginPath(); s.sel.forEach(([r, c], i) => { const px = ox + (c + .5) * sz, py = oy + (r + .5) * sz; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+      const w = s.sel.map(([r, c]) => s.g[r][c] ? s.g[r][c].ch : "").join("").toUpperCase(); x.font = `900 ${Math.floor(sz * .5)}px system-ui`; x.fillStyle = "#7a1f4a"; x.textAlign = "center"; x.fillText(w, W / 2, Math.max(sz * .4, oy - 14)); }
+    s.parts.forEach(p => { x.globalAlpha = Math.max(0, p.life * 1.5); x.fillStyle = p.c; x.beginPath(); x.arc(ox + p.x * sz, oy + p.y * sz, sz * .08, 0, 7); x.fill(); }); x.globalAlpha = 1;
+    s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 1.5); x.fillStyle = "#7a1f4a"; x.font = `900 ${Math.floor(sz * .5)}px system-ui`; x.textAlign = "center"; x.strokeStyle = "#fff"; x.lineWidth = 4; const py = oy + (p.y - (1 - p.life) * .8) * sz; x.strokeText(p.t, ox + p.x * sz, py); x.fillText(p.t, ox + p.x * sz, py); }); x.globalAlpha = 1;
+    if (s.msgT > 0) { x.globalAlpha = Math.min(1, s.msgT); x.fillStyle = "#7a1f4a"; x.font = `900 ${Math.floor(W * .07)}px system-ui`; x.textAlign = "center"; x.strokeStyle = "#fff"; x.lineWidth = 5; x.strokeText(`Level ${s.level} · Nivel ${s.level}`, W / 2, H / 2); x.fillText(`Level ${s.level} · Nivel ${s.level}`, W / 2, H / 2); x.globalAlpha = 1; }
+    x.restore(); cdTargets(s); }
+  function cdTargets(s) { const el = document.getElementById("gm-cdt"); if (!el) return; const h = s.tg.map((t, i) => `<button type="button" class="cd-t" data-cdh="${i}" title="Hint · Pista (−1 move)"><b>🇲🇽 ${esc(t.v.es)}</b><span>🇬🇧 ${t.w.split("").map((ch, j) => j <= t.hint ? ch.toUpperCase() : "_").join(" ")}</span></button>`).join("");
+    if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+  function cdHTML() { const s = G.st;
+    return `<div class="gm-top"><b>🍬 Sweet Words · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span>👣 <b id="gm-mv">${s.moves}</b></span><span>🎯 <b id="gm-gl">${s.found}/${s.goal}</b></span><span>🏅 <b id="gm-lv">${s.level}</b></span></div>
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p><div class="cd-ts" id="gm-cdt"></div>
+    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
+    <p class="gm-help">Find the <b>English word</b> for each Spanish clue: drag through neighbouring candies (also diagonals) to spell it, then let go. Found words pop, candies fall and new ones drop in. Each try uses one move 👣; find the goal 🎯 to reach the next level and win more moves. Words of 6+ letters make a 🍭 sweet bomb. Tap a clue for a hint (costs 1 move). · Encuentra la palabra en inglés de cada pista: arrastra el dedo por dulces vecinos (también en diagonal) para escribirla y suelta.</p>`; }
+  (function () { const cell = (ev) => { const s = G.st, cv = document.getElementById("gm-cv"); if (!s || !s.geo || !cv) return null; const r0 = cv.getBoundingClientRect(), px = ev.clientX - r0.left, py = ev.clientY - r0.top, { sz, ox, oy } = s.geo;
+      const c = Math.floor((px - ox) / sz), r = Math.floor((py - oy) / sz); if (r < 0 || c < 0 || r >= CDN || c >= CDN) return null; const dx = px - ox - (c + .5) * sz, dy = py - oy - (r + .5) * sz; return Math.hypot(dx, dy) < sz * .46 ? [r, c] : null; };
+    const add = (s, rc) => { if (!rc || !s.g[rc[0]][rc[1]]) return; const L = s.sel, last = L[L.length - 1], k = rc[0] * CDN + rc[1];
+      if (L.length >= 2) { const prev = L[L.length - 2]; if (prev[0] === rc[0] && prev[1] === rc[1]) { L.pop(); return; } }
+      if (L.some(([r, c]) => r * CDN + c === k)) return; if (last && (Math.abs(last[0] - rc[0]) > 1 || Math.abs(last[1] - rc[1]) > 1)) return; L.push(rc); };
+    document.addEventListener("pointerdown", ev => { if (G.game !== "cdy" || !G.st || G.st.done) return; const h = ev.target.closest && ev.target.closest("[data-cdh]"); const s = G.st;
+      if (h) { const t = s.tg[+h.dataset.cdh]; if (t && t.hint < t.w.length - 2 && s.moves > 1) { t.hint++; s.moves--; setTxt("gm-mv", s.moves); cdTargets(s); } return; }
+      if (ev.target.id !== "gm-cv") return; ev.preventDefault(); s.drag = true; s.sel = []; add(s, cell(ev)); try { ev.target.setPointerCapture(ev.pointerId); } catch (e) { } }, { passive: false });
+    document.addEventListener("pointermove", ev => { const s = G.st; if (G.game !== "cdy" || !s || !s.drag) return; add(s, cell(ev)); });
+    const up = () => { const s = G.st; if (G.game !== "cdy" || !s || !s.drag) return; s.drag = false; if (!s.done) cdSubmit(s); }; document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+    const st = document.createElement("style"); st.textContent = `.cd-ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 6px}.cd-t{border:2px solid #ffb3d1;background:#fff;border-radius:12px;padding:6px 8px;text-align:center;font:inherit;cursor:pointer;color:#7a1f4a;min-width:0}.cd-t b{display:block;font-size:14px;line-height:18px;overflow-wrap:anywhere}.cd-t span{display:block;font-family:ui-monospace,monospace;font-size:13px;letter-spacing:1px;color:#b23a72;overflow-wrap:anywhere}`; document.head.appendChild(st); })();
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew, zip: zipNew, mz: mzNew, typ: typNew, zs: zsNew, cdy: cdNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML, zip: zipHTML, mz: mzHTML, typ: typHTML, zs: zsHTML, cdy: cdHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -1584,7 +1658,7 @@
       ${isTeacher() ? `<div class="gm-tip">🎮 <b>Class mode:</b> open <a href="#live">Live</a>, choose <b>Vocabulary</b> or <b>Verbs</b> + a level, and the game type <b>🔤 Anagram</b>, <b>🎯 Missing letters</b> or <b>🧩 Sentence builder</b>. Your signed-in students join with the PIN.</div>` : ""}`;
   }
   function topChart() {
-    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ", "zs"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
+    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ", "zs", "cdy"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
     const mx = Math.max(1, log[0].score), last = (r.log || [])[(r.log || []).length - 1];
     return `<div class="gm-chart"><h4>🏆 Your top scores · Tus mejores puntajes (${G.lv})</h4>${log.map((x, i) => `<div class="gm-cr${x === last ? " me" : ""}"><span>${["🥇", "🥈", "🥉", "4", "5"][i]}</span><i style="width:${Math.max(6, Math.round(x.score / mx * 100))}%"></i><b>${x.score}</b>${x === last ? "<em>← now</em>" : ""}</div>`).join("")}</div>`;
   }
@@ -1611,7 +1685,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" || id === "zs";
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" || id === "zs" || id === "cdy";
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
