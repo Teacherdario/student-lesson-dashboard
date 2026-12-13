@@ -1354,18 +1354,75 @@ body.onelevel .fl[aria-label="Filter by CEFR level"]{display:none}
 .gate-logo{display:block;width:150px;height:150px;margin:0 auto 6px;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 #gate h1{text-align:center}
 </style>
-<div id="gate"><form id="gate-form" class="card" novalidate>
-  <img class="gate-logo" src="logo-smart.svg" alt="Smart Results · Talk with Power" width="150" height="150">
-  <h1>Sign in</h1>
-  <div class="seg sm" role="group" aria-label="Who is signing in"><button class="chip" type="button" id="g-st" aria-pressed="true">Student</button><button class="chip" type="button" id="g-te" aria-pressed="false">Teacher</button></div>
-  <p class="sub" id="g-hint">Use the username and password your teacher gave you.</p>
-  <div class="field" id="g-userwrap"><label for="g-user">Username</label><input id="g-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
-  <div class="field"><label for="g-pass">Password</label><div class="pwrap"><input id="g-pass" name="password" type="password" autocomplete="current-password"><button type="button" id="g-eye" aria-label="Show password">👁</button></div></div>
-  <div class="gate-opts"><label class="lvc" style="border:0;padding:0;background:none"><input type="checkbox" id="g-rem" checked><span>Remember me · Recordarme</span></label></div>
-  <p id="g-err" class="err" role="alert"></p>
-  <button class="btn primary" id="g-btn" type="submit">Sign in</button>
-  <p class="credit">Smart Results · Talk with Power</p>
-</form></div>
+<div id="gate"><div class="gx-bg" aria-hidden="true"><i class="gx-orb o1"></i><i class="gx-orb o2"></i><i class="gx-orb o3"></i></div>
+<div class="gx-card">
+ <aside class="gx-side" aria-hidden="true">
+  <div class="gx-brand"><img src="logo-smart.svg" alt="" width="40" height="40"><span>Smart Results</span></div>
+  <div class="gx-hello"><h2>Welcome back<br><small>Bienvenido de nuevo</small></h2><p class="gx-tag">Your English, one step a day</p><p class="gx-txt">Your lessons, games and progress are right where you left them. Sign in and keep going.</p></div>
+  <i class="gx-ball b1"></i><i class="gx-ball b2"></i>
+ </aside>
+ <form id="gate-form" novalidate>
+  <div class="gx-row"><h1>Sign in <span>· Entrar</span></h1></div>
+  <div class="gx-row"><div class="seg sm gx-seg" role="group" aria-label="Who is signing in"><button class="chip" type="button" id="g-st" aria-pressed="true">🎓 Student</button><button class="chip" type="button" id="g-te" aria-pressed="false">👩‍🏫 Teacher</button></div></div>
+  <div class="gx-row"><p class="sub" id="g-hint">Use the username and password your teacher gave you.</p></div>
+  <div class="gx-row field gx-f" id="g-userwrap"><span class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></span><label for="g-user">Username · Usuario</label><input id="g-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+  <div class="gx-row field gx-f"><span class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><label for="g-pass">Password · Contraseña</label><div class="pwrap"><input id="g-pass" name="password" type="password" autocomplete="current-password"><button type="button" id="g-eye" aria-label="Show password">SHOW</button></div></div>
+  <div class="gx-row gate-opts"><label class="gx-rem"><input type="checkbox" id="g-rem" checked><span>Remember me · Recordarme</span></label></div>
+  <div class="gx-row"><p id="g-err" class="err" role="alert"></p></div>
+  <div class="gx-row"><button class="btn primary gx-btn" id="g-btn" type="submit">Sign in · Entrar</button></div>
+  <div class="gx-row"><p class="credit">Smart Results · Talk with Power</p></div>
+ </form>
+</div></div>
+<style>
+#gate{background:#1f4e9c;overflow:hidden auto}
+#gate .gx-bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.gx-orb,.gx-ball{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,#8fb4ff 0%,#3f74d6 38%,#1d47a3 72%,#163a87 100%);box-shadow:inset -18px -24px 48px rgba(8,22,70,.45),0 30px 60px rgba(8,22,70,.25)}
+.gx-orb::after,.gx-ball::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.14);clip-path:ellipse(30% 50% at 50% 50%)}
+.gx-orb.o1{width:420px;height:420px;left:-140px;bottom:-160px;animation:gxFloat 9s cubic-bezier(.45,0,.55,1) infinite}
+.gx-orb.o2{width:220px;height:220px;right:-60px;bottom:8%;animation:gxFloat 7s cubic-bezier(.45,0,.55,1) infinite -2s}
+.gx-orb.o3{width:120px;height:120px;right:18%;top:-40px;opacity:.7;animation:gxFloat 8s cubic-bezier(.45,0,.55,1) infinite -4s}
+@keyframes gxFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-18px) rotate(8deg)}}
+.gx-card{position:relative;width:100%;max-width:920px;min-height:540px;display:grid;grid-template-columns:1fr 1fr;background:#f7f9fd;border-radius:24px;overflow:hidden;box-shadow:0 40px 80px rgba(8,22,70,.35);animation:gxIn 700ms cubic-bezier(.22,1,.36,1) both}
+@keyframes gxIn{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+.gx-side{position:relative;color:#fff;padding:40px;overflow:hidden;isolation:isolate}
+.gx-side::before{content:"";position:absolute;z-index:-1;top:-30%;bottom:-30%;left:-40%;right:-8%;background:#2a5cc4;border-radius:0 50% 50% 0/0 50% 50% 0}
+.gx-brand{display:flex;align-items:center;gap:10px;font-weight:600}.gx-brand img{width:40px;height:40px;border-radius:50%;background:#fff}
+.gx-hello{margin-top:64px;max-width:300px;position:relative;z-index:1}.gx-hello h2{font-size:40px;line-height:44px;font-weight:700;letter-spacing:-.01em;text-transform:uppercase;margin:0;color:#fff}.gx-hello h2 small{display:block;font-size:16px;line-height:24px;font-weight:500;text-transform:none;opacity:.8;margin-top:4px}
+.gx-tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;opacity:.85;margin:16px 0 8px}.gx-txt{font-size:14px;line-height:20px;opacity:.85;margin:0}
+.gx-ball.b1{width:180px;height:180px;left:46%;bottom:-36px;animation:gxFloat 6s cubic-bezier(.45,0,.55,1) infinite}
+.gx-ball.b2{width:240px;height:240px;left:-90px;bottom:-110px;animation:gxFloat 8s cubic-bezier(.45,0,.55,1) infinite -3s}
+#gate #gate-form{max-width:none;padding:48px 48px 32px;gap:12px;align-self:center;background:none;border:0;box-shadow:none}
+#gate h1{text-align:left;font-size:30px;line-height:36px;margin:0;color:#0f172a}#gate h1 span{color:#5b6474;font-weight:500;font-size:20px}
+.gx-seg{display:flex;gap:8px}.gx-seg .chip{flex:1;justify-content:center}
+.gx-f{position:relative;background:#eef2f9;border-radius:12px;padding:6px 12px 4px 44px;transition:box-shadow 300ms cubic-bezier(.22,1,.36,1),background-color 300ms}
+.gx-f:focus-within{background:#fff;box-shadow:0 0 0 2px #1f4e9c}
+.gx-f label{font-size:11px;line-height:14px;color:#5b6474;margin:0}
+#gate .gx-f input{border:0;background:transparent;min-height:30px;padding:2px 0;font-size:16px;box-shadow:none;outline:none}
+.gx-ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#5b6474}.gx-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gate .pwrap button{font-size:11px;font-weight:700;letter-spacing:.08em;color:#1f4e9c}
+.gx-rem{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.gx-rem input{width:18px!important;height:18px;min-height:0!important;accent-color:#1f4e9c}
+.gx-btn{width:100%;min-height:48px;border-radius:12px;font-size:16px;box-shadow:0 10px 24px rgba(31,78,156,.3);transition:transform 300ms cubic-bezier(.22,1,.36,1),box-shadow 300ms}
+.gx-btn:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(31,78,156,.36)}.gx-btn:active{transform:scale(.98)}.gx-btn[disabled]{opacity:.7}
+#gate .credit{text-align:center}
+.gx-row{will-change:transform,opacity}
+.gx-row.gx-go{animation:gxRow 640ms cubic-bezier(.22,1,.36,1) both;animation-delay:var(--d,0ms)}
+@keyframes gxRow{from{opacity:0;transform:translateX(var(--x,48px))}to{opacity:1;transform:none}}
+.gx-card.gx-shake{animation:gxShake 420ms cubic-bezier(.36,.07,.19,.97)}
+@keyframes gxShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+@media(max-width:760px){.gx-card{grid-template-columns:1fr;min-height:0;max-width:440px}.gx-side{padding:24px 24px 28px;min-height:190px}.gx-side::before{left:-10%;right:-10%;top:-40%;bottom:0;border-radius:0 0 50% 50%/0 0 30% 30%}
+ .gx-hello{margin-top:20px}.gx-hello h2{font-size:28px;line-height:32px}.gx-txt,.gx-ball.b2,.gx-ball.b1{display:none}.gx-tag{font-size:11px}#gate #gate-form{padding:24px 20px 20px}}
+@media(prefers-reduced-motion:reduce){.gx-orb,.gx-ball,.gx-card,.gx-row.gx-go{animation:none!important}}
+</style>
+<script>(function(){const form=document.getElementById("gate-form");if(!form)return;
+/* Rows enter with start offsets along one gentle bow: never ragged, new phase each time */
+function rowOffsets(n){const a=Math.random()*Math.PI*2,raw=Array.from({length:n},(_,i)=>Math.sin(a+i*0.55)),lo=Math.min(...raw),hi=Math.max(...raw);return raw.map(v=>hi===lo?.5:(v-lo)/(hi-lo));}
+function play(dir){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const rows=[...form.querySelectorAll(".gx-row")].filter(r=>!r.hidden&&r.offsetParent!==null),off=rowOffsets(rows.length);
+ rows.forEach((r,i)=>{r.classList.remove("gx-go");void r.offsetWidth;r.style.setProperty("--d",Math.round(i*45+off[i]*160)+"ms");r.style.setProperty("--x",(dir||1)*Math.round(28+off[i]*36)+"px");r.classList.add("gx-go");});}
+requestAnimationFrame(()=>play(1));
+["g-st","g-te"].forEach((id,k)=>{const b=document.getElementById(id);if(b)b.addEventListener("click",()=>setTimeout(()=>play(k?1:-1),0));});
+const eye=document.getElementById("g-eye");if(eye)eye.addEventListener("click",()=>{const p=document.getElementById("g-pass");eye.textContent=p.type==="password"?"SHOW":"HIDE";});
+const err=document.getElementById("g-err"),card=document.querySelector(".gx-card");if(err&&card)new MutationObserver(()=>{if(err.textContent.trim()){card.classList.remove("gx-shake");void card.offsetWidth;card.classList.add("gx-shake");}}).observe(err,{childList:true,characterData:true,subtree:true});
+const gate=document.getElementById("gate");if(gate)new MutationObserver(()=>{if(!gate.hidden)play(1);}).observe(gate,{attributes:true,attributeFilter:["hidden"]});})();</script>
 <div id="acct" hidden><span id="acct-name"></span><select id="viewas" aria-label="Preview as a level" hidden></select><button class="btn" id="acct-mon" type="button" hidden title="Live class · Clase en vivo">📡 Live</button><button class="btn" id="acct-snd" type="button" title="Sound check · Prueba de sonido">🔊</button><button class="btn" id="acct-inbox" type="button" hidden title="Messages · Mensajes">💬<span class="nb" id="ib-n"></span></button><button class="btn" id="acct-tasks" type="button" hidden title="Tasks · Tareas">📋<span class="nb" id="tk-n"></span></button><button class="btn" id="acct-class" type="button" hidden>Administration</button><button class="btn" id="acct-out" type="button">Sign out</button></div>
 <div id="mon" hidden><div class="in" id="mon-in"></div></div>
 <div id="pop" hidden><div class="pop-in" role="dialog" aria-modal="true"><button class="btn pop-x" type="button" data-pop="close">✕</button><div id="pop-body"></div></div></div>
