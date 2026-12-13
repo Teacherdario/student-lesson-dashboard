@@ -6,7 +6,7 @@
 <title>Teacher Dario · English Lessons</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f4e9c"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Teacher Dario"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: a quiet rail of four sections beside one working pane; the CEFR ladder (A1 to C2) is the only colour scale and marks every lesson. */
 :root{
@@ -271,13 +271,60 @@ mark.wm{background:none;border-bottom:3px solid;position:relative;cursor:pointer
 .ngd{border-radius:10px}.ngd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:8px;user-select:none}.ngd>summary::-webkit-details-marker{display:none}.ngd>summary::after{content:"▸";margin-left:auto;transition:transform .2s;font-size:.9rem}.ngd[open]>summary::after{transform:rotate(90deg)}.ngd>summary:hover{background:var(--sunken,#f1f3f7)}.ngn{background:var(--line,#e3e7ee);border-radius:99px;padding:0 7px;font-size:.65rem;opacity:.8}.ngd>a{margin-left:4px}
 .lvgd{border:1px solid var(--line);border-radius:16px;background:var(--surface,#fff);padding:4px 14px;margin:10px 0}.lvgd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;font-size:1.15rem}.lvgd>summary::-webkit-details-marker{display:none}.lvgd>summary::after{content:"▾";margin-left:auto;font-size:1.2rem;transition:transform .2s}.lvgd:not([open])>summary::after{transform:rotate(-90deg)}.lvgb{flex:1;min-width:80px;max-width:220px;height:8px;border-radius:9px;background:var(--line,#e3e7ee);overflow:hidden}.lvgb i{display:block;height:100%}
 .acc{border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);margin:10px 0;overflow:hidden}.acc>summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;font-weight:800}.acc>summary::-webkit-details-marker{display:none}.acc>summary::after{content:"▾";margin-left:auto;transition:transform .2s}.acc:not([open])>summary::after{transform:rotate(-90deg)}.acc>summary:hover{background:var(--sunken,#f6f8fc)}.acc>.acc-b{padding:0 16px 14px}.acc>summary .sub{font-weight:500}
+
+/* ===== Smart Results professional theme (landing-page-design system): one typeface, calm palette, soft radii, consistent states ===== */
+:root{--display:"Manrope",system-ui,sans-serif;--body:"Manrope",system-ui,sans-serif;--read:"Manrope",system-ui,sans-serif;
+  --bg:#f5f6f9;--surface:#ffffff;--sunken:#eef0f5;--line:#e5e7ee;--ink:#0f172a;--muted:#5b6474;--accent:#1f4e9c;--accent-soft:#e8eefb;--r:16px;
+  --ease:cubic-bezier(0.22,1,0.36,1);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+:root[data-theme="dark"]{--accent:#8fb0ec;--accent-soft:#1d2c4a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#8fb0ec;--accent-soft:#1d2c4a}}
+body{font-family:var(--body);-webkit-font-smoothing:antialiased;letter-spacing:0}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;letter-spacing:-.01em}
+h1{font-size:30px;line-height:36px}h2{font-size:20px;line-height:28px}h3{font-size:16px;line-height:24px;font-weight:600}
+p,li{text-wrap:pretty}
+em,i:not([class*="ph"]),cite,address,[style*="italic"]{font-style:normal!important}
+[style*="font-weight:800"],[style*="font-weight:900"]{font-weight:700!important}
+b,strong{font-weight:600}
+.sub{font-size:14px;line-height:20px}
+.credit{font-size:12px;line-height:16px;letter-spacing:.02em}
+/* surfaces */
+.card,.gm-card{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform 500ms var(--ease),border-color 300ms var(--ease),box-shadow 300ms var(--ease)}
+.gm-card:hover{transform:translateY(-2px);border-color:#c9d3e6;box-shadow:0 12px 32px rgba(15,23,42,.08)}
+.gm-card:active{transform:scale(.98)}
+.gm-card b{font-size:18px;line-height:28px;font-weight:600}
+/* rail + navigation */
+.rail{background:var(--surface);border-right:1px solid var(--line);padding:24px 12px 16px}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em}
+.brand-logo{box-shadow:none;border:1px solid var(--line)}
+.nav a{border-radius:12px;font-weight:500;font-size:15px;padding:8px 12px;transition:background-color 300ms var(--ease),color 300ms var(--ease)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav .ng{font-weight:600!important;letter-spacing:.08em}
+/* buttons, chips, fields */
+.btn{border-radius:12px;padding:8px 12px;min-height:40px;font-weight:600;transition:transform 300ms var(--ease),background-color 300ms var(--ease),border-color 300ms var(--ease),box-shadow 300ms var(--ease)}
+.btn:hover{border-color:#c7cbd6;transform:translateY(-1px)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(31,78,156,.18)}
+.btn.primary:hover{background:#183f80;border-color:#183f80}
+.btn.ghost:hover{background:var(--accent-soft);transform:none}
+.chip{border-radius:9999px;font-weight:500;font-size:14px;transition:background-color 300ms var(--ease),border-color 300ms var(--ease),color 300ms var(--ease)}
+.chip:hover{border-color:#c7cbd6}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+input,select,textarea{border-radius:12px}
+select,input[type=text],input[type=search],input[type=password],input[type=email],input[type=number],textarea{border:1px solid #cfd4de;transition:border-color 300ms var(--ease)}
+select:hover,input:hover,textarea:hover{border-color:#b7bdca}
+:focus-visible{outline:3px solid #8fb0ec;outline-offset:2px}
+/* mobile tab bar */
+.rail>.credit,.rail .brand+.credit{display:none}
+.tabs{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.tabs a{font-weight:500}.tabs a[aria-current="page"]{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0ms!important;animation-duration:0ms!important}}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="rail">
-    <div class="brand"><img class="brand-logo" src="logo-smart.svg" alt="Smart Results · Talk with Power" width="42" height="42">Teacher Dario</div>
-    <div class="credit" style="padding:0 10px;margin-top:-16px">Created by Teacher Dario</div>
+    <div class="brand"><img class="brand-logo" src="logo-smart.svg" alt="Smart Results · Talk with Power" width="42" height="42">Smart Results</div>
+    <div class="credit" style="padding:0 10px;margin-top:-16px">Smart Results · Talk with Power</div>
     <nav class="nav" id="nav" aria-label="Sections"></nav>
     <div class="who"><b>Sample student</b>English · working at A2</div>
   </aside>
@@ -287,12 +334,12 @@ mark.wm{background:none;border-bottom:3px solid;position:relative;cursor:pointer
     <section class="view" id="v-writing" aria-label="Writing assignment"></section>
     <section class="view" id="v-fce" aria-label="B2 First preparation"></section>
     <section class="view" id="v-progress" aria-label="Progress"></section>
-    <footer class="credit">Created by Teacher Dario</footer>
+    <footer class="credit">Smart Results · Talk with Power</footer>
   </main>
 </div>
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 
-<!--FCE-SCRIPTS--><script src="app.js?v=1f016f31"></script><script src="learn.js?v=2dfd8645"></script><script src="photos.js?v=1c0ac84b"></script><script src="t1.js?v=ccae6a2a"></script><script src="t2.js?v=7ba9f0c9"></script><script src="t3.js?v=7237a0fb"></script><script src="t4.js?v=0619033d"></script><script src="t5.js?v=1737f6dd"></script><script src="t6.js?v=573d31c1"></script><script src="t7.js?v=12e1286a"></script><script src="t8.js?v=ebfad87a"></script><script src="t9.js?v=0abd3daf"></script><script src="t10.js?v=f309fbe0"></script><!--/FCE-SCRIPTS-->
+<!--FCE-SCRIPTS--><script src="app.js?v=0f066d5b"></script><script src="learn.js?v=2dfd8645"></script><script src="photos.js?v=1c0ac84b"></script><script src="t1.js?v=ccae6a2a"></script><script src="t2.js?v=7ba9f0c9"></script><script src="t3.js?v=7237a0fb"></script><script src="t4.js?v=0619033d"></script><script src="t5.js?v=1737f6dd"></script><script src="t6.js?v=573d31c1"></script><script src="t7.js?v=12e1286a"></script><script src="t8.js?v=ebfad87a"></script><script src="t9.js?v=0abd3daf"></script><script src="t10.js?v=f309fbe0"></script><!--/FCE-SCRIPTS-->
 <script src="ext-a1.js?v=dc68eedf"></script><script src="ext-a2.js?v=e7796915"></script><script src="ext-b1.js?v=a391c4a6"></script><script src="ext-b2.js?v=f37e4f07"></script><script src="ext-c1.js?v=2c8dd329"></script><script src="ext-c2.js?v=4c36932e"></script><script src="ext.js?v=0711139e"></script>
 <script>
 "use strict";
@@ -1231,7 +1278,7 @@ window.addEventListener("hashchange",()=>{if(curView()!=="reader")stopSpeak();re
 window.addEventListener("pagehide",stopSpeak);
 render();
 </script>
-<script src="dictdata.js?v=8d746d65"></script><script src="cefr.js?v=6fe26f48"></script><script src="dict.js?v=0038ea37"></script><script src="vocab.js?v=7aa7d229"></script><script>window.VERB_IMG_BASE="";</script><script src="verbsdata.js?v=0c179f91"></script><script src="verbs.js?v=c2eed624"></script><script src="pet.js?v=90e2f147"></script><script src="petphotos.js?v=e6d83cb6"></script><script src="p1.js?v=477d8a63"></script><script src="p2.js?v=8178ccca"></script><script src="p3.js?v=cd2f275e"></script><script src="p4.js?v=7eda8fcd"></script><script src="p5.js?v=c9eaaefd"></script><script src="p6.js?v=3a87dab9"></script><script src="p7.js?v=6893a7a9"></script><script src="p8.js?v=aebca241"></script><script src="p9.js?v=bc17910f"></script><script src="p10.js?v=91c38ec3"></script><script src="fig.js?v=d44bdb02"></script><script src="book.js?v=77147dbc"></script><script src="book-a1.js?v=c7a416fd"></script><script src="book-a2.js?v=8c75cde9"></script><script src="book-b1.js?v=08d83614"></script><script src="book-b2.js?v=c4d522e4"></script><script src="book-c1.js?v=12f2ce26"></script><script src="book-c2.js?v=0d442f50"></script><script src="book-verbs.js?v=a892109d"></script><script src="book-exams.js?v=690b0201"></script><script src="exam-extra.js?v=db6ff158"></script><script src="core.js?v=c8ad2e1d"></script><script src="core-a1.js?v=e00c14cf"></script><script src="core-a2.js?v=126cf84e"></script><script src="core-b1.js?v=aa52e653"></script><script src="core-b2.js?v=c581da0d"></script><script src="core-c1.js?v=6cef7f4b"></script><script src="tools.js?v=a3717b73"></script><script src="tools-exam.js?v=e0abf07a"></script><script src="speak-course.js?v=6db7a451"></script><script src="speak.js?v=2ca3d377"></script><script src="starter-data.js?v=bb7a0352"></script><script src="starterimg.js?v=30a308aa"></script><script src="starter.js?v=80d69750"></script><script src="lexipa.js?v=13db6faf"></script><script src="picdict.js?v=8375f548"></script><script src="pic-a1.js?v=f7f42fa2"></script><script src="pic-a2.js?v=591ddb15"></script><script src="pic-b1.js?v=9bc1c5d3"></script><script src="pic-b2.js?v=e54e7fa3"></script><script src="pic-c1.js?v=c149bbc4"></script><script src="pic-c2.js?v=b275106e"></script><script src="themes.js?v=c7f17381"></script><script src="th-1.js?v=bc6ab9af"></script><script src="th-2.js?v=35d07210"></script><script src="th-3.js?v=4d8b11f3"></script><script src="th-4.js?v=5f9fff5a"></script><script src="tapword.js?v=68a94388"></script><script src="pdfbooks.js?v=03a8ce10"></script><script src="live.js?v=9568b687"></script><script src="farm-1.js?v=2a2fb9a7"></script><script src="farm-2.js?v=d7238d4a"></script><script src="farm-3.js?v=97b7f3bc"></script><script src="farm-4.js?v=81dfd133"></script><script src="nurse-1.js?v=5f66f9c0"></script><script src="nurse-2.js?v=db1b03f4"></script><script src="nurse-3.js?v=accb7d49"></script><script src="nurse-4.js?v=55e3d2bd"></script><script src="doctor-1.js?v=49460b8c"></script><script src="doctor-2.js?v=2107534a"></script><script src="doctor-3.js?v=48689fad"></script><script src="doctor-4.js?v=3f6a019e"></script><script src="mech-1.js?v=3541bddc"></script><script src="mech-2.js?v=f6409ccb"></script><script src="mech-3.js?v=ed29807d"></script><script src="mech-4.js?v=e959276c"></script><script src="elec-1.js?v=8f314d10"></script><script src="elec-2.js?v=10c2fa7e"></script><script src="elec-3.js?v=01d0c8ce"></script><script src="elec-4.js?v=29adfe12"></script><script src="eng-1.js?v=b168ff82"></script><script src="eng-2.js?v=9017d593"></script><script src="eng-3.js?v=dfce3d5b"></script><script src="eng-4.js?v=3ca02284"></script><script src="acct-1.js?v=efda7735"></script><script src="acct-2.js?v=e6020abe"></script><script src="acct-3.js?v=27478677"></script><script src="acct-4.js?v=2e1a85d4"></script><script src="admin-1.js?v=3148fe2a"></script><script src="admin-2.js?v=5925c174"></script><script src="admin-3.js?v=60068a76"></script><script src="admin-4.js?v=c55ce9b6"></script>
+<script src="dictdata.js?v=8d746d65"></script><script src="cefr.js?v=6fe26f48"></script><script src="dict.js?v=0038ea37"></script><script src="vocab.js?v=7aa7d229"></script><script>window.VERB_IMG_BASE="";</script><script src="verbsdata.js?v=0c179f91"></script><script src="verbs.js?v=c2eed624"></script><script src="pet.js?v=bcf51d70"></script><script src="petphotos.js?v=e6d83cb6"></script><script src="p1.js?v=477d8a63"></script><script src="p2.js?v=8178ccca"></script><script src="p3.js?v=cd2f275e"></script><script src="p4.js?v=7eda8fcd"></script><script src="p5.js?v=c9eaaefd"></script><script src="p6.js?v=3a87dab9"></script><script src="p7.js?v=6893a7a9"></script><script src="p8.js?v=aebca241"></script><script src="p9.js?v=bc17910f"></script><script src="p10.js?v=91c38ec3"></script><script src="fig.js?v=d44bdb02"></script><script src="book.js?v=e295bd20"></script><script src="book-a1.js?v=c7a416fd"></script><script src="book-a2.js?v=8c75cde9"></script><script src="book-b1.js?v=08d83614"></script><script src="book-b2.js?v=c4d522e4"></script><script src="book-c1.js?v=12f2ce26"></script><script src="book-c2.js?v=0d442f50"></script><script src="book-verbs.js?v=a892109d"></script><script src="book-exams.js?v=690b0201"></script><script src="exam-extra.js?v=db6ff158"></script><script src="core.js?v=69e4c4c6"></script><script src="core-a1.js?v=e00c14cf"></script><script src="core-a2.js?v=126cf84e"></script><script src="core-b1.js?v=aa52e653"></script><script src="core-b2.js?v=c581da0d"></script><script src="core-c1.js?v=f6cca4d7"></script><script src="tools.js?v=46915244"></script><script src="tools-exam.js?v=0bffd628"></script><script src="speak-course.js?v=6db7a451"></script><script src="speak.js?v=2ca3d377"></script><script src="starter-data.js?v=bb7a0352"></script><script src="starterimg.js?v=30a308aa"></script><script src="starter.js?v=ac804241"></script><script src="lexipa.js?v=13db6faf"></script><script src="picdict.js?v=8375f548"></script><script src="pic-a1.js?v=f7f42fa2"></script><script src="pic-a2.js?v=591ddb15"></script><script src="pic-b1.js?v=9bc1c5d3"></script><script src="pic-b2.js?v=e54e7fa3"></script><script src="pic-c1.js?v=c149bbc4"></script><script src="pic-c2.js?v=b275106e"></script><script src="themes.js?v=c7f17381"></script><script src="th-1.js?v=bc6ab9af"></script><script src="th-2.js?v=35d07210"></script><script src="th-3.js?v=4d8b11f3"></script><script src="th-4.js?v=5f9fff5a"></script><script src="tapword.js?v=68a94388"></script><script src="pdfbooks.js?v=03a8ce10"></script><script src="live.js?v=66913cf3"></script><script src="farm-1.js?v=2a2fb9a7"></script><script src="farm-2.js?v=d7238d4a"></script><script src="farm-3.js?v=97b7f3bc"></script><script src="farm-4.js?v=81dfd133"></script><script src="nurse-1.js?v=5f66f9c0"></script><script src="nurse-2.js?v=db1b03f4"></script><script src="nurse-3.js?v=accb7d49"></script><script src="nurse-4.js?v=55e3d2bd"></script><script src="doctor-1.js?v=49460b8c"></script><script src="doctor-2.js?v=2107534a"></script><script src="doctor-3.js?v=48689fad"></script><script src="doctor-4.js?v=3f6a019e"></script><script src="mech-1.js?v=3541bddc"></script><script src="mech-2.js?v=f6409ccb"></script><script src="mech-3.js?v=ed29807d"></script><script src="mech-4.js?v=e959276c"></script><script src="elec-1.js?v=8f314d10"></script><script src="elec-2.js?v=10c2fa7e"></script><script src="elec-3.js?v=01d0c8ce"></script><script src="elec-4.js?v=29adfe12"></script><script src="eng-1.js?v=b168ff82"></script><script src="eng-2.js?v=9017d593"></script><script src="eng-3.js?v=dfce3d5b"></script><script src="eng-4.js?v=3ca02284"></script><script src="acct-1.js?v=efda7735"></script><script src="acct-2.js?v=e6020abe"></script><script src="acct-3.js?v=27478677"></script><script src="acct-4.js?v=2e1a85d4"></script><script src="admin-1.js?v=3148fe2a"></script><script src="admin-2.js?v=5925c174"></script><script src="admin-3.js?v=60068a76"></script><script src="admin-4.js?v=c55ce9b6"></script>
 <script src="hotel-1.js?v=7fdc7ff0"></script>
 <script src="hotel-2.js?v=9e45122a"></script>
 <script src="hotel-3.js?v=0104db80"></script>
@@ -1243,7 +1290,7 @@ render();
 <script src="weld-1.js?v=918c7404"></script>
 <script src="weld-2.js?v=988b4675"></script>
 <script src="weld-3.js?v=caf9549f"></script>
-<script src="weld-4.js?v=f5fa0ee2"></script><script src="work.js?v=da341b39"></script><script src="track.js?v=ad8020b0"></script><script src="minis.js?v=79891716"></script><script src="gram-a1.js?v=cd3097e8"></script><script src="gram-a2.js?v=3d45ce6e"></script><script src="gram-b1.js?v=33dbd92a"></script><script src="gram-b2.js?v=5195954a"></script><script src="gram-c1.js?v=45263226"></script><script src="gram-c2.js?v=015cac2f"></script><script src="gram.js?v=26152f16"></script><script src="tools-more.js?v=503c48c4"></script><script src="tools-lex.js?v=f253c339"></script><script src="phrasal.js?v=9ec2b326"></script><script src="games.js?v=80323be3"></script><script src="path.js?v=d2548ae8"></script><script src="units.js?v=aa67af17"></script><script src="wb-a1.js?v=78d592c4"></script><script src="wb-a2.js?v=a6a2d9ec"></script><script src="wb-b1.js?v=5110a530"></script><script src="wb-b2.js?v=81aabc3b"></script><script src="wb-c1.js?v=66f79d66"></script><script src="wb-c2.js?v=1d1d7867"></script><script src="workbook.js?v=b9fb3b4c"></script>
+<script src="weld-4.js?v=f5fa0ee2"></script><script src="work.js?v=da341b39"></script><script src="track.js?v=ad8020b0"></script><script src="minis.js?v=79891716"></script><script src="gram-a1.js?v=cd3097e8"></script><script src="gram-a2.js?v=3d45ce6e"></script><script src="gram-b1.js?v=33dbd92a"></script><script src="gram-b2.js?v=5195954a"></script><script src="gram-c1.js?v=45263226"></script><script src="gram-c2.js?v=015cac2f"></script><script src="gram.js?v=26152f16"></script><script src="tools-more.js?v=56ab1a5f"></script><script src="tools-lex.js?v=f253c339"></script><script src="phrasal.js?v=2b386d4b"></script><script src="games.js?v=3737a05a"></script><script src="path.js?v=d2548ae8"></script><script src="units.js?v=58df19fd"></script><script src="wb-a1.js?v=78d592c4"></script><script src="wb-a2.js?v=a6a2d9ec"></script><script src="wb-b1.js?v=5110a530"></script><script src="wb-b2.js?v=81aabc3b"></script><script src="wb-c1.js?v=66f79d66"></script><script src="wb-c2.js?v=1d1d7867"></script><script src="workbook.js?v=097ec81b"></script>
 
 <!-- Sign-in and cloud saving (Firebase). Added for the GitHub Pages copy. -->
 <style>
@@ -1317,13 +1364,13 @@ body.onelevel .fl[aria-label="Filter by CEFR level"]{display:none}
   <div class="gate-opts"><label class="lvc" style="border:0;padding:0;background:none"><input type="checkbox" id="g-rem" checked><span>Remember me · Recordarme</span></label></div>
   <p id="g-err" class="err" role="alert"></p>
   <button class="btn primary" id="g-btn" type="submit">Sign in</button>
-  <p class="credit">Created by Teacher Dario</p>
+  <p class="credit">Smart Results · Talk with Power</p>
 </form></div>
 <div id="acct" hidden><span id="acct-name"></span><select id="viewas" aria-label="Preview as a level" hidden></select><button class="btn" id="acct-mon" type="button" hidden title="Live class · Clase en vivo">📡 Live</button><button class="btn" id="acct-snd" type="button" title="Sound check · Prueba de sonido">🔊</button><button class="btn" id="acct-inbox" type="button" hidden title="Messages · Mensajes">💬<span class="nb" id="ib-n"></span></button><button class="btn" id="acct-tasks" type="button" hidden title="Tasks · Tareas">📋<span class="nb" id="tk-n"></span></button><button class="btn" id="acct-class" type="button" hidden>Administration</button><button class="btn" id="acct-out" type="button">Sign out</button></div>
 <div id="mon" hidden><div class="in" id="mon-in"></div></div>
 <div id="pop" hidden><div class="pop-in" role="dialog" aria-modal="true"><button class="btn pop-x" type="button" data-pop="close">✕</button><div id="pop-body"></div></div></div>
 <div id="klass" hidden><div class="in">
-  <div class="head"><div><h1>Teacher administration</h1><p class="credit">Created by Teacher Dario</p></div><button class="btn" id="klass-close" type="button">Close</button></div>
+  <div class="head"><div><h1>Teacher administration</h1><p class="credit">Smart Results · Talk with Power</p></div><button class="btn" id="klass-close" type="button">Close</button></div>
   <form class="card" id="add-form" novalidate><h2 style="margin-bottom:10px">Add a student</h2>
     <div class="addgrid">
       <div class="field"><label for="a-user">Username</label><input id="a-user" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="maria"></div>
@@ -1352,10 +1399,10 @@ const ALL=LESSONS.slice();window.ALL_LESSONS=ALL;
 const VALL=VIEWS.slice();let ONLY=null;
 const SUBC=["VOC","VERB"],LVS=[...LV,"PET","FCE"],isSub=t=>/^(VOC|VERB):(A1|A2|B1|B2|C1|C2|PET|FCE)$/.test(t),has=(c,k)=>c.some(x=>x===k||x.startsWith(k+":")),subs=(c,k)=>LVS.filter(l=>c.includes(k+":"+l)),CN={VOC:"Vocabulary",VERB:"Verbs"};
 const BKS=[...LV,"VOC","VERB","PET","FCE"],BKN=x=>x==="VOC"?"Vocabulary":x==="VERB"?"Verbs":x;
-const parseLv=x=>String(x||"").split(",").map(t=>t.trim()).filter(t=>LVX.includes(t)||isSub(t)||/^BOOK:/.test(t)||/^SPK:(A1|A2|B1|B2|C1|C2|PET|FCE)$/.test(t)||/^WB:(A1|A2|B1|B2|C1|C2)$/.test(t));
-const lvLabel=c=>{if(!c.length)return"All levels and courses";const o=c.filter(x=>x==="A0"||LV.includes(x)||x==="FCE"||x==="PET"||WKC.includes(x)).map(LVN);SUBC.forEach(k=>{if(has(c,k)){const l=subs(c,k);o.push(CN[k]+" "+(l.length?l.join(", "):"(all levels)"));}});const bk=c.filter(x=>x.startsWith("BOOK:")).map(x=>BKN(x.slice(5)));if(bk.length)o.push("Book "+bk.join(", "));const sk=c.filter(x=>x.startsWith("SPK:")).map(x=>x.slice(4));if(sk.length)o.push("Speaking "+sk.join(", "));const wb=c.filter(x=>x.startsWith("WB:")).map(x=>x.slice(3));if(wb.length)o.push("Workbook "+wb.join(", "));return o.join(" · ")||"All levels and courses";};
-function setViews(c){window.TD_CODES=c;const cefr=c.filter(x=>LV.includes(x));window.TD_LEVEL=cefr[0]||"";window.TD_ALLOW={VOC:subs(c,"VOC"),VERB:subs(c,"VERB")};window.TD_WB=c.filter(x=>x.startsWith("WB:")).map(x=>x.slice(3));let ids=null;
-  if(c.length){ids=new Set(["speak","live","grammar","games"]);if(c.some(x=>x!=="A0"&&!WKC.includes(x)))ids.add("book");c.filter(x=>WKC.includes(x)).forEach(x=>{ids.add(WKV(x));ids.add("dict");});if(c.includes("A0"))ids.add("starter");if(cefr.length)["course","library","reader","writing","progress","dict"].forEach(x=>ids.add(x));if(c.includes("FCE"))ids.add("fce");if(c.includes("PET"))ids.add("pet");if(window.TD_WB.length)ids.add("workbook");if(has(c,"VOC")){ids.add("vocab");ids.add("dict");}if(has(c,"VERB")){ids.add("verbs");ids.add("dict");}}
+const parseLv=x=>String(x||"").split(",").map(t=>t.trim()).filter(t=>LVX.includes(t)||isSub(t)||/^BOOK:/.test(t)||/^SPK:(A1|A2|B1|B2|C1|C2|PET|FCE)$/.test(t)||/^WB:(A1|A2|B1|B2|C1|C2)$/.test(t)||/^LANG:(en|es|fr|ja|de|ko|it|zh|pt|hi)$/.test(t));
+const lvLabel=c=>{if(!c.length)return"All levels and courses";const o=c.filter(x=>x==="A0"||LV.includes(x)||x==="FCE"||x==="PET"||WKC.includes(x)).map(LVN);SUBC.forEach(k=>{if(has(c,k)){const l=subs(c,k);o.push(CN[k]+" "+(l.length?l.join(", "):"(all levels)"));}});const bk=c.filter(x=>x.startsWith("BOOK:")).map(x=>BKN(x.slice(5)));if(bk.length)o.push("Book "+bk.join(", "));const sk=c.filter(x=>x.startsWith("SPK:")).map(x=>x.slice(4));if(sk.length)o.push("Speaking "+sk.join(", "));const wb=c.filter(x=>x.startsWith("WB:")).map(x=>x.slice(3));if(wb.length)o.push("Workbook "+wb.join(", "));const lg=c.filter(x=>x.startsWith("LANG:")).map(x=>{const k=x.slice(5),m=window.LANGCENTER&&LANGCENTER.L[k];return m?(m.e||m.n):k;});if(lg.length)o.push("🌍 "+lg.join(", "));return o.join(" · ")||"All levels and courses";};
+function setViews(c){window.TD_CODES=c;const cefr=c.filter(x=>LV.includes(x));window.TD_LEVEL=cefr[0]||"";window.TD_ALLOW={VOC:subs(c,"VOC"),VERB:subs(c,"VERB")};window.TD_WB=c.filter(x=>x.startsWith("WB:")).map(x=>x.slice(3));let ids=null;const langOnly=c.length&&c.every(x=>x.startsWith("LANG:"));
+  if(langOnly){ids=new Set(["langs"]);}else if(c.length){ids=new Set(["speak","live","grammar","games"]);if(c.some(x=>x.startsWith("LANG:")))ids.add("langs");if(c.some(x=>x!=="A0"&&!WKC.includes(x)&&!x.startsWith("LANG:")))ids.add("book");c.filter(x=>WKC.includes(x)).forEach(x=>{ids.add(WKV(x));ids.add("dict");});if(c.includes("A0"))ids.add("starter");if(cefr.length)["course","library","reader","writing","progress","dict"].forEach(x=>ids.add(x));if(c.includes("FCE"))ids.add("fce");if(c.includes("PET"))ids.add("pet");if(window.TD_WB.length)ids.add("workbook");if(has(c,"VOC")){ids.add("vocab");ids.add("dict");}if(has(c,"VERB")){ids.add("verbs");ids.add("dict");}}
   const keep=(ids?VALL.filter(v=>ids.has(v[0])):VALL).filter(v=>v[0]!=="tools"||window.TD_TEACHER);const wv=c.filter(x=>WKC.includes(x)).map(WKV);if(ids&&wv.length&&!cefr.length&&!c.includes("A0"))keep.sort((x,y)=>wv.includes(y[0])-wv.includes(x[0]));ONLY=ids?keep.map(v=>v[0]):null;VIEWS.splice(0,VIEWS.length,...keep);
   VALL.forEach(([id])=>{if(!keep.some(v=>v[0]===id)){const e=document.getElementById("v-"+id);if(e)e.classList.remove("on");}});
   const t=document.getElementById("tabs");if(t)t.style.gridTemplateColumns="repeat("+VIEWS.length+",1fr)";
@@ -1364,16 +1411,16 @@ window.addEventListener("hashchange",()=>{if(ONLY&&!ONLY.includes(location.hash.
 function setLevel(lv){const c=parseLv(lv);setViews(c);const cefr=c.filter(x=>LV.includes(x));const keep=cefr.length?ALL.filter(l=>cefr.includes(l.level)):ALL;LESSONS.splice(0,LESSONS.length,...keep);TOPICS.splice(0,TOPICS.length,...new Set(keep.map(l=>l.topic)));document.body.classList.toggle("onelevel",cefr.length===1);}
 const chk=(name,x,lab,on,cls)=>`<label class="lvc${cls||""}"><input type="checkbox" name="${name}" value="${x}" ${on?"checked":""}><span>${lab}</span></label>`;
 const pick=(name,sel)=>{const row=(t,items)=>`<div class="lvsub"><span class="lvh">${t}</span><div class="lvlv">${items}</div></div>`;const sub=k=>LVS.map(l=>chk(name,k+":"+l,l,sel.includes(k+":"+l)||sel.includes(k)," sm")).join("");
-  return row("Level 0 · Nivel 0 (absolute beginners · principiantes)",chk(name,"A0","Level 0 · Starter",sel.includes("A0")," sm"))+row("Lessons · Lecciones",LV.map(x=>chk(name,x,x,sel.includes(x)," sm")).join(""))+row("Cambridge test practice",chk(name,"PET","B1 Preliminary (PET)",sel.includes("PET")," sm")+chk(name,"FCE","B2 First (FCE)",sel.includes("FCE")," sm"))+row("English for work · Inglés para el trabajo",WKC.filter(x=>x==="FARM"||(window.WORK&&WORK.byCode(x)&&WORK.byCode(x).list.length)).map(x=>{const c=window.WORK&&WORK.byCode(x);return chk(name,x,(c?c.cfg.em+" ":"🚜 ")+WKN[x],sel.includes(x)," sm");}).join(""))+row("📒 Digital Workbook · Cuaderno de trabajo digital",LV.map(x=>chk(name,"WB:"+x,"Workbook "+x,sel.includes("WB:"+x)," sm")).join(""))+row("Vocabulary · Vocabulario",sub("VOC"))+row("Verbs · Verbos",sub("VERB"))+row("Student Book · Libro (if none ticked, the book follows the courses above)",BKS.map(x=>chk(name,"BOOK:"+x,BKN(x),sel.includes("BOOK:"+x)," sm")).join(""))+row("Speaking course · Curso de speaking (if none ticked, speaking follows the courses above)",[...LV,"PET","FCE"].map(x=>chk(name,"SPK:"+x,x==="PET"?"B1 PET":x==="FCE"?"B2 FCE":x,sel.includes("SPK:"+x)," sm")).join(""));};
+  return row("Level 0 · Nivel 0 (absolute beginners · principiantes)",chk(name,"A0","Level 0 · Starter",sel.includes("A0")," sm"))+row("Lessons · Lecciones",LV.map(x=>chk(name,x,x,sel.includes(x)," sm")).join(""))+row("Cambridge test practice",chk(name,"PET","B1 Preliminary (PET)",sel.includes("PET")," sm")+chk(name,"FCE","B2 First (FCE)",sel.includes("FCE")," sm"))+row("English for work · Inglés para el trabajo",WKC.filter(x=>x==="FARM"||(window.WORK&&WORK.byCode(x)&&WORK.byCode(x).list.length)).map(x=>{const c=window.WORK&&WORK.byCode(x);return chk(name,x,(c?c.cfg.em+" ":"🚜 ")+WKN[x],sel.includes(x)," sm");}).join(""))+(window.LC_CODES?row("🌍 Language center · Centro de idiomas",(window.LC_CODES||[]).map(k=>{const m=window.LANGCENTER&&LANGCENTER.L[k];return chk(name,"LANG:"+k,(m?m.f+" "+m.n+(m.e!==m.n?" · "+m.e:""):k),sel.includes("LANG:"+k)," sm");}).join("")):"")+row("📒 Digital Workbook · Cuaderno de trabajo digital",LV.map(x=>chk(name,"WB:"+x,"Workbook "+x,sel.includes("WB:"+x)," sm")).join(""))+row("Vocabulary · Vocabulario",sub("VOC"))+row("Verbs · Verbos",sub("VERB"))+row("Student Book · Libro (if none ticked, the book follows the courses above)",BKS.map(x=>chk(name,"BOOK:"+x,BKN(x),sel.includes("BOOK:"+x)," sm")).join(""))+row("Speaking course · Curso de speaking (if none ticked, speaking follows the courses above)",[...LV,"PET","FCE"].map(x=>chk(name,"SPK:"+x,x==="PET"?"B1 PET":x==="FCE"?"B2 FCE":x,sel.includes("SPK:"+x)," sm")).join(""));};
 const picked=root=>[...root.querySelectorAll('input[type=checkbox]:checked')].map(i=>i.value).join(",");
 const blank=()=>{const s=seed();s.p={};s.subs={};s.ex={};s.drafts={};s.cur="l1";s.wcur="l1";return s;};
-if(!document.querySelector("main>.credit")){const f=document.createElement("footer");f.className="credit";f.textContent="Created by Teacher Dario";document.querySelector("main").appendChild(f);}
-if(!document.querySelector(".rail .credit")){const c=document.createElement("div");c.className="credit";c.style.padding="0 10px";c.textContent="Created by Teacher Dario";const b=document.querySelector(".rail .brand");if(b)b.after(c);}
+if(!document.querySelector("main>.credit")){const f=document.createElement("footer");f.className="credit";f.textContent="Smart Results · Talk with Power";document.querySelector("main").appendChild(f);}
+if(!document.querySelector(".rail .credit")){const c=document.createElement("div");c.className="credit";c.style.padding="0 10px";c.textContent="Smart Results · Talk with Power";const b=document.querySelector(".rail .brand");if(b)b.after(c);}
 const localSave=window.save;
 async function push(){if(!uid||!ready||window.TD_DEMO)return;try{await setDoc(doc(db,"students",uid),{name:auth.currentUser.email.split("@")[0],updated:Date.now(),seen:Date.now(),state:JSON.stringify(S)},{merge:true});}catch(e){console.warn("Could not save to the cloud",e);}}
 window.save=function(){localSave();if(!uid||!ready)return;clearTimeout(timer);timer=setTimeout(push,1500);};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearTimeout(timer);push();}});
-function who(t){asTeacher=t;$id("g-st").setAttribute("aria-pressed",String(!t));$id("g-te").setAttribute("aria-pressed",String(t));$id("g-userwrap").hidden=t;$id("g-hint").textContent=t?"Teacher Dario: type your teacher password.":"Use the username and password your teacher gave you.";$id("g-err").textContent="";}
+function who(t){asTeacher=t;$id("g-st").setAttribute("aria-pressed",String(!t));$id("g-te").setAttribute("aria-pressed",String(t));$id("g-userwrap").hidden=t;$id("g-hint").textContent=t?"Teacher: type your teacher password.":"Use the username and password your teacher gave you.";$id("g-err").textContent="";}
 $id("g-st").addEventListener("click",()=>who(false));$id("g-te").addEventListener("click",()=>who(true));
 $id("gate-form").addEventListener("submit",async e=>{
   e.preventDefault();e.stopPropagation();
@@ -1384,7 +1431,7 @@ $id("gate-form").addEventListener("submit",async e=>{
   try{await setPersistence(auth,rem?browserLocalPersistence:browserSessionPersistence);}catch(e){}
   try{await signInWithEmailAndPassword(auth,name.includes("@")?name:name+DOMAIN,pass);
     try{if(rem){localStorage.setItem("td-user",asTeacher?"":name);localStorage.setItem("td-who",asTeacher?"t":"s");localStorage.setItem("td-rem","1");}else{localStorage.removeItem("td-user");localStorage.setItem("td-rem","0");}}catch(e){}
-    try{if(rem&&window.PasswordCredential&&navigator.credentials){await navigator.credentials.store(new PasswordCredential({id:name,password:pass,name:asTeacher?"Teacher Dario":name}));}}catch(e){}
+    try{if(rem&&window.PasswordCredential&&navigator.credentials){await navigator.credentials.store(new PasswordCredential({id:name,password:pass,name:asTeacher?"Smart Results":name}));}}catch(e){}
     $id("g-pass").value="";}
   catch(err){const c=err&&err.code||"";$id("g-err").textContent=c.includes("network")?"No connection. Check your internet and try again.":c.includes("too-many")?"Too many tries. Wait a few minutes and try again.":asTeacher?"That password is not correct. Are you a student? Tap Student first.":"That username or password is not correct.";}
   $id("g-btn").disabled=false;
@@ -1405,7 +1452,7 @@ onAuthStateChanged(auth,async u=>{
   try{const snap=await getDoc(doc(db,"students",uid));if(snap.exists())next=Object.assign(blank(),JSON.parse(snap.data().state));}catch(e){console.warn("Could not load saved work",e);}
   setLevel(level);S=next;S.f=Object.assign({level:"",topic:"",q:""},S.f,{level:""});if(!TOPICS.includes(S.f.topic))S.f.topic="";
   ready=true;if(ONLY&&!ONLY.includes(location.hash.slice(1)))location.hash=ONLY[0];localSave();render();
-  const nm=main?"Teacher Dario":u.email.split("@")[0]+(role==="demo"?" · Demo":role==="teacher"?" · Teacher":"");startLive(isT);if(!isT)setTimeout(()=>actAlert("start"),1500);if(window.TRACK)TRACK.reset();$id("acct-mon").hidden=!isT;$id("acct-name").textContent=nm;$id("acct").hidden=false;$id("acct-class").hidden=!isT;$id("viewas").hidden=!isT;if(isT)fillViewAs();
+  const nm=main?"Smart Results":u.email.split("@")[0]+(role==="demo"?" · Demo":role==="teacher"?" · Teacher":"");startLive(isT);if(!isT)setTimeout(()=>actAlert("start"),1500);if(window.TRACK)TRACK.reset();$id("acct-mon").hidden=!isT;$id("acct-name").textContent=nm;$id("acct").hidden=false;$id("acct-class").hidden=!isT;$id("viewas").hidden=!isT;if(isT)fillViewAs();
   const w=document.querySelector(".rail .who");if(w){w.innerHTML="<b></b><span></span>";w.firstChild.textContent=nm;w.lastChild.textContent=isT?"Teacher":role==="demo"?"Demo account · nothing is saved":lvLabel(parseLv(level));}
   $id("gate").hidden=true;
 });
@@ -1633,11 +1680,11 @@ let actx=null;
 function ding(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[[880,0],[1320,.16]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.3,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);o.start(t+d);o.stop(t+d+.32);});}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
 function sysNote(title,body,tag){if(!("Notification" in window)||Notification.permission!=="granted")return;const o={body,icon:"icon-192.png",badge:"icon-192.png",tag:tag||"td",renotify:true,vibrate:[200,100,200,100,300],data:{url:SITE}};
   if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(()=>{try{new Notification(title,o);}catch(e){}});else{try{new Notification(title,o);}catch(e){}}}
-async function askNotes(btn){if(!("Notification" in window)){if(btn)btn.textContent="Not supported on this device";return;}const p=await Notification.requestPermission();if(btn)btn.textContent=p==="granted"?"🔔 Alerts on ✓":"🔕 Blocked: allow notifications in settings";if(p==="granted")sysNote("Teacher Dario","Alerts are on for this device · Alertas activadas","td-test");}
+async function askNotes(btn){if(!("Notification" in window)){if(btn)btn.textContent="Not supported on this device";return;}const p=await Notification.requestPermission();if(btn)btn.textContent=p==="granted"?"🔔 Alerts on ✓":"🔕 Blocked: allow notifications in settings";if(p==="granted")sysNote("Smart Results","Alerts are on for this device · Alertas activadas","td-test");}
 const noteBtn=()=>`<button class="btn" type="button" data-pop="notes">${("Notification" in window)&&Notification.permission==="granted"?"🔔 Alerts on this device ✓":"🔔 Turn on alerts on this device"}</button>`;
 async function alertCfg(force){if(CFG&&!force)return CFG;try{const d=await getDoc(doc(db,"config","alerts"));CFG=d.exists()?d.data():{};}catch(e){CFG=CFG||{};}return CFG;}
 async function ntfy(c,title,msg){return fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:c.topic,title,message:msg,tags:["speech_balloon"],priority:c.urgent?5:4,click:SITE})});}
-async function phoneAlert(name,text){try{const c=await alertCfg();if(!c.topic||c.off)return;await ntfy(c,"💬 "+name+" · Teacher Dario",c.text===false?"New message · Nuevo mensaje":text.slice(0,300));}catch(e){}}
+async function phoneAlert(name,text){try{const c=await alertCfg();if(!c.topic||c.off)return;await ntfy(c,"💬 "+name+" · Smart Results",c.text===false?"New message · Nuevo mensaje":text.slice(0,300));}catch(e){}}
 /* student side */
 let pT=0,pTimer=null;
 function pushPres(force){if(!uid||!ready||window.TD_TEACHER||window.TD_DEMO||!window.TRACK)return;const now=Date.now();
@@ -1660,10 +1707,10 @@ function newFromTeacher(){const tm=RO.tmsgs||[];if(!tm.length){FIRST_S=false;ret
   if(FIRST_S){FIRST_S=false;lastTeacherAt=last.at;const un=tm.filter(m=>m.at>seen).length;if(un&&window.TD_UI)TD_UI.toast(`<span class="tbig">💬</span><span>${un} new message${un>1?"s":""} from your teacher · Mensajes nuevos</span><button type="button">Open · Abrir</button>`,8000,()=>openPop("me","","msg"));if(un&&window.TD_FAB)TD_FAB.pulse();return;}
   if(last.at>lastTeacherAt){lastTeacherAt=last.at;if(!$id("pop").hidden&&POP.k==="me"&&POP.tab==="msg")return;ding();if(window.TD_FAB)TD_FAB.pulse();
     if(window.TD_UI)TD_UI.toast(`<span class="tbig">💬</span><span><b>${esc(last.by||"Teacher")}:</b> ${esc(last.t.slice(0,90))}</span><button type="button">Reply · Responder</button>`,10000,()=>openPop("me","","msg"));
-    if(document.visibilityState!=="visible")sysNote("💬 "+(last.by||"Teacher Dario"),last.t.slice(0,140),"td-msg");}}
+    if(document.visibilityState!=="visible")sysNote("💬 "+(last.by||"Smart Results"),last.t.slice(0,140),"td-msg");}}
 /* teacher side */
 const unreadOf=id=>((PRES[id]||{}).mu||[]).filter(a=>a>((ROST[id]||{}).tread||0)).length;
-function tBadge(){const n=Object.keys(ROST).reduce((a,id)=>a+unreadOf(id),0);$id("ib-n").textContent=n?n:"";document.title=(n?"("+n+") ":"")+"Teacher Dario · English Lessons";}
+function tBadge(){const n=Object.keys(ROST).reduce((a,id)=>a+unreadOf(id),0);$id("ib-n").textContent=n?n:"";document.title=(n?"("+n+") ":"")+"Smart Results · English";}
 async function loadRost(){try{const qs=await getDocs(collection(db,"roster"));const R={};qs.forEach(d=>{const v=d.data();if(v.b1hub)return;R[d.id]={name:v.name||d.id,level:v.level||"",role:v.role||"student",tread:v.tread||0,tasks:v.tasks||[]};});ROST=R;}catch(e){}tBadge();}
 async function startTeacher(){await loadRost();if(presUn)return;
   presUn=onSnapshot(collection(db,"presence"),qs=>{const fresh=[];qs.docChanges().forEach(ch=>{const v=ch.doc.data();const id=ch.doc.id;const old=PRES[id];PRES[id]=v;
@@ -1701,7 +1748,7 @@ async function renderAlerts(){const c=await alertCfg(true);if(POP.k!=="alerts")r
 async function alertsAct(a,b){const st=$id("al-st");try{
   if(a==="al-new"){const r=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("");await setDoc(doc(db,"config","alerts"),{topic:"teacherdario-"+r,text:true,urgent:false,off:false},{merge:true});await renderAlerts();return;}
   if(a==="al-save"){await setDoc(doc(db,"config","alerts"),{text:$id("al-text").checked,urgent:$id("al-urg").checked,aStart:$id("al-astart").checked,aDone:$id("al-adone").checked,off:!$id("al-on").checked},{merge:true});CFG=null;st.textContent="✓ Saved";return;}
-  if(a==="al-test"){const c=await alertCfg(true);await ntfy(c,"🔔 Teacher Dario test","Phone alerts work! Students' messages will arrive like this.");st.textContent="✓ Sent. Check your phone.";return;}
+  if(a==="al-test"){const c=await alertCfg(true);await ntfy(c,"🔔 Smart Results test","Phone alerts work! Students' messages will arrive like this.");st.textContent="✓ Sent. Check your phone.";return;}
   if(a==="al-copy"){await navigator.clipboard.writeText($id("al-topic").textContent);b.textContent="Copied";return;}
 }catch(e){if(st)st.textContent="Could not do that: "+(e&&e.message||"check your connection");}}
 /* live class monitor */

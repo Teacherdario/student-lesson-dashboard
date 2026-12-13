@@ -46,7 +46,7 @@ window.CORE = window.CORE || { lv: {}, add(k, d) { this.lv[k] = d; } };
       <div class="sp-chips cc-f">${[["", "All · Todo", "🔎"]].concat(CATS.filter(c => C.p.some(p => p[0] === c[0])).map(c => [c[0], c[1] + " · " + c[2], c[3]])).map(c => `<button type="button" class="chip ${f === c[0] ? "on" : ""}" data-ccf="${k}|${c[0]}">${c[2]} ${e(c[1])}</button>`).join("")}</div></div>
       <details class="card cc-map"><summary>🗺️ Curriculum map · Mapa del plan (${C.p.length})</summary><ol>${C.p.map((p, i) => `<li class="${isDone(k, i) ? "done" : ""}"><a href="#cc-${k}-${i}" data-ccgo="${k}-${i}">${e(two(p[1])[0])}</a></li>`).join("")}</ol></details>`;
     h += C.p.map((p, i) => (!f || p[0] === f) ? pointHTML(k, p, i) : "").join("");
-    h += `<p class="sub cc-src">Syllabus points based on <i>A Core Inventory for General English</i> (British Council / EAQUALS, 2011). Explanations, examples and exercises © Teacher Dario.</p>`;
+    h += `<p class="sub cc-src">Syllabus points based on <i>A Core Inventory for General English</i> (British Council / EAQUALS, 2011). Explanations, examples and exercises © Smart Results.</p>`;
     return h;
   }
   function pageProject(k, print) {

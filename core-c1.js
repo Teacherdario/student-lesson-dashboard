@@ -58,7 +58,7 @@ CORE.add("C1", {
 });
 CORE.add("C2", {
   ext: true,
-  intro: ["The Core Inventory ends at C1. This C2 extension by Teacher Dario covers the language that marks mastery: precision, nuance, style and register control.", "El Core Inventory termina en C1. Esta extensión C2 de Teacher Dario cubre el lenguaje de dominio: precisión, matices, estilo y control del registro."],
+  intro: ["The Core Inventory ends at C1. This C2 extension by Smart Results covers the language that marks mastery: precision, nuance, style and register control.", "El Core Inventory termina en C1. Esta extensión C2 de Smart Results cubre el lenguaje de dominio: precisión, matices, estilo y control del registro."],
   p: [
     ["g", "Cleft and pseudo-cleft sentences|Oraciones escindidas", "Focus information with **It is / was… that / who…** and **What… is / was…**, also **All I want is…, The reason why… is…**", "Enfoca información con **It is… that…**, **What… is…**, **All I want is…, The reason why… is…**",
       ["All I want is a quiet weekend.|Todo lo que quiero es un fin de semana tranquilo.", "The reason why I left was the salary.|La razón por la que me fui fue el sueldo.", "It was in Oaxaca that I first tasted mezcal.|Fue en Oaxaca donde probé el mezcal por primera vez."],

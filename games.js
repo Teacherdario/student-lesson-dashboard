@@ -1,4 +1,4 @@
-/* Teacher Dario · Word games: Word search, Anagram, Hangman, Boggle, Sentence builder, Memory.
+/* Teacher Dario · Word games: Word search, Anagram, Hangman, Letter Grid, Sentence builder, Memory.
    Students play with the vocabulary and verbs of their own level(s); teachers can choose any level. */
 (function () {
   const LV = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -35,10 +35,10 @@
     if (src !== "vocab") { try { (window.VERBS ? VERBS.units(lv) : []).forEach((a, i) => { const ws = (a || []).filter(v => v.b).map(v => ({ w: v.b, es: v.es, e: v.s, xs: v.xs, t: "verb", pa: v.pa, pp: v.pp })); if (ws.length) out.push({ id: "b" + i, name: `Verbs · Set ${i + 1} · Verbos ${i + 1}`, words: ws }); }); } catch (e) { } }
     return out;
   }
-  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0, zip: 0, mz: 0 };
+  const NEED = { ws: 6, ana: 5, hang: 5, bog: 4, sent: 4, mem: 6, tet: 4, mun: 4, cross: 0, run: 0, inv: 0, pinv: 0, kart: 0, pkart: 0, cmd: 0, myth: 0, nin: 0, snp: 0, zip: 0, mz: 0, typ: 0 };
   function okFor(id, b) {
     const sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
+    return id === "ws" ? sg(12) >= NEED.ws : id === "ana" || id === "hang" ? sg(12) >= NEED.ana : id === "bog" ? sg(8) >= NEED.bog : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= NEED.sent : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= NEED.mem : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es && x.w.length <= 18).length >= 4 : id === "inv" || id === "kart" ? b.filter(x => x.t === "verb" && x.es).length >= 6 : id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ" ? b.filter(x => x.es).length >= 6 : id === "cross" || id === "run" || id === "pinv" || id === "pkart";
   }
   function liveThemes() { const m = new Map(); (G.live.words || []).forEach(w => { const k = w.th || G.live.label || "Words"; if (!m.has(k)) m.set(k, []); m.get(k).push(w); }); return [...m].map(([k, v]) => ({ id: k, name: k, words: v })); }
   function grow(T, i, id) { let words = T[i].words.slice(), names = [T[i].name], j = i + 1; while (!okFor(id, words) && names.length < T.length) { const t = T[j % T.length]; words = words.concat(t.words); names.push(t.name); j++; } return { name: names.length > 2 ? `${names[0]} + ${names.length - 1} more · más` : names.join(" + "), words }; }
@@ -66,21 +66,22 @@
     ["ws", "🔎", "Word search", "Sopa de letras", "Find the hidden words in the grid."],
     ["ana", "🔀", "Anagram", "Anagrama", "Put the letters in order to make the word."],
     ["hang", "🪢", "Hangman", "Ahorcado", "Guess the word letter by letter before you lose."],
-    ["bog", "🎲", "Boggle", "Boggle", "Join touching letters to find words. Beat the clock!"],
+    ["bog", "🎲", "Letter Grid", "Cuadrícula de letras", "Join touching letters to find words. Beat the clock!"],
     ["sent", "🧩", "Sentence builder", "Construye oraciones", "Put the words in the right order."],
     ["mem", "🃏", "Memory", "Memorama", "Match each English word with its Spanish meaning."],
     ["tet", "🧱", "Word Blocks", "Bloques de palabras", "Stack the falling word-blocks. Every line you clear opens a word challenge!"],
     ["mun", "🐝", "Word Muncher", "Come-palabras", "Eat the right English word in the maze — and escape the 👾!"],
-    ["inv", "👾", "Verb Invaders", "Invasores de verbos", "The verb appears in Spanish — shoot the English verb before it lands. Dodge the bombs!"],
+    ["inv", "👾", "Verb Defenders", "Defensores de verbos", "The verb appears in Spanish — shoot the English verb before it lands. Dodge the bombs!"],
     ["cmd", "🪖", "Word Commando", "Comando de palabras", "Run, jump and shoot! Hit the stick-man enemy carrying the right English word. Bosses, power-ups and 2-player mode!"],
     ["myth", "⚔️", "Myth Warrior", "Guerrero mítico", "Sword-and-shield battle! Strike the warrior with the right English word, fill your Fury, defeat the Cyclops. 1–2 players."],
-    ["nin", "🥷", "Ninja Blade", "Espada ninja", "Swipe to slice the scroll with the right English word. Avoid wrong scrolls and bombs, build combos!"],
+    ["nin", "🥷", "Word Blade", "Espada de palabras", "Swipe to slice the scroll with the right English word. Avoid wrong scrolls and bombs, build combos!"],
     ["snp", "🎯", "Word Sniper", "Francotirador", "Look through the scope and hit the bandit holding the right English word. Hold your breath, mind the wind!"],
     ["zip", "⚡", "Turbo Zip", "Súper velocidad", "Run super fast with Zip! Dash through the box with the right English word for a boost. Collect stars, jump on bots."],
     ["mz", "🌀", "Word Maze 3D", "Laberinto 3D", "Tilt the 3D board and roll the ball onto the pad with the right English word. Watch out for holes!"],
+    ["typ", "⌨️", "Word Typer", "Escribe y dispara", "Words fall with their English and Spanish translation. Type them fast to shoot them down. Phone keyboard included!"],
     ["kart", "🏎️", "Verb Kart", "Carrera de verbos", "Kart race! Drive through the gate with the English verb for a turbo. Beat 5 rivals in 3 laps!"],
     ["pkart", "🏁", "Phrasal Kart", "Carrera de phrasal verbs", "Kart race with phrasal verbs: the right gate gives you a turbo, the wrong one makes you spin!"],
-    ["pinv", "🛸", "Phrasal Verbs Invaders", "Invasores de phrasal verbs", "The meaning appears in Spanish — shoot the right phrasal verb. Similar ones try to trick you!"],
+    ["pinv", "🛸", "Phrasal Verb Defenders", "Defensores de phrasal verbs", "The meaning appears in Spanish — shoot the right phrasal verb. Similar ones try to trick you!"],
     ["run", "🏃", "Word Runner", "Corre y aprende", "Run, jump and switch lanes — go through the sign with the right word. Faster and faster!"],
     ["cross", "🐔", "Word Crossing", "Cruza la calle", "Help the chicken cross the road: grab the simple past of the verb or the English word for the Spanish one. Watch out for cars!"]
   ];
@@ -201,7 +202,7 @@
     }
   }
 
-  /* ================= BOGGLE ================= */
+  /* ================= LETTER GRID ================= */
   function bogNew() {
     const li = lvi(), n = li < 3 ? 4 : 5, secs = 180;
     const grid = Array(n * n).fill(""), hidden = [];
@@ -220,7 +221,7 @@
   }
   function bogHTML() {
     const s = G.st, cur = s.path.map(k => s.grid[k]).join("");
-    return `<div class="gm-top"><b>🎲 Boggle · ${esc(lvLabel())}</b><span>⏱ <b id="gm-clock">${clock(Math.max(0, s.left))}</b></span><span>⭐ ${s.score}</span></div>
+    return `<div class="gm-top"><b>🎲 Letter Grid · ${esc(lvLabel())}</b><span>⏱ <b id="gm-clock">${clock(Math.max(0, s.left))}</b></span><span>⭐ ${s.score}</span></div>
     <p class="gm-help"><b>Slide</b> across touching letters (also diagonal) to make a word — or tap them and press <b>Check</b>. There are <b>${s.hidden.length} words of your level</b> hidden (+10 each); other real words +${"3"}. · Toca letras vecinas.</p>
     <div class="gm-bog" style="--n:${s.n}">${s.grid.map((L, i) => `<button type="button" data-g="bog" data-i="${i}" class="${s.path.includes(i) ? "s" : ""}">${L === "Q" ? "Qu" : L}</button>`).join("")}</div>
     <div class="gm-cur">${esc(cur) || "&nbsp;"}</div>
@@ -313,7 +314,7 @@
     const render = () => { const c = root() && root().querySelector("#gm-cv"); if (c && G.st && G.st.paint) G.st.paint(c); };
     requestAnimationFrame(f); return { stop() { alive = false; } };
   }
-  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz"];
+  const ARC = ["tet", "mun", "cross", "run", "inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ"];
   const PHONE = () => matchMedia("(pointer:coarse)").matches && Math.min(innerWidth, innerHeight) < 820;
   const FULL = () => document.body.classList.contains("gm-full");
   /* canvas size that always fits the screen (phone: everything visible without scrolling) */
@@ -655,7 +656,7 @@
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv"></canvas></div></div><div class="gm-pad run"><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="up">▲ Jump</button><button type="button" data-g="ak" data-v="right">▶</button></div>
     <p class="gm-help">Run through the yellow sign with the right answer (the <b>simple past</b> or the <b>English word</b>). ◀ ▶ change lanes, ▲ jump over 🚧, dodge the 🚃, collect 🪙 (+10). Every right answer makes you faster! · Pasa por el letrero correcto; cada acierto te hace más rápido.</p>`; }
 
-  /* ---- 👾 Verb Invaders: the Spanish verb appears, shoot the English verb (present) among falling distractors ---- */
+  /* ---- 👾 Verb Defenders: the Spanish verb appears, shoot the English verb (present) among falling distractors ---- */
   function invPool() {
     const ok = x => x && x.w && x.es && /^[a-z]+( [a-z]+)?$/i.test(x.w) && x.w.length <= 14;
     let p = gb().filter(x => x.t === "verb" && ok(x)); if (p.length < 6) p = bank(G.lv, "verbs").filter(ok);
@@ -734,7 +735,7 @@
   }
   function invHTML() { const s = G.st;
     const pv = s.kind === "pv";
-    return `<div class="gm-top"><b>👾 ${pv ? "Phrasal Verbs Invaders" : "Verb Invaders"} · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
+    return `<div class="gm-top"><b>👾 ${pv ? "Phrasal Verb Defenders" : "Verb Defenders"} · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Lv <b id="gm-lv">${s.lvl}</b></span></div>
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
     <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div><div class="gm-pad run"><button type="button" data-g="ak" data-v="left">◀</button><button type="button" data-g="ak" data-v="fire">🔥 Fire</button><button type="button" data-g="ak" data-v="right">▶</button></div>
     ${pv ? `<p class="gm-help">The meaning appears in Spanish at the top. Shoot the <b>phrasal verb</b> that means the same — careful, the wrong ones look very similar (look after / look for / look up…)! If the right one reaches the green line, you lose a ❤️. Every hit makes them faster and adds more invaders. ◀ ▶ / A D to move, Space / ▲ to fire · on the phone, touch or drag to move and shoot. · Dispara al phrasal verb que significa lo mismo que la frase en español.</p>` : `<p class="gm-help">The verb appears in Spanish at the top. Shoot the <b>English verb (present)</b> that means the same — don't shoot the wrong ones! If the right verb reaches the green line, you lose a ❤️. Every hit makes them faster. ◀ ▶ / A D to move, Space / ▲ to fire · on the phone, touch or drag on the screen to move and shoot. · Dispara al verbo en inglés que significa lo mismo que el verbo en español.</p>`}`; }
@@ -1160,7 +1161,7 @@
   function arcLives(s) { setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives))); }
   function arcHurt(s, m, detail) { s.lives--; s.shake = 12; s.flashT = 10; flashMsg = m; setTxt("gm-fm", esc(m)); arcLives(s); if (s.lives <= 0) { finish(s.score, detail()); draw(); return true; } return false; }
 
-  /* ---- 🥷 Ninja Blade: swipe to slice the scroll with the right English word ---- */
+  /* ---- 🥷 Word Blade: swipe to slice the scroll with the right English word ---- */
   function ninNew() { curName(); G.st = { items: [], trail: [], parts: [], halves: [], pops: [], lives: 3, score: 0, right: 0, combo: 0, wave: 0, t: 0, next: .8, q: null, pool: cmdPool(), shake: 0, flashT: 0, slashT: 0, missed: false };
     G.st.paint = ninPaint; G.arc = arcLoop(ninStep, () => 33); }
   function ninVolley(s) { s.wave++; s.missed = false; s.q = cmdQ(s); const n = Math.min(5, 3 + Math.floor(s.right / 4)), words = shuf([s.q.w, ...s.q.d.slice(0, n - 1)]), lw = LW(), g = 300 + Math.min(220, s.right * 12);
@@ -1203,7 +1204,7 @@
     s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 2); x.font = `900 ${15 * u}px system-ui`; x.textAlign = "center"; x.fillStyle = "#ffd54a"; x.strokeStyle = "#000a"; x.lineWidth = 3; const yy = (p.y - (1 - p.life) * 30) * u; x.strokeText(p.t, p.x * u, yy); x.fillText(p.t, p.x * u, yy); }); x.globalAlpha = 1;
     const pb = promptBar(x, W, u, s, "#0c1033e6", "#ffe9b0"); teamBar(x, W, u, pb + 6);
     if (s.flashT > 0) { s.flashT--; x.globalAlpha = .25; x.fillStyle = "#F04A4A"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
-  function ninHTML() { const s = G.st; return `<div class="gm-top"><b>🥷 Ninja Blade · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Round <b id="gm-lv">${s.wave}</b></span></div>
+  function ninHTML() { const s = G.st; return `<div class="gm-top"><b>🥷 Word Blade · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>Round <b id="gm-lv">${s.wave}</b></span></div>
     <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p><div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>
     <p class="gm-help">Scrolls fly into the air. <b>Swipe across the scroll with the English word</b> for the Spanish word at the top — slice it before it falls! Don't cut the wrong scrolls or the 💣 bombs. Cut several rounds in a row for a <b>COMBO</b> (up to ×5). Mouse: hold the button and drag · Phone: swipe with your finger. · Desliza para cortar el pergamino con la palabra correcta.</p>`; }
   let NSW = null;
@@ -1408,8 +1409,80 @@
   /* ---------- render ---------- */
   let flashMsg = "", flashT = null;
   function flash(m) { flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ""; draw(); }, 1600); }
-  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew, zip: zipNew, mz: mzNew };
-  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML, zip: zipHTML, mz: mzHTML };
+  /* ---- ⌨️ Word Typer: words fall with their translation; type them to shoot them down (phone: on-screen keyboard) ---- */
+  const TYN = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const TYMODES = [["copy", "Copy · Copiar"], ["en", "🇲🇽→🇬🇧 Type English"], ["es", "🇬🇧→🇲🇽 Escribe español"]];
+  let TYMODE = "copy";
+  function typPool() { const ok = v => v && v.w && v.es && /^[a-z' ]+$/i.test(v.w) && v.w.length <= 14 && TYN(v.es).replace(/[^a-z' ]/g, "").length >= 2 && v.es.length <= 18;
+    const p = cmdPool().map(v => ({ w: v.w.trim(), es: String(v.es).trim(), t: v.t })).filter(ok); const seen = new Set();
+    return p.filter(v => { const k = v.w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); }
+  function typNew() { curName(); const s = G.st = { mode: TYMODE, pool: typPool(), words: [], lasers: [], parts: [], pops: [], stars: Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7 })), score: 0, lives: 3, right: 0, wave: 1, left: 0, gap: 0, t: 0, lock: null, combo: 0, best: 0, keys: 0, miss: 0, flashT: 0, flashC: "", ang: -Math.PI / 2, msgT: 0 };
+    typWave(s); s.paint = typPaint; G.arc = arcLoop(typStep, () => 33); }
+  function typWave(s) { s.left = Math.min(22, 4 + s.wave * 2); s.gap = .6; s.msgT = 2; setTxt("gm-lv", s.wave); }
+  function typDisp(s, v) { return s.mode === "es" ? [...String(v.es).normalize("NFC").toLowerCase()].filter(ch => /^[a-z' ]$/.test(TYN(ch))).join("").replace(/\s+/g, " ").trim() : v.w.toLowerCase(); }
+  function typAns(s, v) { return TYN(typDisp(s, v)); }
+  function typSpawn(s) { const used = new Set(s.words.filter(o => o.alive).map(o => o.v.w));
+    const fl = new Set(s.words.filter(o => o.alive).map(o => o.a[0])); let c = s.pool.filter(v => !used.has(v.w) && !fl.has(typAns(s, v)[0])); if (!c.length) c = s.pool.filter(v => !used.has(v.w)); const v = pickR(c); if (!v) return;
+    const d = typDisp(s, v), a = TYN(d), sp = (.045 + s.wave * .007) * (a.length > 8 ? .85 : 1) * (.85 + Math.random() * .3);
+    s.words.push({ v, a, d, typed: 0, x: .12 + Math.random() * .76, y: .05, sp: Math.min(.16, sp), alive: true, ph: Math.random() * 6 }); s.left--; }
+  function typStep() { const s = G.st, dt = .033; s.t += dt; if (s.msgT > 0) s.msgT -= dt;
+    s.stars.forEach(st => { st.y += dt * .04 * st.z; if (st.y > 1) { st.y = 0; st.x = Math.random(); } });
+    s.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }); s.parts = s.parts.filter(p => p.life > 0);
+    s.pops.forEach(p => p.life -= dt); s.pops = s.pops.filter(p => p.life > 0); s.lasers.forEach(l => l.life -= dt); s.lasers = s.lasers.filter(l => l.life > 0);
+    if (s.left > 0) { s.gap -= dt; if (s.gap <= 0) { typSpawn(s); s.gap = Math.max(.9, 2.6 - s.wave * .18) * (.7 + Math.random() * .6); } }
+    for (const o of s.words) { if (!o.alive) continue; o.y += o.sp * dt; o.x += Math.sin(s.t * .9 + o.ph) * .0006;
+      if (o.y > .86) { o.alive = false; if (s.lock === o) s.lock = null; s.lives--; s.combo = 0; s.flashT = 12; s.flashC = "#F04A4A"; boom(s, o, "#ff6b6b");
+        const lbl = `${o.v.es} = ${o.v.w}`; flashMsg = `💥 ${lbl}`; setTxt("gm-fm", esc(flashMsg)); setTxt("gm-lives", "❤️".repeat(Math.max(0, s.lives))); hit(false, lbl); if (G.st !== s || s.done) return;
+        if (s.lives <= 0) { finish(s.score, `${s.right} words ✅ · Wave ${s.wave} · ${s.keys ? Math.round(100 * (s.keys - s.miss) / s.keys) : 0}% accuracy`); draw(); return; } } }
+    s.words = s.words.filter(o => o.alive);
+    if (s.left <= 0 && !s.words.some(o => o.alive)) { s.wave++; s.score += 200 * (s.wave - 1); s.pops.push({ t: `🌊 Wave ${s.wave}!`, x: .5, y: .45, life: 1.4 }); setTxt("gm-sc", s.score); if (s.lives < 3 && s.wave % 3 === 1) { s.lives++; setTxt("gm-lives", "❤️".repeat(s.lives)); } typWave(s); } }
+  function typKey(ch) { const s = G.st; if (!s || s.done || G.paused || G.game !== "typ") return; ch = TYN(ch); if (ch.length !== 1) return;
+    if (!s.lock) { const c = s.words.filter(o => o.alive && o.a[o.typed] === ch && o.y > -.02).sort((a, b) => b.y - a.y); s.lock = c[0] || null; }
+    s.keys++; const o = s.lock;
+    if (o && o.alive && o.a[o.typed] === ch) { o.typed++; while (o.a[o.typed] === " ") o.typed++; s.score += 10; s.ang = Math.atan2(o.y - .92, (o.x - .5) * 1.25); s.lasers.push({ x: o.x, y: o.y, life: .12 }); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const k = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; k.type = "square"; k.frequency.setValueAtTime(1200 + o.typed * 60, t); g.gain.setValueAtTime(.025, t); g.gain.exponentialRampToValueAtTime(.001, t + .06); k.connect(g); g.connect(AC.destination); k.start(t); k.stop(t + .07); } catch (e) { }
+      if (o.typed >= o.a.length) { o.alive = false; s.lock = null; s.right++; s.combo++; s.best = Math.max(s.best, s.combo); const mult = 1 + Math.min(4, Math.floor(s.combo / 5)), pts = 40 * s.wave * mult; s.score += pts; boom(s, o, "#ffd54a"); s.flashT = 5; s.flashC = "#3DC46B";
+        s.pops.push({ t: `+${pts}${mult > 1 ? " ×" + mult : ""}`, x: o.x, y: o.y, life: .9 }); say(o.v.w); const lbl = `${o.v.es} = ${o.v.w}`; flashMsg = `✅ ${lbl}${s.combo >= 5 ? ` · 🔥 Combo ${s.combo}` : ""}`; setTxt("gm-fm", esc(flashMsg)); hit(true, lbl); if (G.st !== s || s.done) return; }
+      setTxt("gm-sc", s.score); }
+    else { s.miss++; s.combo = 0; s.flashT = 3; s.flashC = "#F5A524"; } }
+  window.TD_TYP = () => G.game === "typ" && G.st && G.st.words ? G.st.words.filter(o => o.alive).map(o => o.a.slice(o.typed)) : [];
+  function typDrop() { const s = G.st; if (s && s.lock) s.lock = null; }
+  function typPaint(cv) { const s = G.st, [W, H] = arcDims(560, 1.2, 300), x = fitCv(cv, W, H);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#060a1f"); g.addColorStop(1, "#10183f"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    s.stars.forEach(st => { x.globalAlpha = st.z * .8; x.fillStyle = "#fff"; x.fillRect(st.x * W, st.y * H, st.z * 2, st.z * 2); }); x.globalAlpha = 1;
+    x.fillStyle = "#3DC46B44"; x.fillRect(0, H * .86, W, 2);
+    const tx = W / 2, ty = H * .93;
+    x.strokeStyle = "#7fffb2"; s.lasers.forEach(l => { x.globalAlpha = l.life * 8; x.lineWidth = 3; x.beginPath(); x.moveTo(tx, ty); x.lineTo(l.x * W, l.y * H); x.stroke(); }); x.globalAlpha = 1;
+    const big = Math.max(13, Math.min(26, Math.floor(W * .046))), sm = Math.max(10, Math.floor(big * .62));
+    for (const o of s.words) { if (!o.alive) continue; const cx = o.x * W, cy = o.y * H, lock = s.lock === o;
+      const shown = s.mode === "copy" ? o.d : [...o.d].map((c, i) => i < o.typed || c === " " || i === 0 ? c : "_").join("");
+      const sub = s.mode === "es" ? "🇬🇧 " + o.v.w : "🇲🇽 " + o.v.es;
+      x.font = `800 ${big}px ui-monospace,monospace`; const tw = x.measureText(shown).width; x.font = `600 ${sm}px system-ui`; const sw = x.measureText(sub).width; const bw = Math.max(tw, sw) + 20, bh = big + sm + 16;
+      let bx = Math.max(4, Math.min(W - bw - 4, cx - bw / 2));
+      x.fillStyle = lock ? "#1d3a8acc" : "#141c44cc"; x.strokeStyle = lock ? "#7fffb2" : "#5a6bd6"; x.lineWidth = lock ? 2.5 : 1.2; x.beginPath(); x.roundRect ? x.roundRect(bx, cy - bh / 2, bw, bh, 10) : x.rect(bx, cy - bh / 2, bw, bh); x.fill(); x.stroke();
+      x.textBaseline = "middle"; x.textAlign = "left"; x.font = `800 ${big}px ui-monospace,monospace`; const lx = bx + (bw - tw) / 2, ly = cy - bh / 2 + 8 + big / 2;
+      const done = shown.slice(0, o.typed), rest = shown.slice(o.typed); x.fillStyle = "#3DC46B"; x.fillText(done, lx, ly); x.fillStyle = "#fff"; x.fillText(rest, lx + x.measureText(done).width, ly);
+      x.font = `600 ${sm}px system-ui`; x.fillStyle = "#ffd54a"; x.textAlign = "center"; x.fillText(sub, bx + bw / 2, ly + big / 2 + sm / 2 + 4); }
+    s.parts.forEach(p => { x.globalAlpha = Math.max(0, p.life * 1.5); x.fillStyle = p.c; x.fillRect(p.x * W - 2, p.y * H - 2, 4, 4); }); x.globalAlpha = 1;
+    x.save(); x.translate(tx, ty); x.rotate(s.ang + Math.PI / 2); x.fillStyle = "#e8eefc"; x.beginPath(); x.moveTo(0, -W * .045); x.lineTo(W * .03, W * .02); x.lineTo(-W * .03, W * .02); x.fill(); x.fillStyle = "#3DC46B"; x.beginPath(); x.arc(0, 0, W * .012, 0, 7); x.fill(); x.restore();
+    s.pops.forEach(p => { x.globalAlpha = Math.min(1, p.life * 2); x.fillStyle = "#ffd54a"; x.textAlign = "center"; x.font = `900 ${Math.floor(W * .05)}px system-ui`; x.fillText(p.t, p.x * W, (p.y - (.9 - p.life) * .08) * H); }); x.globalAlpha = 1;
+    if (s.msgT > 0) { x.globalAlpha = Math.min(1, s.msgT); x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `900 ${Math.floor(W * .06)}px system-ui`; x.fillText(`Wave ${s.wave} · Oleada ${s.wave}`, W / 2, H * .4); x.globalAlpha = 1; }
+    if (s.flashT > 0) { s.flashT--; x.globalAlpha = .18; x.fillStyle = s.flashC; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
+  function typHTML() { const s = G.st, touch = matchMedia("(pointer:coarse)").matches;
+    const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+    const kb = `<div class="gm-pad gm-kb">${rows.map((r, i) => `<div class="gm-kr">${i === 2 ? `<button type="button" data-tk="drop" class="w">⤺</button>` : ""}${r.split("").map(c => `<button type="button" data-tk="${c}">${c}</button>`).join("")}${i === 2 ? `<button type="button" data-tk="'">'</button>` : ""}</div>`).join("")}<div class="gm-kr"><button type="button" data-tk=" " class="sp">space · espacio</button></div></div>`;
+    return `<div class="gm-top"><b>⌨️ Word Typer · ${esc(lvLabel())}</b><span>⭐ <b id="gm-sc">${s.score}</b></span><span id="gm-lives">${"❤️".repeat(s.lives)}</span><span>🌊 <b id="gm-lv">${s.wave}</b></span></div>
+    ${G.live ? "" : `<div class="gm-bar gm-tym">${TYMODES.map(m => `<button type="button" class="gm-src" data-tym="${m[0]}" aria-pressed="${s.mode === m[0]}">${m[1]}</button>`).join("")}</div>`}
+    <p class="gm-msg" id="gm-fm">${esc(flashMsg)}</p>
+    <div class="gm-arc mun"><div class="gm-cvw"><canvas id="gm-cv" data-g="cv" style="touch-action:none"></canvas></div></div>${touch ? kb : ""}
+    <p class="gm-help">Words fall with their translation. <b>Type the word</b> to shoot it before it reaches the green line. The first letter you type locks on the lowest word that starts with it; Backspace (⤺) lets it go. Accents don't matter. <b>Copy</b> shows the whole word; <b>Type English</b> and <b>Escribe español</b> hide it after the first letter, so you must remember it. Every 5 words in a row = combo ×2, ×3… · Las palabras caen con su traducción: escríbelas para dispararles antes de que lleguen a la línea verde. Los acentos no cuentan.</p>`; }
+  document.addEventListener("keydown", ev => { if (G.game !== "typ" || !G.st || G.st.done || ev.ctrlKey || ev.metaKey || ev.altKey) return; const t = ev.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+    if (ev.key === "Backspace" || ev.key === "Escape") { typDrop(); ev.preventDefault(); return; } if (ev.key.length === 1 && /[a-zñáéíóúü' ]/i.test(ev.key)) { typKey(ev.key); ev.preventDefault(); } });
+  document.addEventListener("pointerdown", ev => { if (G.game !== "typ" || !G.st) return; const b = ev.target.closest && ev.target.closest("[data-tk],[data-tym]"); if (!b) return; ev.preventDefault();
+    if (b.dataset.tym) { if (G.live) return; TYMODE = b.dataset.tym; if (G.arc) G.arc.stop(); flashMsg = ""; typNew(); draw(); return; }
+    if (G.st.done) return; const k = b.dataset.tk; if (k === "drop") typDrop(); else typKey(k); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 90); });
+  (function () { const st = document.createElement("style"); st.textContent = `.gm-pad.gm-kb,body.gm-full .gm-pad.gm-kb{display:flex!important;flex-direction:column;gap:6px;padding:6px 2px;margin:4px 0 0;position:static!important;width:auto!important;max-width:560px;margin-left:auto;margin-right:auto;opacity:1!important;pointer-events:auto;user-select:none;-webkit-user-select:none}.gm-pad.gm-kb .gm-kr{display:flex;gap:4px;justify-content:center}body .gm-pad.gm-kb button{flex:1 1 0;max-width:42px;min-width:0;width:auto;height:44px;border-radius:8px;border:1px solid var(--line,#ccd);background:var(--surface,#fff);color:var(--ink,#111);font:600 18px system-ui;padding:0;opacity:1;touch-action:manipulation;margin:0}body .gm-pad.gm-kb button.w{max-width:56px;flex:1.4 1 0}body .gm-pad.gm-kb button.sp{max-width:none;flex:1 1 auto;font-size:14px}body .gm-pad.gm-kb button.on{background:var(--accent,#1f4e9c);color:#fff}.gm-tym{flex-wrap:wrap}body.gm-full .gm-tym .gm-src{font-size:13px;padding:4px 10px;min-height:32px}`; document.head.appendChild(st); })();
+  const NEW = { ws: wsNew, ana: anaNew, hang: hangNew, bog: bogNew, sent: sentNew, mem: memNew, tet: tetNew, mun: munNew, cross: crossNew, run: runNew, inv: invNew, pinv: invNew, kart: kartNew, pkart: kartNew, cmd: cmdNew, myth: mythNew, nin: ninNew, snp: snpNew, zip: zipNew, mz: mzNew, typ: typNew };
+  const HTML = { ws: wsHTML, ana: anaHTML, hang: hangHTML, bog: bogHTML, sent: sentHTML, mem: memHTML, tet: tetHTML, mun: munHTML, cross: crossHTML, run: runHTML, inv: invHTML, pinv: invHTML, kart: kartHTML, pkart: kartHTML, cmd: cmdHTML, myth: mythHTML, nin: ninHTML, snp: snpHTML, zip: zipHTML, mz: mzHTML, typ: typHTML };
   function menuHTML() {
     const levels = myLevels(); if (!G.lv || !levels.includes(G.lv)) G.lv = levels[0];
     const s = store(), n = bank(G.lv, G.src).length;
@@ -1423,7 +1496,7 @@
       ${isTeacher() ? `<div class="gm-tip">🎮 <b>Class mode:</b> open <a href="#live">Live</a>, choose <b>Vocabulary</b> or <b>Verbs</b> + a level, and the game type <b>🔤 Anagram</b>, <b>🎯 Missing letters</b> or <b>🧩 Sentence builder</b>. Your signed-in students join with the PIN.</div>` : ""}`;
   }
   function topChart() {
-    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
+    if (!["inv", "pinv", "kart", "pkart", "cmd", "myth", "nin", "snp", "zip", "mz", "typ"].includes(G.game)) return ""; const r = ((store()[G.game] || {})[G.lv] || {}); const log = (r.log || []).slice().sort((a, b) => b.score - a.score).slice(0, 5); if (!log.length) return "";
     const mx = Math.max(1, log[0].score), last = (r.log || [])[(r.log || []).length - 1];
     return `<div class="gm-chart"><h4>🏆 Your top scores · Tus mejores puntajes (${G.lv})</h4>${log.map((x, i) => `<div class="gm-cr${x === last ? " me" : ""}"><span>${["🥇", "🥈", "🥉", "4", "5"][i]}</span><i style="width:${Math.max(6, Math.round(x.score / mx * 100))}%"></i><b>${x.score}</b>${x === last ? "<em>← now</em>" : ""}</div>`).join("")}</div>`;
   }
@@ -1450,7 +1523,7 @@
   /* ---------- Live games: each student plays on the phone; live.js gets a call for every word ---------- */
   function viable(id) {
     const b = gb(), sg = n => single(b, 3, n).length;
-    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz";
+    return id === "ws" ? sg(12) >= 4 : id === "ana" || id === "hang" ? sg(12) >= 4 : id === "bog" ? sg(8) >= 3 : id === "sent" ? b.filter(x => x.e && x.e.split(/\s+/).length >= 4 && x.e.split(/\s+/).length <= 13).length >= 3 : id === "mem" ? b.filter(x => x.es && x.w.length <= 16 && x.es.length <= 22).length >= 4 : id === "tet" || id === "mun" ? b.filter(x => x.w && x.es).length >= 4 : id === "cross" || id === "run" || id === "inv" || id === "pinv" || id === "kart" || id === "pkart" || id === "cmd" || id === "myth" || id === "nin" || id === "snp" || id === "zip" || id === "mz" || id === "typ";
   }
   function liveRound() {
     if (!G.live) return; stopTimer(); flashMsg = "";
@@ -1502,7 +1575,7 @@
     else if (a === "aq") arcAnswer(+v);
     draw();
   });
-  /* ---------- drag / swipe to select (finger or mouse) for Word search and Boggle ---------- */
+  /* ---------- drag / swipe to select (finger or mouse) for Word search and Letter Grid ---------- */
   let DR = null;
   const mark = set => { const r = root(); if (!r) return; r.querySelectorAll(`[data-g="${DR ? DR.kind : "ws"}"]`).forEach(x => x.classList.toggle("s", set.has(+x.dataset.i))); };
   document.addEventListener("pointerdown", ev => {

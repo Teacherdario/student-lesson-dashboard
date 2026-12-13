@@ -1,4 +1,4 @@
-/* B2 First (FCE) preparation module. Created by Teacher Dario. */
+/* B2 First (FCE) preparation module. Smart Results · Talk with Power. */
 "use strict";
 window.FCE = window.FCE || { tests: [], learn: null };
 function FCE_T(t) { FCE.tests.push(t); FCE.tests.sort((a, b) => a.n - b.n); }
@@ -732,7 +732,7 @@ function fRenderGuide() {
 function renderFCE() {
   const el = document.getElementById("v-fce"); if (!el) return; const f = FS();
   const tabs = [["guide", "Exam guide"], ["tests", "Practice tests"], ["learn", "Learn"], ["lab", "Speaking lab"]];
-  let h = `<div class="head fce-hero"><div><h1>B2 First (FCE) preparation</h1><p class="credit">Cambridge B2 First practice · Created by Teacher Dario</p></div></div>
+  let h = `<div class="head fce-hero"><div><h1>B2 First (FCE) preparation</h1><p class="credit">Cambridge B2 First practice · Smart Results</p></div></div>
   <div class="seg" role="group" aria-label="B2 First sections">${tabs.map(([k, l]) => `<button class="chip" type="button" data-fce="tab" data-v="${k}" aria-pressed="${f.tab === k}">${l}</button>`).join("")}</div>`;
   if (f.tab === "guide") h += fRenderGuide();
   if (f.tab === "learn") h += fRenderLearn();

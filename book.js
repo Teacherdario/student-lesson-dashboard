@@ -129,7 +129,7 @@ BOOK.words = list => list.forEach(r => { BOOK.extra[r[0].toLowerCase()] = { w: r
   /* ---------- main ---------- */
   function html() {
     const b = B(); const al = allowed(); if (!al.includes(b.c)) { b.c = al[0] || "A1"; b.u = ""; }
-    let h = `<div class="head"><div><h1>Student Book</h1><p class="sub">Libro del estudiante · Grammar and vocabulary reference · Created by Teacher Dario</p></div><label class="bk-tog"><input type="checkbox" data-bk="es" ${b.es ? "checked" : ""}> Español</label></div>
+    let h = `<div class="head"><div><h1>Student Book</h1><p class="sub">Libro del estudiante · Grammar and vocabulary reference · Smart Results</p></div><label class="bk-tog"><input type="checkbox" data-bk="es" ${b.es ? "checked" : ""}> Español</label></div>
       <div class="seg bk-courses" role="group" aria-label="Courses">${al.map(k => `<button class="chip" type="button" data-bk="course" data-v="${k}" aria-pressed="${b.c === k}">${LV.includes(k) ? `<span class="lvl ${k}">${k}</span>` : escB(cName(k)[0].replace(" course", "").replace(/ \(.*\)/, ""))}</button>`).join("")}</div>`;
     if ((window.TD_TEACHER || !document.getElementById("gate")) && window.TOOLS && !b.u) h += `<div class="row" style="justify-content:flex-end"><button class="btn primary" type="button" data-tools="bookpdf" data-v="${b.c}">⬇ Download this book as PDF · Descargar PDF</button></div>`;
     if (b.u && /^core:/.test(b.u) && BOOK.coreUnit) h += BOOK.coreUnit(b.u);
