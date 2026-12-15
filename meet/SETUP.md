@@ -86,6 +86,18 @@ Put the Worker address in `meet/config.js` → `tokenUrl: "https://td-meet-token
 - Your **Live class** page shows **Student sessions now**, so you can drop in.
 - **Leo is off in student sessions** until you press *Allow Leo* on that session (Live class → Student sessions). Set the Worker variable `STUDENT_LEO` = `on` to allow him in every student session. Whenever Leo is called, the person calling him is asked to confirm first, because he uses the free monthly minutes.
 
+## In the call: topic, subtitles, pictures
+- **📚 Topic · Tema** (teacher, or the student who made the session): Level → Theme → Grammar → Vocabulary,
+  the same menus as the dashboard. "Use this topic" changes it for everyone and Leo follows the new topic.
+  In a student session the level stays the session's level.
+- **CC** button: `CC EN` English subtitles (tap a word for Spanish and 🔊), `CC EN+ES` Spanish under every
+  word, `CC off`. Subtitles use the browser's free speech recognition on computers (Chrome or Edge);
+  on phones you see the others' subtitles and Leo's. Words come from the platform's dictionary and
+  picture dictionary; other words from the free MyMemory dictionary, saved on the device.
+- **🖼️ Pictures** (class form, student session form, or the Topic sheet): the teacher taps a picture to show
+  it to everyone; Leo shows pictures himself (`show_picture`) and asks a question that fits the level.
+  Pictures come from the platform's picture dictionary (A1–C2). No extra cost.
+
 ## How level and theme reach Leo
 - Dashboard → `meet/?level=TD_LEVEL&theme=<last section>`. The teacher can change both on the join screen.
 - The token server writes them into the participant's **attributes** inside the signed token, so they can't be faked by editing the page after the token is issued.

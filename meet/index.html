@@ -64,8 +64,35 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
 .cb{width:56px;height:56px;border-radius:50%;border:0;background:#24304b;color:#fff;font-size:22px;cursor:pointer;transition:transform .2s var(--ease)}
 .cb:active{transform:scale(.96)}.cb.leo{width:auto;min-width:56px;padding:0 16px;border-radius:28px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;background:#ffb21c;color:#0b1220}.cb.leo.locked{background:#3a4560;color:#c9d2e6}.cb.leo.on{background:#24304b;color:#fff}.cb.leo:disabled{opacity:.6;cursor:wait}.cb[aria-pressed=false]{background:#5b1f2a}.cb.leave{background:var(--bad);width:72px;border-radius:28px}
 .cb:focus-visible,.btn:focus-visible,.tg:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+/* ---- side column: picture card + captions ---- */
+.side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.side .caps{flex:1}
+.cap{margin:0;font-size:16px;line-height:24px}
+.cap .w{cursor:pointer;border-radius:4px;padding:0 1px}.cap .w:hover,.cap .w:focus-visible{background:#ffffff1f;outline:none}
+.cap ruby{ruby-position:under}.cap rt{font-size:12px;line-height:16px;color:#ffd54a;font-weight:500;opacity:.9}
+.caps.off .cap{display:none}.caps.off::after{content:"Subtitles off · Subtítulos apagados (CC)";font-size:12px;color:#9fb3d9}
+.gloss{position:fixed;z-index:20;max-width:260px;background:#fff;color:#0b1220;border-radius:12px;padding:8px 12px;box-shadow:0 12px 32px #0008;font-size:14px;line-height:20px}
+.gloss b{display:block;font-size:16px;line-height:24px}.gloss button{border:0;background:#eef4ff;color:var(--brand);border-radius:8px;padding:4px 8px;font:inherit;font-weight:600;cursor:pointer;margin-top:4px}
+.picard{position:relative;background:#111a2e;border-radius:16px;padding:12px;display:grid;gap:8px;text-align:center}
+.picard .ph{aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#24304b;display:grid;place-items:center;font-size:64px}
+.picard img{width:100%;height:100%;object-fit:cover;display:block}
+.picard b{font-size:20px;line-height:28px}.picard .es{font-size:14px;line-height:20px;color:#ffd54a}.picard .by{font-size:12px;line-height:16px;color:#9fb3d9}
+.picard .x{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:#0009;color:#fff;cursor:pointer;font-size:16px}
+.pill.btn2{border:0;cursor:pointer;background:#2a5cc4;color:#fff;font-family:inherit}
+.pill.th{max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb.cc{white-space:nowrap;width:auto;min-width:56px;padding:0 14px;border-radius:28px;font-size:14px;font-weight:700}.cb.cc[data-m=off]{background:#3a4560;color:#c9d2e6}.cb.cc[data-m=es]{background:#ffd54a;color:#0b1220}
+/* ---- topic sheet (teacher) ---- */
+.sheet{position:fixed;inset:auto 0 0 0;z-index:15;max-height:85vh;overflow:auto;background:#f7f9fd;color:var(--ink);border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px #0009;display:grid;gap:12px;max-width:720px;margin:0 auto}
+.sheet h2{margin:0;font-size:20px;line-height:28px;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{border:0;background:#e3e9f4;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:16px}
+.sheet .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.sheet .f,.sheet select{min-width:0;width:100%}.sheet{overflow-x:hidden;width:100%}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:600}.chk input{width:20px;height:20px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pgrid button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:4px;cursor:pointer;font:inherit;font-size:12px;line-height:16px;font-weight:600;display:grid;gap:4px;color:var(--ink)}
+.pgrid button span{aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#e6f4fb;display:grid;place-items:center;font-size:28px}.pgrid img{width:100%;height:100%;object-fit:cover}
+.pgrid button:active{transform:scale(.98)}
 @media(max-width:760px){.jcard{grid-template-columns:1fr}.jside{padding:24px}.jside h1{font-size:28px;line-height:32px;margin-top:8px}.prev{display:none}form{padding:24px 20px}
- .main{grid-template-columns:1fr}.caps{max-height:30vh}.grid{grid-template-columns:repeat(2,1fr)}}
+ .main{grid-template-columns:1fr}.caps{max-height:30vh}.sheet .g2{grid-template-columns:minmax(0,1fr)}.ctrl{gap:8px}.cb.cc{padding:0 10px;font-size:12px}.picard{grid-template-columns:120px 1fr;text-align:left;align-items:center}.picard .ph{font-size:40px}.grid{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -102,19 +129,35 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
 </main>
 
 <section id="call" aria-label="Live class">
-  <div class="top"><b id="croom">Class</b><span class="pill" id="cstate">Connecting…</span><span class="pill lat" id="clat" hidden></span><button type="button" class="pill inv" id="cinv" hidden>🔗 Invite · Invitar</button></div>
+  <div class="top"><b id="croom">Class</b><span class="pill" id="cstate">Connecting…</span><span class="pill lat" id="clat" hidden></span><button type="button" class="pill inv" id="cinv" hidden>🔗 Invite · Invitar</button><span class="pill th" id="ctheme" hidden></span><button type="button" class="pill btn2" id="cplan" hidden>📚 Topic · Tema</button></div>
   <div class="main">
     <div class="grid" id="grid"></div>
-    <div class="caps" id="caps" aria-live="polite"><h3>Live captions · Subtítulos</h3></div>
+    <div class="side"><div class="picard" id="picard" hidden></div>
+    <div class="caps" id="caps" aria-live="polite"><h3>Live captions · Subtítulos</h3></div></div>
   </div>
   <div class="leoask" id="leoask" hidden role="dialog" aria-label="Call Leo?"><span>🤖 Leo uses this month's free minutes. Call him? · Leo usa minutos gratis del mes. ¿Lo llamas?</span><button type="button" id="leoyes">Yes · Sí</button><button type="button" id="leono">No</button></div>
   <div class="ctrl">
     <button class="cb" id="bmic" aria-pressed="true" aria-label="Microphone on/off">🎙️</button>
     <button class="cb" id="bcam" aria-pressed="true" aria-label="Camera on/off">📷</button>
+    <button class="cb cc" id="bcc" data-m="en" aria-label="Subtitles">CC EN</button>
     <button class="cb leo" id="bleo" aria-label="Call Leo, the AI assistant">🤖<span>Call Leo</span></button>
     <button class="cb leave" id="bleave" aria-label="Leave the class">📞</button>
   </div>
 </section>
+<div class="gloss" id="gloss" hidden role="tooltip"></div>
+<form class="sheet" id="sheet" hidden aria-label="Topic of the class">
+  <h2>📚 Topic · Tema <button type="button" id="sclose" aria-label="Close">✕</button></h2>
+  <div class="g2">
+    <label class="f" id="slevelw">Level · Nivel<select id="slevel"></select></label>
+    <label class="f">Theme · Tema<select id="sunit"></select></label>
+    <label class="f">Grammar · Gramática<select id="sgr"></select></label>
+    <label class="f">Vocabulary · Vocabulario<select id="svoc"></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="simg"> 🖼️ Pictures: Leo asks with pictures · Imágenes: Leo pregunta con imágenes</label>
+  <p class="err" id="serr" role="alert"></p>
+  <button class="btn" id="sapply" type="submit">✓ Use this topic · Usar este tema</button>
+  <div id="spics" hidden><p class="hint">Tap a picture to show it to everyone · Toca una imagen para mostrarla a todos</p><div class="pgrid" id="pgrid"></div></div>
+</form>
 
 <script src="config.js"></script>
 <script type="module">
@@ -190,6 +233,7 @@ $("jform").addEventListener("submit", async e => { e.preventDefault(); const err
     }
     if (!r.ok) throw new Error(j.error || "Could not get a join token.");
     ROOMNAME = roomName; ROLE = j.role || "student"; if (j.cls) { CLS = Object.assign({}, CLS || {}, j.cls); }
+    CANPLAN = !!j.canPlan; LIVE = j.live || null; LEVEL = (LIVE && LIVE.level) || (CLS && CLS.level) || $("level").value || "";
     await enterCall(j, name);
     if ($("tleo").getAttribute("aria-pressed") === "true") callLeo();
   } catch (ex) { err.textContent = String(ex.message || ex); btn.disabled = false; btn.textContent = "Join · Entrar"; }
@@ -203,7 +247,8 @@ async function api(body) {
   return j;
 }
 /* Leo on demand: he only joins when someone calls him, so the free AI minutes last longer. */
-let ROOMNAME = "", ROLE = "student", leoBusy = false;
+let ROOMNAME = "", ROLE = "student", leoBusy = false, CANPLAN = false, LIVE = null, LEVEL = "";
+const SELFCAP = new Map(); // who sends their own subtitles (identity → last time)
 const leoAllowed = () => ROLE === "teacher" || !((CLS && CLS.leo) === "off" || (CLASSID && LEOMODE === "off"));
 const leoHere = () => room && [...room.remoteParticipants.values()].some(p => isAgent(p));
 function leoBtn() { const b = $("bleo"), here = leoHere(), ok = leoAllowed() || here; b.hidden = false; b.classList.toggle("on", here); b.classList.toggle("locked", !ok);
@@ -238,10 +283,11 @@ function renderVideo(p) { const t = tile(p); const pub = [...p.trackPublications
   else { old && old.remove(); t.querySelector(".av").hidden = false; } }
 function agentState(p) { const s = p.attributes?.["lk.agent.state"]; const el = tile(p).querySelector(".st"); if (!s) return;
   el.hidden = false; el.textContent = { listening: "👂 Listening", thinking: "💭 Thinking", speaking: "🗣️ Speaking", initializing: "⏳ Starting" }[s] || s; }
-function caption(id, who, text, mine, final) { let c = document.getElementById("c-" + id);
+const CAPS = new Map();
+function caption(id, who, text, mine, final, plain) { let c = document.getElementById("c-" + id);
   if (!c) { c = document.createElement("p"); c.id = "c-" + id; c.className = "cap" + (mine ? " me" : ""); $("caps").appendChild(c); }
-  c.classList.toggle("p", !final); c.innerHTML = `<b>${esc(who)}:</b> ${esc(text)}`; const box = $("caps"); box.scrollTop = box.scrollHeight;
-  while (box.children.length > 60) box.children[1].remove(); }
+  CAPS.set(id, { who, text, plain }); c.classList.toggle("p", !final); c.innerHTML = `<b>${esc(who)}:</b> ` + (plain ? esc(text) : wordsHtml(text, final)); const box = $("caps"); box.scrollTop = box.scrollHeight;
+  while (box.children.length > 40) { const r = box.children[1]; CAPS.delete(r.id.slice(2)); r.remove(); } }
 
 async function enterCall(j, name) {
   stopPreview(); $("join").style.display = "none"; $("call").classList.add("on"); $("croom").textContent = (j.cls && j.cls.title) || j.room.replace(/^td-/, "");
@@ -255,15 +301,21 @@ async function enterCall(j, name) {
       .on(LK.RoomEvent.ParticipantConnected, p => { tile(p); renderVideo(p); if (isAgent(p)) { leoBusy = false; leoBtn(); } })
       .on(LK.RoomEvent.ParticipantDisconnected, p => { const t = document.getElementById("t-" + p.identity); t && t.remove(); if (isAgent(p)) { leoBusy = false; leoBtn(); } })
       .on(LK.RoomEvent.ParticipantAttributesChanged, (ch, p) => { tile(p); isAgent(p) && agentState(p); })
-      .on(LK.RoomEvent.RoomMetadataChanged, md => { try { const m = JSON.parse(md || "{}"); if (m.leo) { CLS = Object.assign({}, CLS || {}, { leo: m.leo }); leoBtn(); } } catch (e) { } })
+      .on(LK.RoomEvent.RoomMetadataChanged, md => { try { const m = JSON.parse(md || "{}"); if (m.leo) { CLS = Object.assign({}, CLS || {}, { leo: m.leo }); leoBtn(); } if (m.live) { const was = LIVE && LIVE.theme; LIVE = m.live; if (LIVE.level) LEVEL = LIVE.level; showTopic(); if (LIVE.theme && LIVE.theme !== was) caption("sys-t" + Date.now(), "📚", "New topic · Nuevo tema: " + LIVE.theme, false, true, true); } } catch (e) { } })
       .on(LK.RoomEvent.ActiveSpeakersChanged, sp => { all().forEach(p => { const t = document.getElementById("t-" + p.identity); t && t.classList.toggle("speaking", sp.includes(p)); }); })
-      .on(LK.RoomEvent.DataReceived, (payload, p, kind, topic) => { if (topic !== "td-latency") return; try { const m = JSON.parse(new TextDecoder().decode(payload)); const el = $("clat"); el.hidden = false; el.textContent = `⚡ AI reply ${m.e2e.toFixed(2)} s · median ${m.median.toFixed(2)} s (${m.n})`; } catch (e) { } })
+      .on(LK.RoomEvent.DataReceived, (payload, p, kind, topic) => {
+        if (topic === "td-cap" && p) { try { const m = JSON.parse(new TextDecoder().decode(payload)); SELFCAP.set(p.identity, Date.now()); caption(p.identity + "-" + m.id, (p.attributes || {}).role === "teacher" ? "🧑‍🏫 " + (p.name || "Teacher") : (p.name || p.identity), String(m.text || "").slice(0, 400), false, !!m.final); } catch (e) { } return; }
+        if (topic === "td-img") { try { const m = JSON.parse(new TextDecoder().decode(payload)); showPicture(String(m.word || ""), isAgent(p) ? "Leo" : (p && p.name) || m.by || ""); } catch (e) { } return; }
+        if (topic !== "td-latency") return; try { const m = JSON.parse(new TextDecoder().decode(payload)); const el = $("clat"); el.hidden = false; el.textContent = `⚡ AI reply ${m.e2e.toFixed(2)} s · median ${m.median.toFixed(2)} s (${m.n})`; } catch (e) { } })
       .on(LK.RoomEvent.Reconnecting, () => $("cstate").textContent = "Reconnecting… · Reconectando…")
       .on(LK.RoomEvent.Reconnected, () => $("cstate").textContent = "Live · En vivo")
       .on(LK.RoomEvent.Disconnected, () => leave(true));
   room.registerTextStreamHandler("lk.transcription", async (reader, info) => {
-    const id = reader.info.attributes?.["lk.segment_id"] || reader.info.id, mine = info.identity === room.localParticipant.identity;
-    const p = mine ? room.localParticipant : room.remoteParticipants.get(info.identity); const who = isAgent(p) ? "Leo" : (p?.name || info.identity);
+    const id = reader.info.attributes?.["lk.segment_id"] || reader.info.id, tid = reader.info.attributes?.["lk.transcribed_track_id"];
+    let p = room.remoteParticipants.get(info.identity) || room.localParticipant;
+    if (tid) for (const x of all()) if ([...x.trackPublications.values()].some(t => t.trackSid === tid)) p = x;
+    const mine = p === room.localParticipant, who = isAgent(p) ? "Leo" : (p.name || p.identity);
+    if (!isAgent(p) && Date.now() - (SELFCAP.get(p.identity) || 0) < 20000) { for await (const _ of reader) { } return; } // they send their own subtitles
     let text = ""; for await (const chunk of reader) { text += chunk; caption(id, who, text, mine, false); }
     caption(id, who, text, mine, reader.info.attributes?.["lk.transcription_final"] !== "false"); });
   try {
@@ -274,11 +326,11 @@ async function enterCall(j, name) {
     await room.localParticipant.setMicrophoneEnabled(mic).catch(() => {}); await room.localParticipant.setCameraEnabled(cam).catch(() => {});
     $("bmic").setAttribute("aria-pressed", String(mic)); $("bcam").setAttribute("aria-pressed", String(cam));
     all().forEach(p => { tile(p); renderVideo(p); isAgent(p) && agentState(p); });
-    leoBtn();
+    leoBtn(); showTopic(); $("cplan").hidden = !CANPLAN; if (mic) listen(true);
   } catch (e) { $("cstate").textContent = "Could not connect · No se pudo conectar"; console.error(e); }
 }
-async function leave(fromServer) { if (room && !fromServer) await room.disconnect(); room = null; leoBusy = false; $("call").classList.remove("on"); $("grid").innerHTML = ""; $("caps").innerHTML = "<h3>Live captions · Subtítulos</h3>"; $("join").style.display = ""; const b = $("jbtn"); b.disabled = false; b.textContent = "Join · Entrar"; startPreview(); }
-$("bmic").addEventListener("click", async e => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; await room?.localParticipant.setMicrophoneEnabled(on); b.setAttribute("aria-pressed", String(on)); });
+async function leave(fromServer) { listen(false); $("picard").hidden = true; $("sheet").hidden = true; $("gloss").hidden = true; CAPS.clear(); if (room && !fromServer) await room.disconnect(); room = null; leoBusy = false; $("call").classList.remove("on"); $("grid").innerHTML = ""; $("caps").innerHTML = "<h3>Live captions · Subtítulos</h3>"; $("join").style.display = ""; const b = $("jbtn"); b.disabled = false; b.textContent = "Join · Entrar"; startPreview(); }
+$("bmic").addEventListener("click", async e => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; await room?.localParticipant.setMicrophoneEnabled(on); b.setAttribute("aria-pressed", String(on)); listen(on); });
 $("bcam").addEventListener("click", async e => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; await room?.localParticipant.setCameraEnabled(on); b.setAttribute("aria-pressed", String(on)); renderVideo(room.localParticipant); });
 $("cinv").addEventListener("click", async () => {
   const link = location.origin + location.pathname + "?code=" + CODE + "&title=" + encodeURIComponent((CLS && CLS.title) || q.get("title") || "") + "&theme=" + encodeURIComponent((CLS && CLS.theme) || q.get("theme") || "");
@@ -287,6 +339,134 @@ $("cinv").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(text); $("cinv").textContent = "✓ Link copied · Copiado"; setTimeout(() => $("cinv").textContent = "🔗 " + CODE + " · Invite", 2500); } catch (e) { caption("sys-inv", "Code", CODE, false, true); }
 });
 $("bleave").addEventListener("click", () => leave(false));
+
+/* ================= Subtitles: English, with Spanish word by word ================= */
+// Mode: "en" (English; tap a word for Spanish), "es" (Spanish under every word), "off".
+let CC = localStorage.getItem("td-cc") || "en";
+function ccBtn() { const b = $("bcc"); b.dataset.m = CC; b.textContent = CC === "es" ? "CC EN+ES" : CC === "off" ? "CC off" : "CC EN"; $("caps").classList.toggle("off", CC === "off");
+  b.setAttribute("aria-label", "Subtitles: " + (CC === "es" ? "English and Spanish" : CC === "off" ? "off" : "English")); }
+$("bcc").addEventListener("click", () => { CC = CC === "en" ? "es" : CC === "es" ? "off" : "en"; localStorage.setItem("td-cc", CC); ccBtn(); if (CC === "es") loadGloss(); rerender(); });
+ccBtn();
+
+const FUNC = { i: "yo", you: "tú", he: "él", she: "ella", it: "eso", we: "nosotros", they: "ellos", me: "me", him: "lo", her: "ella", us: "nos", them: "ellos", my: "mi", your: "tu", his: "su", our: "nuestro", their: "su",
+  a: "un/una", an: "un/una", the: "el/la", and: "y", or: "o", but: "pero", because: "porque", so: "así que", if: "si", to: "a", of: "de", in: "en", on: "en", at: "en", for: "para", with: "con", from: "de", by: "por", about: "sobre", up: "arriba", down: "abajo",
+  is: "es/está", are: "son/están", am: "soy/estoy", was: "era/estaba", were: "eran", be: "ser/estar", been: "sido", do: "hacer", does: "hace", did: "hizo", have: "tener", has: "tiene", had: "tenía", will: "(futuro)", would: "(condicional)", can: "poder", could: "podría", should: "debería", must: "deber",
+  not: "no", no: "no", yes: "sí", this: "este", that: "ese/que", these: "estos", those: "esos", what: "qué", who: "quién", where: "dónde", when: "cuándo", why: "por qué", how: "cómo", which: "cuál", very: "muy", too: "también", also: "también", there: "ahí", here: "aquí",
+  some: "algunos", any: "algún", all: "todos", more: "más", most: "la mayoría", much: "mucho", many: "muchos", "there's": "hay", "it's": "es", "i'm": "estoy", "don't": "no", "doesn't": "no", "can't": "no puede", "let's": "vamos a", ok: "ok", okay: "ok", hello: "hola", hi: "hola", please: "por favor", thanks: "gracias", now: "ahora", then: "entonces", today: "hoy", like: "gustar", good: "bueno", great: "genial", nice: "lindo" };
+const GL = new Map(); let glossReady = null;
+let GCACHE = {}; try { GCACHE = JSON.parse(localStorage.getItem("td-gloss") || "{}"); } catch (e) { }
+const norm = w => String(w || "").toLowerCase().replace(/[’`]/g, "'").replace(/^[^a-z']+|[^a-z']+$/g, "");
+function loadGloss() {
+  if (glossReady) return glossReady;
+  glossReady = Promise.all([loadScript("../dictdata.js").then(() => { for (const r of ((window.DICT_DATA || {}).entries || [])) { const w = norm(r[0]); if (w && r[4] && !GL.has(w)) GL.set(w, String(r[4]).split(/[,;]/)[0].trim()); } }).catch(() => { }),
+    ...LVS.map(L => loadPic(L))]).then(() => { for (const L of LVS) for (const t of (PD[L] || [])) for (const it of t[4]) { const p = it.split("|"); const w = norm(p[0]); if (w && p[2] && !GL.has(w)) GL.set(w, p[2]); } rerender(); });
+  return glossReady;
+}
+function lemmas(w) { const out = [w]; if (w.endsWith("'s")) out.push(w.slice(0, -2));
+  if (w.endsWith("ies")) out.push(w.slice(0, -3) + "y"); if (w.endsWith("es")) out.push(w.slice(0, -2)); if (w.endsWith("s")) out.push(w.slice(0, -1));
+  if (w.endsWith("ied")) out.push(w.slice(0, -3) + "y"); if (w.endsWith("ed")) out.push(w.slice(0, -2), w.slice(0, -1));
+  if (w.endsWith("ing")) out.push(w.slice(0, -3), w.slice(0, -3) + "e"); return out; }
+function gloss(w) { w = norm(w); if (!w) return ""; if (FUNC[w]) return FUNC[w];
+  for (const x of lemmas(w)) { if (GL.has(x)) return GL.get(x); if (GCACHE[x]) return GCACHE[x]; }
+  if (CC === "es" && w.length > 2) ask(w); return ""; }
+// Words not in the platform's dictionary: the same free dictionary the platform's Dictionary uses (MyMemory), one at a time, remembered.
+const ASKQ = [], ASKED = new Set(); let asking = false;
+function ask(w) { if (ASKED.has(w) || ASKED.size > 400) return; ASKED.add(w); ASKQ.push(w); pump(); }
+async function pump() { if (asking) return; const w = ASKQ.shift(); if (!w) return; asking = true;
+  try { const r = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(w) + "&langpair=en|es"); const j = await r.json(); const t = j && j.responseData && j.responseData.translatedText;
+    if (t && norm(t) !== w && t.length < 40) { GCACHE[w] = t.toLowerCase(); const k = Object.keys(GCACHE); if (k.length > 1500) delete GCACHE[k[0]]; try { localStorage.setItem("td-gloss", JSON.stringify(GCACHE)); } catch (e) { } rerender(); } } catch (e) { }
+  asking = false; setTimeout(pump, 250); }
+function wordsHtml(text, final) {
+  return String(text).split(/(\s+)/).map(tok => { if (!tok.trim()) return " "; const w = norm(tok); if (!w) return esc(tok);
+    const es = CC === "es" ? gloss(w) : "";
+    return es ? `<ruby class="w" tabindex="0" data-w="${esc(w)}">${esc(tok)}<rt>${esc(es)}</rt></ruby>` : `<span class="w" tabindex="0" data-w="${esc(w)}">${esc(tok)}</span>`; }).join("");
+}
+let rrT = 0; function rerender() { clearTimeout(rrT); rrT = setTimeout(() => { for (const [id, c] of CAPS) { const el = document.getElementById("c-" + id); if (el && !c.plain) el.innerHTML = `<b>${esc(c.who)}:</b> ` + wordsHtml(c.text, true); } }, 150); }
+// Tap a word: Spanish + hear it.
+async function showGloss(el) { const w = el.dataset.w, g = $("gloss"); loadGloss(); let es = gloss(w);
+  if (!es) { g.innerHTML = `<b>${esc(w)}</b>…`; place(g, el); await glossReady; es = gloss(w); if (!es) { ask(w); await new Promise(r => setTimeout(r, 1200)); es = gloss(w); } }
+  g.innerHTML = `<b>${esc(w)}</b>${esc(es || "—")}<br><button type="button" id="gsay">🔊 Listen · Escuchar</button>`; place(g, el);
+  $("gsay").onclick = () => { try { const u = new SpeechSynthesisUtterance(w); u.lang = "en-US"; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } }; }
+function place(g, el) { g.hidden = false; const r = el.getBoundingClientRect(); g.style.left = Math.max(8, Math.min(innerWidth - 270, r.left)) + "px"; g.style.top = (r.bottom + 6 + 120 > innerHeight ? r.top - 110 : r.bottom + 6) + "px"; }
+$("caps").addEventListener("click", e => { const w = e.target.closest(".w"); if (w) { e.stopPropagation(); showGloss(w); } });
+$("caps").addEventListener("keydown", e => { const w = e.target.closest(".w"); if (w && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); showGloss(w); } });
+document.addEventListener("click", e => { if (!e.target.closest("#gloss")) $("gloss").hidden = true; });
+
+// My own subtitles: the browser's free speech recognition, shared with the room.
+// Only on computers: on phones it can take the microphone away from the call.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, PHONE = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+let rec = null, recOn = false, recN = 0, lastSent = 0, recFail = 0;
+function listen(on) {
+  recOn = !!on && !!SR && !PHONE && !!room; if (!recOn) { try { rec && rec.abort(); } catch (e) { } rec = null; return; }
+  if (rec) return;
+  rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = ev => { recFail = 0; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i], text = r[0].transcript.trim(); if (!text) continue;
+    const id = "s" + recN + "-" + i, fin = r.isFinal, me = room.localParticipant;
+    caption(me.identity + "-" + id, (ROLE === "teacher" ? "🧑‍🏫 " : "") + (me.name || "Me"), text, true, fin);
+    if (fin || Date.now() - lastSent > 400) { lastSent = Date.now(); me.publishData(new TextEncoder().encode(JSON.stringify({ id, text: text.slice(0, 400), final: fin })), { reliable: fin, topic: "td-cap" }).catch(() => { }); } } };
+  rec.onerror = ev => { recFail++; if (["not-allowed", "service-not-allowed", "audio-capture"].includes(ev.error)) { recOn = false; caption("sys-sr", "CC", "Your subtitles are not available in this browser. Others still see theirs. · Tus subtítulos no funcionan en este navegador.", false, true, true); } };
+  rec.onend = () => { rec = null; recN++; if (recOn && recFail < 5) setTimeout(() => listen(true), 300 + recFail * 1000); };
+  try { rec.start(); } catch (e) { rec = null; }
+}
+
+/* ================= Picture dictionary data (same files as the dashboard) ================= */
+const LVS = ["A1", "A2", "B1", "B2", "C1", "C2"], PD = {};
+window.PICDICT = { add(lv, themes) { PD[lv] = themes; } };
+const loaded = {};
+function loadScript(src) { return loaded[src] || (loaded[src] = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })); }
+const loadPic = L => LVS.includes(L) ? loadScript("../pic-" + L.toLowerCase() + ".js").catch(() => { }) : Promise.resolve();
+const loadImg = L => LVS.includes(L) ? loadScript("../picimg-" + L.toLowerCase() + ".js").catch(() => { }) : Promise.resolve();
+function findPic(word) { const w = norm(word); const order = [LEVEL, ...LVS.filter(x => x !== LEVEL)].filter(Boolean);
+  for (const L of order) (PD[L] || []).forEach((t, ti) => t[4].forEach((it, i) => { if (!findPic.r && norm(it.split("|")[0]) === w) findPic.r = { L, key: `${L}-${ti}-${i}`, w: it.split("|")[0], es: it.split("|")[2], em: t[3] }; }));
+  const r = findPic.r; findPic.r = null; return r; }
+const imgOf = k => (window.PIC_IMG || {})[k];
+async function showPicture(word, by) { word = String(word || "").trim(); if (!word) return;
+  await Promise.all(LVS.map(loadPic)); const f = findPic(word); if (f) await loadImg(f.L);
+  const src = f && imgOf(f.key), es = (f && f.es) || gloss(word);
+  $("picard").innerHTML = `<button type="button" class="x" aria-label="Close picture">✕</button><div class="ph">${src ? `<img src="${src}" alt="${esc(word)}">` : esc((f && f.em) || "🖼️")}</div>
+    <div><b>${esc(f ? f.w : word)}</b>${CC !== "off" && es ? `<div class="es">${esc(es)}</div>` : ""}${by ? `<div class="by">🖼️ ${esc(by)}</div>` : ""}</div>`;
+  $("picard").hidden = false; $("picard").querySelector(".x").onclick = () => $("picard").hidden = true; }
+
+/* ================= Topic of the class: Theme / Grammar / Vocabulary (teacher, or who made the session) ================= */
+let MENU = {}; try { MENU = JSON.parse(localStorage.getItem("td-meet-menu") || "{}") || {}; } catch (e) { }
+const levelsForPlan = () => CODE && LEVEL ? [LEVEL] : (Object.keys(MENU).length ? LVS.filter(l => MENU[l]) : LVS);
+function showTopic() { const t = LIVE && LIVE.theme || (CLS && CLS.theme) || ""; $("ctheme").hidden = !t; $("ctheme").textContent = "📚 " + t + (LEVEL ? " · " + LEVEL : ""); $("ctheme").title = t; }
+const M = L => MENU[L] || { u: [], g: [], v: [] };
+function fillSheet(keep) { const L = $("slevel").value, m = M(L), sel = (LIVE && LIVE.sel || "").split("|");
+  const unit = keep ? $("sunit").value : (sel[0] && m.u.some(u => u[0] === sel[0]) ? sel[0] : "");
+  if (!keep) $("sunit").innerHTML = `<option value="">💬 Free conversation · Conversación libre</option>` + m.u.map(u => `<option value="${esc(u[0])}"${u[0] === unit ? " selected" : ""}>${esc(u[1])}</option>`).join("");
+  const u = m.u.find(x => x[0] === unit), grs = [...new Set([u && u[4], ...m.g].filter(Boolean))], gpick = keep ? (u ? u[4] : "") : (sel[1] != null && !keep ? sel[1] : u ? u[4] : "");
+  $("sgr").innerHTML = `<option value="">— Any · Cualquiera —</option>` + grs.map(g => `<option${g === gpick ? " selected" : ""}>${esc(g)}</option>`).join("");
+  const vpick = keep ? (u ? "unit" : "") : (sel[2] || (u ? "unit" : ""));
+  $("svoc").innerHTML = `<option value="">— Free · Libre —</option>` + (u ? `<option value="unit"${vpick === "unit" ? " selected" : ""}>📘 Words of the unit · Palabras de la unidad</option>` : "") + m.v.map(v => `<option value="pd:${esc(v[0])}"${vpick === "pd:" + v[0] ? " selected" : ""}>${esc(v[1])} ${esc(v[2])} · ${esc(v[3])}</option>`).join("");
+  picGrid(); }
+function readSheet() { const L = $("slevel").value, m = M(L), u = m.u.find(x => x[0] === $("sunit").value), v = $("svoc").value, gr = $("sgr").value;
+  const vt = v.startsWith("pd:") ? m.v.find(x => x[0] === v.slice(3)) : null, words = v === "unit" && u ? u[5] : vt ? vt[4] : [];
+  const theme = u ? `${u[3]}: ${u[2]}` : vt ? vt[2] : "Free conversation", img = $("simg").checked;
+  const pics = img ? words.filter(w => findPic(w)) : [];
+  const content = [u ? `Course unit: ${L} — ${u[3]}: "${u[2]}".` : "Free conversation.", vt ? `Vocabulary topic: ${vt[2]}.` : "", gr ? `Grammar to practise: ${gr}.` : "", words.length ? `Vocabulary to use: ${words.join(", ")}.` : "", pics.length ? `Pictures you can show with show_picture: ${pics.join(", ")}.` : ""].filter(Boolean).join("\n");
+  return { level: L, theme, content, title: u ? u[2] : vt ? vt[2] : "Free conversation", img, sel: [u ? u[0] : "", gr, v].join("|"), words }; }
+async function picGrid() { const on = $("simg").checked; $("spics").hidden = !on; if (!on) return;
+  const L = $("slevel").value; await loadPic(L); const { words } = readSheet(); let list = words.map(findPic).filter(Boolean);
+  if (!list.length) list = ((PD[L] || [])[0] ? PD[L][0][4] : []).slice(0, 12).map(it => findPic(it.split("|")[0])).filter(Boolean);
+  $("pgrid").innerHTML = list.map(f => `<button type="button" data-pic="${esc(f.w)}"><span>${esc(f.em)}</span>${esc(f.w)}</button>`).join("") || `<p class="hint">No pictures for this vocabulary. · No hay imágenes para este vocabulario.</p>`;
+  await loadImg(L); $("pgrid").querySelectorAll("[data-pic]").forEach(b => { const f = findPic(b.dataset.pic), src = f && imgOf(f.key); if (src) b.firstChild.innerHTML = `<img src="${src}" alt="">`; }); }
+$("cplan").addEventListener("click", () => { const lv = levelsForPlan(), cur = lv.includes(LEVEL) ? LEVEL : lv[0];
+  $("slevel").innerHTML = lv.map(l => `<option${l === cur ? " selected" : ""}>${l}</option>`).join(""); $("slevelw").hidden = lv.length < 2;
+  $("simg").checked = LIVE ? !!LIVE.img : !!(CLS && CLS.img); $("serr").textContent = ""; fillSheet(false); $("sheet").hidden = false; $("sunit").focus(); });
+$("sclose").addEventListener("click", () => $("sheet").hidden = true);
+$("slevel").addEventListener("change", () => fillSheet(false));
+$("sunit").addEventListener("change", () => fillSheet(true));
+$("svoc").addEventListener("change", picGrid); $("simg").addEventListener("change", picGrid);
+$("sheet").addEventListener("submit", async e => { e.preventDefault(); const b = $("sapply"), p = readSheet(); b.disabled = true; $("serr").textContent = "";
+  try { const where = CODE ? { code: CODE } : CLASSID ? { classId: CLASSID, cls: CLS } : { room: ROOMNAME };
+    const j = await api({ action: "plan", ...where, title: p.title, theme: p.theme, content: p.content, level: p.level, img: p.img, sel: p.sel });
+    LIVE = j.live || LIVE; LEVEL = p.level; showTopic(); $("sheet").hidden = true; }
+  catch (err) { $("serr").textContent = String(err.message || err); }
+  b.disabled = false; });
+$("pgrid").addEventListener("click", e => { const b = e.target.closest("[data-pic]"); if (!b || !room) return; const word = b.dataset.pic, me = room.localParticipant;
+  showPicture(word, me.name); me.publishData(new TextEncoder().encode(JSON.stringify({ word, by: me.name })), { reliable: true, topic: "td-img" }).catch(() => { }); $("sheet").hidden = true; });
+if (CC === "es") loadGloss();
 window.TD_MEET_DEBUG = { LK, get room() { return room; } };
 </script>
 </body>

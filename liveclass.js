@@ -109,6 +109,18 @@
     return { theme, content, title: u ? u.title : (vt || "") };
   }
 
+  // The call page (meet/) shows the same Theme / Grammar / Vocabulary menus, so we hand it a compact copy.
+  function saveMenu() {
+    try {
+      const M = {};
+      for (const L of myLevels()) {
+        M[L] = { u: unitsOf(L).map((x, i) => [x.id, `Unit ${i + 1} · ${x.topic} — ${x.title}`, x.title, x.topic, grTitle(x), wordsOf(x)]),
+          g: grammarOptions(L, null), v: vocTopics(L).map(t => [t.id, t.em || "", t.en, t.es, t.items.slice(0, 16).map(i => i.w)]) };
+      }
+      localStorage.setItem("td-meet-menu", JSON.stringify(M));
+    } catch (e) { }
+  }
+
   /* ---------------- data ---------------- */
   let ROSTER = [], MYCLASSES = [], unsub = null, loadedFor = "", editing = null, TAB = "classes", SESS = null;
   async function loadRoster() {
@@ -155,6 +167,7 @@
     return `<div id="ls-form" style="display:grid;gap:12px">
       ${lvs.length > 1 ? `<label class="field"><span class="flabel">Level · Nivel</span><select id="ls-level">${lvs.map(l => `<option${l === cur ? " selected" : ""}>${l}</option>`).join("")}</select></label>` : `<input type="hidden" id="ls-level" value="${cur}"><span class="sub">Level · Nivel: <b>${cur}</b></span>`}
       ${pickerHtml("ls-", cur)}
+      <label class="row" style="gap:8px"><input type="checkbox" id="ls-img"> 🖼️ Pictures · Imágenes</label>
       <div class="row"><button type="button" class="btn primary" id="ls-new">➕ Create · Crear</button></div>
       <p id="ls-st" class="sub" role="status" style="min-height:20px;margin:0"></p></div>`;
   }
@@ -214,6 +227,7 @@
         <label class="field"><span class="flabel">Leo</span><select id="lc-leo">${Object.entries(LEO).map(([k, t]) => `<option value="${k}"${k === (c.leo || "call") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       </div>
       <div id="lc-pick" class="lc-g2"${L ? "" : " hidden"}>${L ? pickerHtml("lc-", L) : ""}</div>
+      <label class="row" style="gap:8px"><input type="checkbox" id="lc-img"${c.img ? " checked" : ""}> 🖼️ Pictures: Leo asks with pictures · Imágenes: Leo pregunta con imágenes</label>
       <label class="row" style="gap:8px"><input type="checkbox" id="lc-wait"${c.wait === false ? "" : " checked"}> 🧑‍🏫 Students enter only after I start · Los alumnos entran cuando yo inicie</label>
       <details class="lc-more"${c.content ? " open" : ""}><summary>Content for Leo · Contenido para Leo</summary><div style="display:grid;gap:12px;margin-top:8px">
         <label class="field"><span class="flabel">Theme · Tema</span><input id="lc-theme" maxlength="160" value="${esc(c.theme || "")}"></label>
@@ -248,6 +262,7 @@
     const el = $("v-liveclass"); if (!el || curView() !== "liveclass") { loadedFor = ""; return; }
     if (!window.TD_SIGNED || !FB()) { el.innerHTML = `<div class="card"><b>Sign in first · Inicia sesión</b></div>`; clearTimeout(draw._t); draw._t = setTimeout(draw, 700); return; }
     const key = (window.TD_TEACHER ? "t:" : "s:") + ((FB().auth.currentUser || {}).uid || "");
+    saveMenu();
     if (loadedFor === key && !force) return;
     loadedFor = key;
     if (window.TD_TEACHER) {
@@ -290,7 +305,7 @@
     if (t.id === "ls-new") {
       const st = $("ls-st"), L = $("ls-level").value, p = readPicker("ls-", L);
       t.disabled = true; st.textContent = "Creating… · Creando…";
-      try { const x = await api({ action: "create", title: p.title ? "Practice: " + p.title : "Practice with friends", theme: p.theme, level: L, content: p.content, name: window.TD_ME || "" });
+      try { const x = await api({ action: "create", title: p.title ? "Practice: " + p.title : "Practice with friends", theme: p.theme, level: L, content: p.content, img: !!($("ls-img") && $("ls-img").checked), name: window.TD_ME || "" });
         const item = { code: x.code, title: x.title, theme: x.theme, level: x.level, at: Date.now() }; const all = [item].concat(recent()).slice(0, 3);
         try { localStorage.setItem("td-my-sessions", JSON.stringify(all)); } catch (e) { }
         $("ls-made").innerHTML = all.map(madeHtml).join(""); $("ls-pane").innerHTML = ""; $("ls-t-new").setAttribute("aria-pressed", "false");
@@ -326,7 +341,7 @@
     if (!at) { st.textContent = "Choose the date and time. · Elige fecha y hora."; return; }
     if (!who.length) { st.textContent = "Invite at least one student. · Invita al menos a un alumno."; return; }
     const cls = { id: editing ? editing.id : newId(), v: (editing ? (editing.v || 1) : 0) + 1, title, at, dur: +$("lc-dur").value || 60,
-      level: $("lc-level").value, theme: $("lc-theme").value.trim(), content: $("lc-content").value.trim().slice(0, 3000), leo: $("lc-leo").value || "call", wait: $("lc-wait").checked, by: window.TD_ME || "Teacher Dario" };
+      level: $("lc-level").value, theme: $("lc-theme").value.trim(), content: $("lc-content").value.trim().slice(0, 3000), leo: $("lc-leo").value || "call", wait: $("lc-wait").checked, img: $("lc-img").checked, by: window.TD_ME || "Teacher Dario" };
     const btn = $("lc-save"); btn.disabled = true; st.textContent = "Saving… · Guardando…";
     try { await writeClass(cls, who); editing = null; $("lc-formbox").innerHTML = ""; $("lc-list").innerHTML = teacherListHtml(); }
     catch (err) { st.textContent = "Could not save. Check your connection and try again. · No se pudo guardar."; btn.disabled = false; }

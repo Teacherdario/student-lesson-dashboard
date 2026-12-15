@@ -149,13 +149,13 @@ async function findSession(env, code) {
   const r = (j.rooms || [])[0];
   if (!r) return null;
   let m = {}; try { m = JSON.parse(r.metadata || "{}"); } catch (e) { }
-  return { room, code, title: clean(m.title, 80) || "Practice session", theme: clean(m.theme, 160), level: LEVELS.includes(m.level) ? m.level : "", content: String(m.content || "").slice(0, 1500), leo: m.leo === "call" ? "call" : "off", meta: m, by: clean(m.by, 40), at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
+  return { room, code, title: clean(m.title, 80) || "Practice session", theme: clean(m.theme, 160), level: LEVELS.includes(m.level) ? m.level : "", content: String(m.content || "").slice(0, 1500), leo: m.leo === "call" ? "call" : "off", img: !!m.img, meta: m, by: clean(m.by, 40), at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
 }
 
 const EARLY = 15 * 60e3, LATE = 30 * 60e3;
 function cleanClass(c) {
   return { id: clean(c.id, 40), title: clean(c.title, 80), at: Number(c.at) || 0, dur: Math.max(10, Math.min(240, Number(c.dur) || 60)),
-    level: LEVELS.includes(c.level) ? c.level : "", theme: clean(c.theme, 160), content: String(c.content || "").slice(0, 3000), leo: ["call", "auto", "off"].includes(c.leo) ? c.leo : "call", wait: c.wait !== false };
+    level: LEVELS.includes(c.level) ? c.level : "", theme: clean(c.theme, 160), content: String(c.content || "").slice(0, 3000), leo: ["call", "auto", "off"].includes(c.leo) ? c.leo : "call", wait: c.wait !== false, img: !!c.img };
 }
 // Is a teacher in the room right now? (classes where students wait for the teacher to start)
 async function teacherIn(env, room) {
@@ -164,6 +164,16 @@ async function teacherIn(env, room) {
 }
 const WAIT_EARLY = 60 * 60e3;
 const classRoom = id => "td-c-" + String(id).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+
+// The plan chosen during the call (theme, grammar, vocabulary, pictures) lives in the room metadata as "live".
+async function roomMeta(env, room) {
+  const j = await lkApi(env, "RoomService/ListRooms", { names: [room] }, null).catch(() => null);
+  const r = j && (j.rooms || [])[0]; if (!r) return null;
+  try { return JSON.parse(r.metadata || "{}") || {}; } catch (e) { return {}; }
+}
+function cleanLive(b, level) {
+  return { title: clean(b.title, 80), theme: clean(b.theme, 160), content: String(b.content || "").slice(0, 3000), level, img: !!b.img, sel: clean(b.sel, 200), at: Date.now() };
+}
 
 const clean = (s, max) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
 
@@ -195,7 +205,7 @@ export default {
         const ok = allowedLevels(entry);
         if (!level || !ok.includes(level)) return json({ error: `You can only make sessions for your level${ok.length ? " (" + ok.join(", ") + ")" : ""}. · Solo puedes crear sesiones de tu nivel.` }, 403, h);
       }
-      const meta = { title: clean(b.title, 80) || "Practice session", theme: clean(b.theme, 160), level, leo: String(env.STUDENT_LEO || "").toLowerCase() === "on" || isTeacher ? "call" : "off", content: String(b.content || "").slice(0, 1500), by: clean(b.name, 40) || (user.email || "").split("@")[0], uid: user.sub, at: Date.now() };
+      const meta = { title: clean(b.title, 80) || "Practice session", theme: clean(b.theme, 160), level, leo: String(env.STUDENT_LEO || "").toLowerCase() === "on" || isTeacher ? "call" : "off", content: String(b.content || "").slice(0, 1500), img: !!b.img, by: clean(b.name, 40) || (user.email || "").split("@")[0], uid: user.sub, at: Date.now() };
       for (let i = 0; i < 3; i++) {
         const code = newCode();
         if (await findSession(env, code).catch(() => null)) continue;
@@ -255,10 +265,23 @@ export default {
       room = "td-" + (clean(b.room, 48).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "class");
     }
 
+    const owner = !!(sess && sess.meta && sess.meta.uid === user.sub);
+    if (b.action === "plan") {  // change theme / grammar / vocabulary / pictures during the call
+      if (!isTeacher && !owner) return json({ error: "Only the teacher or the person who made the session can change the topic. · Solo el maestro o quien creó la sesión puede cambiar el tema." }, 403, h);
+      const level = sess && sess.level ? sess.level : (LEVELS.includes(b.level) ? b.level : (cls ? cls.level : ""));
+      const m = await roomMeta(env, room);
+      if (!m) return json({ error: "Join the room first. · Entra a la sala primero." }, 404, h);
+      const meta = { ...m, live: cleanLive(b, level) };
+      try { await lkApi(env, "RoomService/UpdateRoomMetadata", { room, metadata: JSON.stringify(meta) }, room); }
+      catch (e) { return json({ error: "Could not update: " + e.message }, 502, h); }
+      return json({ ok: true, live: meta.live }, 200, h);
+    }
     if (b.action === "leo") {
       if (cls && cls.leo === "off" && !isTeacher) return json({ error: "Leo is not part of this class. · Leo no está en esta clase." }, 403, h);
       if (sess && sess.leo !== "call" && !isTeacher) return json({ error: "Leo needs your teacher's OK in this session. · Leo necesita el permiso de tu maestro." }, 403, h);
-      const meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content } : sess ? { title: sess.title, level: sess.level, theme: sess.theme, content: sess.content } : {};
+      let meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content, img: cls.img } : sess ? { title: sess.title, level: sess.level, theme: sess.theme, content: sess.content, img: sess.img } : {};
+      const rm = await roomMeta(env, room).catch(() => null);
+      if (rm && rm.live) meta = { ...meta, ...Object.fromEntries(Object.entries(rm.live).filter(([, v]) => v !== "" && v != null)), level: rm.live.level || meta.level };  // the topic chosen in the call wins
       try { return json(await callLeo(env, room, meta), 200, h); }
       catch (e) { return json({ error: "Leo could not join: " + e.message }, 502, h); }
     }
@@ -266,8 +289,10 @@ export default {
     const level = cls ? cls.level : sess ? sess.level : (LEVELS.includes(b.level) ? b.level : "");
     const theme = cls ? cls.theme : sess ? sess.theme : clean(b.theme, 160);
     const token = await livekitToken(env, { identity: user.sub, name, room, attributes: { level, theme, role } });
-    const pub = cls ? { id: cls.id, title: cls.title, at: cls.at, dur: cls.dur, level: cls.level, theme: cls.theme, leo: cls.leo }
-      : sess ? { code: sess.code, title: sess.title, level: sess.level, theme: sess.theme, by: sess.by, leo: sess.leo } : null;
-    return json({ token, url: env.LIVEKIT_URL, room, cls: pub, role }, 200, h);
+    const pub = cls ? { id: cls.id, title: cls.title, at: cls.at, dur: cls.dur, level: cls.level, theme: cls.theme, leo: cls.leo, img: cls.img }
+      : sess ? { code: sess.code, title: sess.title, level: sess.level, theme: sess.theme, by: sess.by, leo: sess.leo, img: sess.img } : null;
+    // The planned class/session is also written into a new room's metadata, so everyone sees the same plan.
+    const live = (await roomMeta(env, room).catch(() => null) || {}).live || null;
+    return json({ token, url: env.LIVEKIT_URL, room, cls: pub, role, live, canPlan: isTeacher || owner }, 200, h);
   },
 };

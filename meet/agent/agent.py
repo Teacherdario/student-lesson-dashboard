@@ -42,8 +42,10 @@ from livekit.agents import (
     ConversationItemAddedEvent,
     JobContext,
     JobProcess,
+    RunContext,
     TurnHandlingOptions,
     cli,
+    function_tool,
     inference,
     room_io,
 )
@@ -104,7 +106,18 @@ def level_band(level: str) -> str:
     return "basic" if i <= 1 else "middle" if i <= 3 else "high"
 
 
-def build_instructions(level: str, theme: str, names: list[str], content: str = "", title: str = "") -> str:
+PICTURES_GUIDE = """
+PICTURES (on in this session)
+The students see a picture card on their screen when you call the tool show_picture with one
+English word (a noun from the vocabulary of the plan works best, for example "apple", "kitchen").
+Use it often, about every second or third question: first call show_picture, then ask ONE question
+about the picture that fits the class level. Beginners (A1-A2): "What is this?", "What colour is
+it?", "Do you like apples?". Intermediate (B1-B2): "When did you last use one?", "Describe it in
+two sentences." Advanced (C1-C2): opinions, comparisons, idioms with the word. Never describe the
+picture first; let the students say it. If the teacher shows a picture, ask about that one."""
+
+
+def build_instructions(level: str, theme: str, names: list[str], content: str = "", title: str = "", pictures: bool = False) -> str:
     who = ", ".join(names) if names else "the students"
     plan = ""
     if title or content:
@@ -149,20 +162,35 @@ HOW TO SPEAK (this is a voice call)
 - Plain spoken language only: no lists, no emojis, no markdown, no symbols.
 - Say numbers and abbreviations the way people say them.
 - If you did not understand, say so briefly and ask them to repeat.
-- Never say you are an AI model unless asked; you are Leo, the class assistant."""
+- Never say you are an AI model unless asked; you are Leo, the class assistant.""" + (PICTURES_GUIDE if pictures else "")
 
 
 class Teacher(Agent):
-    def __init__(self, room: rtc.Room, level: str, theme: str, content: str = "", title: str = "") -> None:
+    def __init__(self, room: rtc.Room, level: str, theme: str, content: str = "", title: str = "", pictures: bool = False) -> None:
         self._room = room
         self.level = level
         self.theme = theme
         self.content = content
         self.title = title
+        self.pictures = pictures
         super().__init__(instructions=self.make_instructions())
 
     def make_instructions(self) -> str:
-        return build_instructions(self.level, self.theme, student_names(self._room), self.content, self.title)
+        return build_instructions(self.level, self.theme, student_names(self._room), self.content, self.title, self.pictures)
+
+    @function_tool()
+    async def show_picture(self, context: RunContext, word: str) -> str:
+        """Show the students a picture card of one English word (a noun from today's vocabulary works best).
+        Call it right before you ask a question about that picture.
+
+        Args:
+            word: one English word, for example "apple" or "train station".
+        """
+        if not self.pictures:
+            return "Pictures are off in this session. Ask without a picture."
+        w = (word or "").strip().lower()[:40]
+        await self._room.local_participant.publish_data(json.dumps({"word": w, "by": "Leo"}), topic="td-img", reliable=True)
+        return f"The picture of '{w}' is on the students' screens now. Ask your question about it."
 
     async def on_enter(self) -> None:
         # Host greeting as soon as the agent joins.
@@ -192,6 +220,16 @@ def student_names(room: rtc.Room) -> list[str]:
         n = p.name or p.identity
         out.append(f"{n} (the teacher)" if (p.attributes or {}).get("role") == "teacher" else n)
     return out
+
+
+def live_plan(metadata: str) -> dict:
+    """The topic chosen during the call (room metadata "live"), if any."""
+    try:
+        m = json.loads(metadata or "{}") or {}
+    except Exception:
+        return {}
+    live = m.get("live")
+    return live if isinstance(live, dict) else {}
 
 
 def room_level_theme(room: rtc.Room) -> tuple[str, str]:
@@ -235,6 +273,11 @@ async def entrypoint(ctx: JobContext) -> None:
         level = plan["level"]
     if plan.get("theme"):
         theme = plan["theme"]
+    live = live_plan(ctx.room.metadata)  # a topic changed during the call wins over the original plan
+    if live:
+        plan = {**plan, **{k: v for k, v in live.items() if v not in (None, "")}}
+        level = live.get("level") if live.get("level") in LEVELS else level
+        theme = live.get("theme") or theme
     logger.info("starting class: level=%s theme=%s students=%s", level, theme, student_names(ctx.room))
 
     session = AgentSession(
@@ -290,7 +333,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     ctx.add_shutdown_callback(_summary)
 
-    teacher = Teacher(ctx.room, level, theme, str(plan.get("content") or "")[:3000], str(plan.get("title") or ""))
+    teacher = Teacher(ctx.room, level, theme, str(plan.get("content") or "")[:3000], str(plan.get("title") or ""), bool(plan.get("img")))
     await session.start(
         room=ctx.room,
         agent=teacher,
@@ -350,8 +393,40 @@ async def entrypoint(ctx: JobContext) -> None:
             pass
         ctx.shutdown(reason=reason)
 
+    # ---- the teacher changes the topic during the call ----
+    @ctx.room.on("room_metadata_changed")
+    def _on_meta(_old: str, new: str) -> None:
+        lp = live_plan(new)
+        if not lp:
+            return
+        changed = (lp.get("theme") or "") != teacher.theme or (lp.get("content") or "") != teacher.content
+        if lp.get("level") in LEVELS:
+            teacher.level = lp["level"]
+        teacher.theme = lp.get("theme") or teacher.theme
+        teacher.content = str(lp.get("content") or "")[:3000]
+        teacher.title = str(lp.get("title") or teacher.title)
+        teacher.pictures = bool(lp.get("img"))
+        asyncio.ensure_future(teacher.update_instructions(teacher.make_instructions()))
+        if changed:
+            session.generate_reply(
+                instructions="The teacher just changed today's topic to: " + (teacher.theme or "free conversation")
+                + ". In one short sentence say what we will practise now, then ask a first easy question about it."
+            )
+
     @ctx.room.on("data_received")
     def _on_data(pkt: rtc.DataPacket) -> None:
+        if pkt.topic == "td-img" and pkt.participant and is_student(pkt.participant):
+            try:
+                word = str(json.loads(pkt.data.decode()).get("word") or "")[:40]
+            except Exception:
+                return
+            if word:
+                _touch()
+                session.generate_reply(
+                    instructions=f"{pkt.participant.name or 'The teacher'} is showing everyone a picture of '{word}'. "
+                    "Ask the students ONE question about the picture that fits the class level. Don't say the word first."
+                )
+            return
         if pkt.topic != "td-leo":
             return
         try:
