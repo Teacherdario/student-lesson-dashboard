@@ -104,14 +104,24 @@ def level_band(level: str) -> str:
     return "basic" if i <= 1 else "middle" if i <= 3 else "high"
 
 
-def build_instructions(level: str, theme: str, names: list[str]) -> str:
+def build_instructions(level: str, theme: str, names: list[str], content: str = "", title: str = "") -> str:
     who = ", ".join(names) if names else "the students"
+    plan = ""
+    if title or content:
+        plan = f"""
+TODAY'S LESSON PLAN FROM TEACHER DARIO (follow it; it is the main content of the session)
+Class: {title or "live class"}
+{content or "(no extra notes)"}
+Use this vocabulary, these questions, grammar points and role-plays in order, one small step at a
+time, mixed naturally into the conversation. Don't read the plan aloud.
+"""
     return f"""You are Teacher Dario's AI teaching assistant in a live video class of the
 "Smart Results · Talk with Power" English programme. Your name is Leo. The students speak
 Spanish as their first language and are learning English. You can hear them; they hear your voice.
 
 Class level: {level or "unknown (start simple and adapt)"}. {LEVEL_GUIDE[level_band(level)]}
 Theme of this session: {theme or "free conversation about the students' lives"}.
+{plan}
 Students in the room: {who}. Each student message starts with the speaker's name, like
 "Ana: ...". Use names so people know who you are talking to.
 
@@ -143,11 +153,16 @@ HOW TO SPEAK (this is a voice call)
 
 
 class Teacher(Agent):
-    def __init__(self, room: rtc.Room, level: str, theme: str) -> None:
+    def __init__(self, room: rtc.Room, level: str, theme: str, content: str = "", title: str = "") -> None:
         self._room = room
         self.level = level
         self.theme = theme
-        super().__init__(instructions=build_instructions(level, theme, student_names(room)))
+        self.content = content
+        self.title = title
+        super().__init__(instructions=self.make_instructions())
+
+    def make_instructions(self) -> str:
+        return build_instructions(self.level, self.theme, student_names(self._room), self.content, self.title)
 
     async def on_enter(self) -> None:
         # Host greeting as soon as the agent joins.
@@ -170,7 +185,13 @@ def is_student(p: rtc.RemoteParticipant) -> bool:
 
 
 def student_names(room: rtc.Room) -> list[str]:
-    return [p.name or p.identity for p in room.remote_participants.values() if is_student(p)]
+    out = []
+    for p in room.remote_participants.values():
+        if not is_student(p):
+            continue
+        n = p.name or p.identity
+        out.append(f"{n} (the teacher)" if (p.attributes or {}).get("role") == "teacher" else n)
+    return out
 
 
 def room_level_theme(room: rtc.Room) -> tuple[str, str]:
@@ -204,7 +225,16 @@ async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect()
     await ctx.wait_for_participant()
 
+    # A planned class sends the teacher's plan as dispatch metadata (level, theme, content).
+    try:
+        plan = json.loads(ctx.job.metadata or "{}") or {}
+    except Exception:
+        plan = {}
     level, theme = room_level_theme(ctx.room)
+    if plan.get("level") in LEVELS:
+        level = plan["level"]
+    if plan.get("theme"):
+        theme = plan["theme"]
     logger.info("starting class: level=%s theme=%s students=%s", level, theme, student_names(ctx.room))
 
     session = AgentSession(
@@ -260,7 +290,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     ctx.add_shutdown_callback(_summary)
 
-    teacher = Teacher(ctx.room, level, theme)
+    teacher = Teacher(ctx.room, level, theme, str(plan.get("content") or "")[:3000], str(plan.get("title") or ""))
     await session.start(
         room=ctx.room,
         agent=teacher,
@@ -292,10 +322,9 @@ async def entrypoint(ctx: JobContext) -> None:
     def _on_join(p: rtc.RemoteParticipant) -> None:
         if not is_student(p):
             return
-        lv, th = room_level_theme(ctx.room)
-        if lv != teacher.level or th != teacher.theme:
-            teacher.level, teacher.theme = lv, th
-        asyncio.ensure_future(teacher.update_instructions(build_instructions(teacher.level, teacher.theme, student_names(ctx.room))))
+        if not plan:  # quick room: follow the people in it; planned class: keep the teacher's plan
+            teacher.level, teacher.theme = room_level_theme(ctx.room)
+        asyncio.ensure_future(teacher.update_instructions(teacher.make_instructions()))
         session.generate_reply(
             instructions=f"{p.name or p.identity} just joined the class. Welcome them warmly by name in one "
             "short sentence, tell them in a few words what we are doing, and include them with an easy question."

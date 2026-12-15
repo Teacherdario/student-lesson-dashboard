@@ -14,8 +14,13 @@
  *   TEACHER_EMAILS      text    emails that join as teacher (comma separated)
  *
  * Requests (POST, Authorization: Bearer <Firebase ID token>):
- *   { room, name, level, theme }            -> { token, url, room }   join token (15 min)
- *   { action: "leo", room }                 -> { ok, already }        send Leo into the room
+ *   { classId, name, cls? }                 -> { token, url, room, cls }  join a planned class
+ *   { room, name, level, theme }            -> { token, url, room }   quick room (teacher only)
+ *   { action: "leo", classId | room, cls? } -> { ok, already }        send Leo into the room
+ * Planned classes live in each invited student's roster/{uid}.liveclasses (Firestore). For a
+ * student, this server reads that list with the student's own login, so only invited students
+ * get in, only inside the class time window, and the level/theme/content come from the
+ * teacher's plan (not from the page). The teacher sends the class in `cls`.
  * Leo is NOT sent automatically: students call him only when they want him, so the
  * free LiveKit credits are used only while he is in the class.
  */
@@ -60,13 +65,13 @@ async function lkApi(env, method, body, room) {
   if (!r.ok) throw new Error((j && j.msg) || ("LiveKit " + r.status));
   return j;
 }
-async function callLeo(env, room) {
+async function callLeo(env, room, meta) {
   const agentName = env.AGENT_NAME || "teacher-dario";
   // Already in the room (two students pressed at once)? Then do nothing.
   const list = await lkApi(env, "RoomService/ListParticipants", { room }, room).catch(() => ({ participants: [] }));
   const here = (list.participants || []).some(p => p.kind === "AGENT" || p.kind === 4);
   if (here) return { ok: true, already: true };
-  await lkApi(env, "AgentDispatchService/CreateDispatch", { room, agentName }, room);
+  await lkApi(env, "AgentDispatchService/CreateDispatch", { room, agentName, metadata: JSON.stringify(meta || {}) }, room);
   return { ok: true, already: false };
 }
 
@@ -92,6 +97,33 @@ function cors(env, origin) {
   return { "Access-Control-Allow-Origin": ok ? origin : allowed[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin", ok };
 }
 const json = (o, status, h) => { const { ok, ...headers } = h; return new Response(JSON.stringify(o), { status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } }); };
+/* ---------- planned classes (Firestore REST, read with the student's own login) ---------- */
+function fsVal(v) {
+  if (!v || typeof v !== "object") return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal);
+  if ("mapValue" in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fsVal(x); return o; }
+  return null;
+}
+async function invitedClass(env, idToken, uid, classId) {
+  const project = env.FIREBASE_PROJECT || "teacher-dario";
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/roster/${encodeURIComponent(uid)}`, { headers: { Authorization: "Bearer " + idToken } });
+  if (!r.ok) return null;
+  const d = await r.json();
+  const list = fsVal((d.fields || {}).liveclasses) || [];
+  return list.find(c => c && c.id === classId) || null;
+}
+const EARLY = 15 * 60e3, LATE = 30 * 60e3;
+function cleanClass(c) {
+  return { id: clean(c.id, 40), title: clean(c.title, 80), at: Number(c.at) || 0, dur: Math.max(10, Math.min(240, Number(c.dur) || 60)),
+    level: LEVELS.includes(c.level) ? c.level : "", theme: clean(c.theme, 160), content: String(c.content || "").slice(0, 3000), leo: ["call", "auto", "off"].includes(c.leo) ? c.leo : "call" };
+}
+const classRoom = id => "td-c-" + String(id).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+
 const clean = (s, max) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
 
 export default {
@@ -100,22 +132,43 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: h.ok ? 204 : 403, headers: (({ ok, ...x }) => x)(h) });
     if (req.method !== "POST" || !h.ok) return json({ error: "Not allowed" }, 403, h);
     if (!env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET || !env.LIVEKIT_URL) return json({ error: "Server not configured" }, 500, h);
+    const idToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     let user;
-    try { user = await verifyFirebase((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), env.FIREBASE_PROJECT || "teacher-dario"); }
+    try { user = await verifyFirebase(idToken, env.FIREBASE_PROJECT || "teacher-dario"); }
     catch (e) { return json({ error: "Please sign in to the dashboard first." }, 401, h); }
     let b = {}; try { b = await req.json(); } catch (e) { }
-    const room = clean(b.room, 48).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "class";
+    // Role is decided here, never trusted from the page: only emails in TEACHER_EMAILS are teachers.
+    const teachers = String(env.TEACHER_EMAILS || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
+    const isTeacher = !!(user.email && teachers.includes(String(user.email).toLowerCase()));
+    const role = isTeacher ? "teacher" : "student";
+
+    // ---- which room, and with which plan ----
+    let room, cls = null;
+    if (b.classId) {
+      const classId = clean(b.classId, 40);
+      if (isTeacher) cls = b.cls && b.cls.id === classId ? cleanClass(b.cls) : null;
+      else { const c = await invitedClass(env, idToken, user.sub, classId).catch(() => null); cls = c ? cleanClass(c) : null; }
+      if (!cls) return json({ error: isTeacher ? "Open this class from your Live class page." : "You are not invited to this class. · No estás invitado a esta clase." }, 403, h);
+      const now = Date.now();
+      if (!isTeacher && (now < cls.at - EARLY || now > cls.at + cls.dur * 60e3 + LATE))
+        return json({ error: now < cls.at ? "This class opens 15 minutes before it starts. · La clase se abre 15 minutos antes." : "This class has ended. · Esta clase ya terminó." }, 403, h);
+      room = classRoom(cls.id);
+    } else {
+      if (!isTeacher) return json({ error: "Join from your Live class page, where your teacher's invitations appear. · Entra desde tu página de clases en vivo." }, 403, h);
+      room = "td-" + (clean(b.room, 48).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "class");
+    }
+
     if (b.action === "leo") {
-      try { return json(await callLeo(env, "td-" + room), 200, h); }
+      if (cls && cls.leo === "off" && !isTeacher) return json({ error: "Leo is not part of this class. · Leo no está en esta clase." }, 403, h);
+      const meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content } : {};
+      try { return json(await callLeo(env, room, meta), 200, h); }
       catch (e) { return json({ error: "Leo could not join: " + e.message }, 502, h); }
     }
     const name = clean(b.name, 40) || (user.email || "Student").split("@")[0];
-    const level = LEVELS.includes(b.level) ? b.level : "";
-    const theme = clean(b.theme, 160);
-    // Role is decided here, never trusted from the page: only emails in TEACHER_EMAILS are teachers.
-    const teachers = String(env.TEACHER_EMAILS || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
-    const role = user.email && teachers.includes(String(user.email).toLowerCase()) ? "teacher" : "student";
-    const token = await livekitToken(env, { identity: user.sub, name, room: "td-" + room, attributes: { level, theme, role } });
-    return json({ token, url: env.LIVEKIT_URL, room: "td-" + room }, 200, h);
+    const level = cls ? cls.level : (LEVELS.includes(b.level) ? b.level : "");
+    const theme = cls ? cls.theme : clean(b.theme, 160);
+    const token = await livekitToken(env, { identity: user.sub, name, room, attributes: { level, theme, role } });
+    const pub = cls ? { id: cls.id, title: cls.title, at: cls.at, dur: cls.dur, level: cls.level, theme: cls.theme, leo: cls.leo } : null;
+    return json({ token, url: env.LIVEKIT_URL, room, cls: pub, role }, 200, h);
   },
 };

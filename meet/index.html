@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f5f8;--surface:#fff;--line:#d5dbe5;--ink:#131a2b;--muted:#5a6479;--brand:#1f4e9c;--brand2:#2a5cc4;--ok:#1f9d55;--bad:#d64545;--ease:cubic-bezier(.22,1,.36,1)}
-*{box-sizing:border-box}html,body{margin:0;height:100%}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}
 body{font-family:"Manrope",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit}
 .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:#fff;padding:8px 12px;border-radius:8px}
@@ -36,6 +36,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
 .btn{border:0;border-radius:12px;min-height:48px;padding:8px 12px;font-weight:700;font-size:16px;cursor:pointer;background:var(--brand);color:#fff;box-shadow:0 10px 24px rgba(31,78,156,.3);transition:transform .3s var(--ease)}
 .btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.6;cursor:wait}
 .err{color:var(--bad);font-size:14px;line-height:20px;min-height:20px;margin:0}
+.cinfo{background:#eef4ff;border:1.5px solid #c9d9f5;border-radius:12px;padding:12px;font-size:14px;line-height:20px}.cinfo b{display:block;font-size:18px;line-height:28px;color:var(--brand)}
 .hint{font-size:12px;line-height:16px;color:var(--muted);margin:0}
 .hint a{color:var(--brand)}
 /* ---- call screen ---- */
@@ -77,9 +78,10 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
     </aside>
     <form id="jform" novalidate>
       <h2>Join the class · Entrar</h2>
-      <label class="f">Room · Sala<input id="room" autocomplete="off" required maxlength="40" placeholder="class-a1"></label>
+      <div class="cinfo" id="cinfo" hidden></div>
+      <label class="f" id="froom">Room · Sala<input id="room" autocomplete="off" required maxlength="40" placeholder="class-a1"></label>
       <label class="f">Your name · Tu nombre<input id="name" autocomplete="name" required maxlength="40"></label>
-      <div class="row">
+      <div class="row" id="fplan">
         <label class="f">Level · Nivel<select id="level"><option value="">Choose · Elige</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
         <label class="f">Theme · Tema<input id="theme" maxlength="140" placeholder="Greetings, verbs…"></label>
       </div>
@@ -124,6 +126,18 @@ const q = new URLSearchParams(location.search);
 const CFG = window.TD_MEET || {};
 let USER = null, room = null, preview = null;
 
+/* Planned class (from the dashboard): the token server checks the invitation and uses the
+   teacher's plan, so here the room, level and theme are only shown, not editable. */
+const CLASSID = q.get("class") || "";
+let CLS = null; try { const c = JSON.parse(localStorage.getItem("td-meet-cls") || "null"); if (c && c.id === CLASSID) CLS = c; } catch (e) { }
+const LEOMODE = (CLS && CLS.leo) || q.get("leo") || "call";
+if (CLASSID) {
+  const at = +(q.get("at") || (CLS && CLS.at) || 0), title = q.get("title") || (CLS && CLS.title) || "Class", theme = q.get("theme") || (CLS && CLS.theme) || "", lv = q.get("level") || (CLS && CLS.level) || "";
+  $("cinfo").hidden = false; $("froom").hidden = true; $("fplan").hidden = true;
+  $("cinfo").innerHTML = `<b>${esc(title)}</b>${at ? "📅 " + esc(new Date(at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "<br>" : ""}${theme ? "📚 " + esc(theme) + "<br>" : ""}${lv ? "Level " + esc(lv) : ""}`;
+  if (LEOMODE === "off" && q.get("role") !== "teacher") $("tleo").hidden = true;
+  if (LEOMODE === "auto") { $("tleo").hidden = true; $("tleo").setAttribute("aria-pressed", "true"); }
+}
 $("room").value = q.get("room") || localStorage.getItem("td-meet-room") || "class";
 $("name").value = q.get("name") || localStorage.getItem("td-meet-name") || "";
 $("level").value = q.get("level") || localStorage.getItem("td-meet-level") || "";
@@ -135,7 +149,7 @@ async function startPreview() { stopPreview(); if ($("tcam").getAttribute("aria-
   try { preview = await LK.createLocalVideoTrack({ resolution: LK.VideoPresets.h540.resolution }); const v = preview.attach(); $("prev").innerHTML = ""; $("prev").appendChild(v); }
   catch (e) { $("prev").textContent = "Camera not available · Cámara no disponible"; } }
 function stopPreview() { if (preview) { preview.stop(); preview = null; } }
-$("tleo").setAttribute("aria-pressed", localStorage.getItem("td-meet-leo") === "1" ? "true" : "false");
+if (!(CLASSID && LEOMODE === "auto")) $("tleo").setAttribute("aria-pressed", localStorage.getItem("td-meet-leo") === "1" ? "true" : "false");
 for (const id of ["tcam", "tmic", "tleo"]) $(id).addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); if (id === "tcam") startPreview(); });
 startPreview();
 
@@ -144,15 +158,15 @@ $("jform").addEventListener("submit", async e => { e.preventDefault(); const err
   if (!CFG.tokenUrl) { err.textContent = "The live room is not set up yet. Ask Teacher Dario. · La sala aún no está configurada."; return; }
   if (!USER) { err.textContent = "Sign in to the dashboard first. · Inicia sesión primero."; return; }
   const name = $("name").value.trim(), roomName = $("room").value.trim();
-  if (!name || !roomName) { err.textContent = "Write the room and your name. · Escribe la sala y tu nombre."; return; }
-  localStorage.setItem("td-meet-room", roomName); localStorage.setItem("td-meet-leo", $("tleo").getAttribute("aria-pressed") === "true" ? "1" : "0"); localStorage.setItem("td-meet-name", name); localStorage.setItem("td-meet-level", $("level").value);
+  if (!name || (!roomName && !CLASSID)) { err.textContent = "Write the room and your name. · Escribe la sala y tu nombre."; return; }
+  if (!CLASSID) localStorage.setItem("td-meet-room", roomName); localStorage.setItem("td-meet-leo", $("tleo").getAttribute("aria-pressed") === "true" ? "1" : "0"); localStorage.setItem("td-meet-name", name); localStorage.setItem("td-meet-level", $("level").value);
   const btn = $("jbtn"); btn.disabled = true; btn.textContent = "Joining… · Entrando…";
   try {
     const idToken = await USER.getIdToken();
-    const r = await fetch(CFG.tokenUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken }, body: JSON.stringify({ room: roomName, name, level: $("level").value, theme: $("theme").value.trim(), role: q.get("role") || "student" }) });
+    const r = await fetch(CFG.tokenUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken }, body: JSON.stringify(CLASSID ? { classId: CLASSID, cls: CLS, name } : { room: roomName, name, level: $("level").value, theme: $("theme").value.trim() }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Could not get a join token.");
-    ROOMNAME = roomName;
+    ROOMNAME = roomName; ROLE = j.role || "student"; if (j.cls) { CLS = Object.assign({}, CLS || {}, j.cls); }
     await enterCall(j, name);
     if ($("tleo").getAttribute("aria-pressed") === "true") callLeo();
   } catch (ex) { err.textContent = String(ex.message || ex); btn.disabled = false; btn.textContent = "Join · Entrar"; }
@@ -166,13 +180,14 @@ async function api(body) {
   return j;
 }
 /* Leo on demand: he only joins when someone calls him, so the free AI minutes last longer. */
-let ROOMNAME = "", leoBusy = false;
+let ROOMNAME = "", ROLE = "student", leoBusy = false;
+const leoAllowed = () => ROLE === "teacher" || !(CLASSID && ((CLS && CLS.leo) || LEOMODE) === "off");
 const leoHere = () => room && [...room.remoteParticipants.values()].some(p => isAgent(p));
-function leoBtn() { const b = $("bleo"), here = leoHere(); b.classList.toggle("on", here);
+function leoBtn() { const b = $("bleo"), here = leoHere(); b.hidden = !leoAllowed(); b.classList.toggle("on", here);
   b.querySelector("span").textContent = leoBusy ? (here ? "Leaving…" : "Calling…") : here ? "Leo, leave" : "Call Leo";
   b.setAttribute("aria-label", here ? "Ask Leo to leave" : "Call Leo, the AI assistant"); b.disabled = leoBusy; }
 async function callLeo() { if (leoBusy || leoHere()) return; leoBusy = true; leoBtn();
-  try { await api({ action: "leo", room: ROOMNAME }); setTimeout(() => { if (!leoHere()) { leoBusy = false; leoBtn(); } }, 20000); }
+  try { await api(CLASSID ? { action: "leo", classId: CLASSID, cls: CLS } : { action: "leo", room: ROOMNAME }); setTimeout(() => { if (!leoHere()) { leoBusy = false; leoBtn(); } }, 20000); }
   catch (e) { leoBusy = false; leoBtn(); caption("sys-" + Date.now(), "System", String(e.message || e), false, true); } }
 async function dismissLeo() { if (leoBusy || !leoHere()) return; leoBusy = true; leoBtn();
   try { await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ action: "leave" })), { reliable: true, topic: "td-leo" }); } catch (e) { leoBusy = false; }
@@ -198,7 +213,7 @@ function caption(id, who, text, mine, final) { let c = document.getElementById("
   while (box.children.length > 60) box.children[1].remove(); }
 
 async function enterCall(j, name) {
-  stopPreview(); $("join").style.display = "none"; $("call").classList.add("on"); $("croom").textContent = j.room.replace(/^td-/, "");
+  stopPreview(); $("join").style.display = "none"; $("call").classList.add("on"); $("croom").textContent = (j.cls && j.cls.title) || j.room.replace(/^td-/, "");
   room = new LK.Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const all = () => [room.localParticipant, ...room.remoteParticipants.values()];
   room.on(LK.RoomEvent.TrackSubscribed, (track, pub, p) => { if (track.kind === "audio") { const a = track.attach(); a.hidden = true; document.body.appendChild(a); } renderVideo(p); })

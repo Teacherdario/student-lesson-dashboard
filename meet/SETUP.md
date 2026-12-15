@@ -63,6 +63,13 @@ Put the Worker address in `meet/config.js` → `tokenUrl: "https://td-meet-token
 2. Press **🤖 Call Leo**. Leo greets you. Speak; the green pill on top shows **AI reply X s** = time from when you stop speaking until Leo's first audio. It also shows the median.
 3. When the call ends, the agent log prints `LATENCY SUMMARY median … p90 …`.
 
+## Planned classes and invitations
+- Dashboard → **Live class** (teacher): plan a class (title, date and time, minutes, level, theme, **content for Leo**, Leo mode) and tick the students to invite. **Edit** and **Delete** update every invitation.
+- Leo modes: *students can call Leo*, *Leo joins automatically*, or *no Leo*.
+- Students see their invitations in **Live class** and the **Join** button opens 15 minutes before the start and closes 30 minutes after the end.
+- The token server checks every join. A student must be on that class's list (it reads the student's own `roster/{uid}.liveclasses` with the student's login), the time must be inside the window, and the level, theme and content come from your plan, not from the page.
+- Students can't open free rooms. The teacher's **Quick room** is for testing.
+
 ## How level and theme reach Leo
 - Dashboard → `meet/?level=TD_LEVEL&theme=<last section>`. The teacher can change both on the join screen.
 - The token server writes them into the participant's **attributes** inside the signed token, so they can't be faked by editing the page after the token is issued.
