@@ -72,7 +72,8 @@ Put the Worker address in `meet/config.js` → `tokenUrl: "https://td-meet-token
 - Students can't open free rooms. The teacher's **Quick room** is for testing.
 
 ## Practice sessions made by students
-- In **Live class**, a student can create a practice session (title, level, theme) and gets a 6-letter code. They share it on WhatsApp or by link, and classmates join with the code.
+- In **Live class**, a student can create a practice session. They choose the level, a unit of that level from *My course*, the theme, a grammar point and the unit's words. Leo receives this plan, and the student gets a 6-letter code.
+- Students can only create and join sessions of **their own level**, meaning the levels you gave them on the class list (an empty level means all levels). The token server checks this. You can join any session as a participant. They share it on WhatsApp or by link, and classmates join with the code.
 - The session is a LiveKit room that closes by itself 15 minutes after everyone leaves. Up to 10 people can join.
 - Your **Live class** page shows **Student sessions now**, so you can drop in.
 - Leo can be called in student sessions, and he uses the same free monthly credits. To keep him only for your classes, add the variable `STUDENT_LEO` = `off` to the Worker.

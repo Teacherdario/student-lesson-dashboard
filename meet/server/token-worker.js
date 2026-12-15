@@ -117,13 +117,25 @@ function fsVal(v) {
   if ("mapValue" in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fsVal(x); return o; }
   return null;
 }
-async function invitedClass(env, idToken, uid, classId) {
+async function rosterEntry(env, idToken, uid) {
   const project = env.FIREBASE_PROJECT || "teacher-dario";
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/roster/${encodeURIComponent(uid)}`, { headers: { Authorization: "Bearer " + idToken } });
   if (!r.ok) return null;
   const d = await r.json();
-  const list = fsVal((d.fields || {}).liveclasses) || [];
+  return fsVal({ mapValue: { fields: d.fields || {} } }) || {};
+}
+async function invitedClass(env, idToken, uid, classId) {
+  const e = await rosterEntry(env, idToken, uid);
+  const list = (e && Array.isArray(e.liveclasses)) ? e.liveclasses : [];
   return list.find(c => c && c.id === classId) || null;
+}
+// Levels a student may use: the CEFR codes the teacher gave them on the class list
+// (an empty level means "all levels", the same rule as the dashboard).
+function allowedLevels(entry) {
+  if (!entry) return [];
+  const codes = String(entry.level || "").split(",").map(t => t.trim()).filter(Boolean);
+  if (!codes.length) return LEVELS.slice();
+  return codes.filter(c => LEVELS.includes(c));
 }
 /* ---------- practice sessions made by students ---------- */
 const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -136,7 +148,7 @@ async function findSession(env, code) {
   const r = (j.rooms || [])[0];
   if (!r) return null;
   let m = {}; try { m = JSON.parse(r.metadata || "{}"); } catch (e) { }
-  return { room, code, title: clean(m.title, 80) || "Practice session", theme: clean(m.theme, 160), level: LEVELS.includes(m.level) ? m.level : "", by: clean(m.by, 40), at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
+  return { room, code, title: clean(m.title, 80) || "Practice session", theme: clean(m.theme, 160), level: LEVELS.includes(m.level) ? m.level : "", content: String(m.content || "").slice(0, 1500), by: clean(m.by, 40), at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
 }
 
 const EARLY = 15 * 60e3, LATE = 30 * 60e3;
@@ -161,19 +173,28 @@ export default {
     let b = {}; try { b = await req.json(); } catch (e) { }
     // Role is decided here, never trusted from the page: only emails in TEACHER_EMAILS are teachers.
     const teachers = String(env.TEACHER_EMAILS || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
-    const isTeacher = !!(user.email && teachers.includes(String(user.email).toLowerCase()));
+    let isTeacher = !!(user.email && teachers.includes(String(user.email).toLowerCase()));
+    let entry = null;
+    const needEntry = !isTeacher && (b.action === "create" || b.code);
+    if (needEntry) { entry = await rosterEntry(env, idToken, user.sub).catch(() => null); if (entry && entry.role === "teacher") isTeacher = true; }
     const role = isTeacher ? "teacher" : "student";
 
     // ---- which room, and with which plan ----
     // ---- practice sessions ----
     if (b.action === "create") {
-      const meta = { title: clean(b.title, 80) || "Practice session", theme: clean(b.theme, 160), level: LEVELS.includes(b.level) ? b.level : "", by: clean(b.name, 40) || (user.email || "").split("@")[0], uid: user.sub, at: Date.now() };
+      const level = LEVELS.includes(b.level) ? b.level : "";
+      if (!isTeacher) {
+        if (!entry) return json({ error: "Your account is not on the class list. · Tu cuenta no está en la lista." }, 403, h);
+        const ok = allowedLevels(entry);
+        if (!level || !ok.includes(level)) return json({ error: `You can only make sessions for your level${ok.length ? " (" + ok.join(", ") + ")" : ""}. · Solo puedes crear sesiones de tu nivel.` }, 403, h);
+      }
+      const meta = { title: clean(b.title, 80) || "Practice session", theme: clean(b.theme, 160), level, content: String(b.content || "").slice(0, 1500), by: clean(b.name, 40) || (user.email || "").split("@")[0], uid: user.sub, at: Date.now() };
       for (let i = 0; i < 3; i++) {
         const code = newCode();
         if (await findSession(env, code).catch(() => null)) continue;
         try { await lkApi(env, "RoomService/CreateRoom", { name: sessionRoom(code), emptyTimeout: 900, departureTimeout: 300, maxParticipants: 10, metadata: JSON.stringify(meta) }, sessionRoom(code)); }
         catch (e) { return json({ error: "Could not create the session: " + e.message }, 502, h); }
-        return json({ code, ...meta, uid: undefined }, 200, h);
+        return json({ code, title: meta.title, theme: meta.theme, level: meta.level, by: meta.by, at: meta.at }, 200, h);
       }
       return json({ error: "Try again." }, 503, h);
     }
@@ -192,6 +213,10 @@ export default {
       const code = cleanCode(b.code);
       sess = code.length >= 4 ? await findSession(env, code).catch(() => null) : null;
       if (!sess) return json({ error: "No open session with that code. It closes 15 minutes after everybody leaves. · No hay una sesión abierta con ese código." }, 404, h);
+      if (!isTeacher && sess.level) {
+        const ok = allowedLevels(entry);
+        if (!ok.includes(sess.level)) return json({ error: `This session is for level ${sess.level}. You can join sessions of your own level. · Esta sesión es de nivel ${sess.level}; solo puedes entrar a sesiones de tu nivel.` }, 403, h);
+      }
       room = sess.room;
     } else if (b.classId) {
       const classId = clean(b.classId, 40);
@@ -210,7 +235,7 @@ export default {
     if (b.action === "leo") {
       if (cls && cls.leo === "off" && !isTeacher) return json({ error: "Leo is not part of this class. · Leo no está en esta clase." }, 403, h);
       if (sess && String(env.STUDENT_LEO || "on").toLowerCase() === "off" && !isTeacher) return json({ error: "Leo is only available in classes with Teacher Dario. · Leo solo está en las clases con Teacher Dario." }, 403, h);
-      const meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content } : sess ? { title: sess.title, level: sess.level, theme: sess.theme, content: "" } : {};
+      const meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content } : sess ? { title: sess.title, level: sess.level, theme: sess.theme, content: sess.content } : {};
       try { return json(await callLeo(env, room, meta), 200, h); }
       catch (e) { return json({ error: "Leo could not join: " + e.message }, 502, h); }
     }
