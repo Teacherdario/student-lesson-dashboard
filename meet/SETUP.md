@@ -1,5 +1,13 @@
 # Live class · Clase en vivo — setup
 
+## Quick start · Inicio rápido
+1. **LiveKit Cloud:** sign in and copy the URL, the API key and the API secret.
+2. **Cloudflare Worker:** paste `meet/server/token-worker.js` and add the variables listed in step 3 below. Then copy the Worker's address into `meet/config.js`.
+3. **Leo:** from `meet/agent` run `lk cloud auth`, then `lk agent create`.
+
+Everything below is the detail for each step.
+
+
 Three parts:
 
 | Part | Folder | Runs on | Secrets? |
@@ -32,7 +40,7 @@ Media: LiveKit Cloud. Voice pipeline: Deepgram Nova‑3 multilingual STT → Gem
      - `FIREBASE_PROJECT` = `teacher-dario`
      - `AGENT_NAME` = `teacher-dario`
      - `TEACHER_EMAILS` = `teacher@students.peldano.app` (comma-separated; only these accounts join as teacher)
-     - optional `STUDENT_LEO` = `off` (Leo only in your classes)
+     - optional `STUDENT_LEO` = `on` (students may call Leo without your OK)
    - **Secrets** (type: Secret):
      - `LIVEKIT_API_KEY`
      - `LIVEKIT_API_SECRET`
@@ -76,7 +84,7 @@ Put the Worker address in `meet/config.js` → `tokenUrl: "https://td-meet-token
 - Students can only create and join sessions of **their own level**, meaning the levels you gave them on the class list (an empty level means all levels). The token server checks this. You can join any session as a participant. They share it on WhatsApp or by link, and classmates join with the code.
 - The session is a LiveKit room that closes by itself 15 minutes after everyone leaves. Up to 10 people can join.
 - Your **Live class** page shows **Student sessions now**, so you can drop in.
-- Leo can be called in student sessions, and he uses the same free monthly credits. To keep him only for your classes, add the variable `STUDENT_LEO` = `off` to the Worker.
+- **Leo is off in student sessions** until you press *Allow Leo* on that session (Live class → Student sessions). Set the Worker variable `STUDENT_LEO` = `on` to allow him in every student session. Whenever Leo is called, the person calling him is asked to confirm first, because he uses the free monthly minutes.
 
 ## How level and theme reach Leo
 - Dashboard → `meet/?level=TD_LEVEL&theme=<last section>`. The teacher can change both on the join screen.

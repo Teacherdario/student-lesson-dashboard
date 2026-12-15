@@ -37,6 +37,9 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
 .btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.6;cursor:wait}
 .err{color:var(--bad);font-size:14px;line-height:20px;min-height:20px;margin:0}
 .cinfo{background:#eef4ff;border:1.5px solid #c9d9f5;border-radius:12px;padding:12px;font-size:14px;line-height:20px}.cinfo b{display:block;font-size:18px;line-height:28px;color:var(--brand)}
+.asline{margin:0;font-size:16px;line-height:24px}.asline button{border:0;background:none;color:var(--brand);font:inherit;font-weight:600;cursor:pointer;padding:0 4px;text-decoration:underline}
+.leoask{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 16px;padding:10px 12px;border-radius:12px;background:#ffb21c;color:#0b1220;font-size:14px;line-height:20px;font-weight:600}
+.leoask button{border:0;border-radius:10px;min-height:40px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer;background:#0b1220;color:#fff}.leoask button+button{background:#fff;color:#0b1220}
 .hint{font-size:12px;line-height:16px;color:var(--muted);margin:0}
 .hint a{color:var(--brand)}
 /* ---- call screen ---- */
@@ -59,7 +62,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
 .cap b{color:#ffd54a}.cap.me b{color:#9fd0ff}.cap.p{opacity:.7}
 .ctrl{display:flex;justify-content:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .cb{width:56px;height:56px;border-radius:50%;border:0;background:#24304b;color:#fff;font-size:22px;cursor:pointer;transition:transform .2s var(--ease)}
-.cb:active{transform:scale(.96)}.cb.leo{width:auto;min-width:56px;padding:0 16px;border-radius:28px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;background:#ffb21c;color:#0b1220}.cb.leo.on{background:#24304b;color:#fff}.cb.leo:disabled{opacity:.6;cursor:wait}.cb[aria-pressed=false]{background:#5b1f2a}.cb.leave{background:var(--bad);width:72px;border-radius:28px}
+.cb:active{transform:scale(.96)}.cb.leo{width:auto;min-width:56px;padding:0 16px;border-radius:28px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;background:#ffb21c;color:#0b1220}.cb.leo.locked{background:#3a4560;color:#c9d2e6}.cb.leo.on{background:#24304b;color:#fff}.cb.leo:disabled{opacity:.6;cursor:wait}.cb[aria-pressed=false]{background:#5b1f2a}.cb.leave{background:var(--bad);width:72px;border-radius:28px}
 .cb:focus-visible,.btn:focus-visible,.tg:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 @media(max-width:760px){.jcard{grid-template-columns:1fr}.jside{padding:24px}.jside h1{font-size:28px;line-height:32px;margin-top:8px}.prev{display:none}form{padding:24px 20px}
  .main{grid-template-columns:1fr}.caps{max-height:30vh}.grid{grid-template-columns:repeat(2,1fr)}}
@@ -73,14 +76,15 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
     <aside class="jside">
       <div class="brand"><img src="../logo-smart.svg" alt="" width="40" height="40"><span>Smart Results</span></div>
       <h1>Live class<br>Clase en vivo</h1>
-      <p>Talk with your classmates and Teacher Dario. When you want, call Leo, the AI assistant: he listens, answers by voice and helps you speak better. · Llama a Leo solo cuando quieras practicar.</p>
+      <p>Practice English live. · Practica inglés en vivo.</p>
       <div class="prev" id="prev">Camera preview · Vista previa</div>
     </aside>
     <form id="jform" novalidate>
       <h2>Join the class · Entrar</h2>
       <div class="cinfo" id="cinfo" hidden></div>
       <label class="f" id="froom">Room · Sala<input id="room" autocomplete="off" required maxlength="40" placeholder="class-a1"></label>
-      <label class="f">Your name · Tu nombre<input id="name" autocomplete="name" required maxlength="40"></label>
+      <p class="asline" id="asline" hidden></p>
+      <label class="f" id="fname">Your name · Tu nombre<input id="name" autocomplete="name" required maxlength="40"></label>
       <div class="row" id="fplan">
         <label class="f">Level · Nivel<select id="level"><option value="">Choose · Elige</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
         <label class="f">Theme · Tema<input id="theme" maxlength="140" placeholder="Greetings, verbs…"></label>
@@ -89,10 +93,10 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
         <button type="button" class="tg" id="tcam" aria-pressed="true">📷 Camera</button>
         <button type="button" class="tg" id="tmic" aria-pressed="true">🎙️ Microphone</button>
       </div>
-      <button type="button" class="tg" id="tleo" aria-pressed="false">🤖 Practice with Leo (AI) · Practicar con Leo</button>
+      <button type="button" class="tg" id="tleo" aria-pressed="false" hidden>🤖 Leo</button>
       <p class="err" id="err" role="alert"></p>
       <button class="btn" id="jbtn" type="submit">Join · Entrar</button>
-      <p class="hint">You must be signed in to the <a href="../">dashboard</a>. Use headphones to avoid echo. · Usa audífonos para evitar eco.</p>
+      <p class="hint">🎧 Use headphones · Usa audífonos</p>
     </form>
   </div>
 </main>
@@ -103,6 +107,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
     <div class="grid" id="grid"></div>
     <div class="caps" id="caps" aria-live="polite"><h3>Live captions · Subtítulos</h3></div>
   </div>
+  <div class="leoask" id="leoask" hidden role="dialog" aria-label="Call Leo?"><span>🤖 Leo uses this month's free minutes. Call him? · Leo usa minutos gratis del mes. ¿Lo llamas?</span><button type="button" id="leoyes">Yes · Sí</button><button type="button" id="leono">No</button></div>
   <div class="ctrl">
     <button class="cb" id="bmic" aria-pressed="true" aria-label="Microphone on/off">🎙️</button>
     <button class="cb" id="bcam" aria-pressed="true" aria-label="Camera on/off">📷</button>
@@ -136,8 +141,7 @@ if (CLASSID) {
   const at = +(q.get("at") || (CLS && CLS.at) || 0), title = q.get("title") || (CLS && CLS.title) || "Class", theme = q.get("theme") || (CLS && CLS.theme) || "", lv = q.get("level") || (CLS && CLS.level) || "";
   $("cinfo").hidden = false; $("froom").hidden = true; $("fplan").hidden = true;
   $("cinfo").innerHTML = `<b>${esc(title)}</b>${at ? "📅 " + esc(new Date(at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "<br>" : ""}${theme ? "📚 " + esc(theme) + "<br>" : ""}${lv ? "Level " + esc(lv) : ""}`;
-  if (LEOMODE === "off" && q.get("role") !== "teacher") $("tleo").hidden = true;
-  if (LEOMODE === "auto") { $("tleo").hidden = true; $("tleo").setAttribute("aria-pressed", "true"); }
+
 }
 if (CODE) {
   const title = q.get("title") || "Practice session", theme = q.get("theme") || "";
@@ -155,7 +159,16 @@ async function startPreview() { stopPreview(); if ($("tcam").getAttribute("aria-
   try { preview = await LK.createLocalVideoTrack({ resolution: LK.VideoPresets.h540.resolution }); const v = preview.attach(); $("prev").innerHTML = ""; $("prev").appendChild(v); }
   catch (e) { $("prev").textContent = "Camera not available · Cámara no disponible"; } }
 function stopPreview() { if (preview) { preview.stop(); preview = null; } }
-if (!(CLASSID && LEOMODE === "auto")) $("tleo").setAttribute("aria-pressed", localStorage.getItem("td-meet-leo") === "1" ? "true" : "false");
+$("tleo").setAttribute("aria-pressed", CLASSID && LEOMODE === "auto" ? "true" : "false"); // Leo from the start only in classes set that way
+/* Who am I: the dashboard sends the name; the teacher always enters as the teacher. */
+(function asWho() {
+  const isT = q.get("role") === "teacher", n = $("name").value.trim();
+  if (isT && !n) $("name").value = "Teacher Dario";
+  if (!isT && !n) return;
+  $("fname").hidden = true; $("asline").hidden = false;
+  $("asline").innerHTML = isT ? `Entering as · Entras como <b>🧑‍🏫 ${esc($("name").value)}</b>` : `Entering as · Entras como <b>${esc(n)}</b><button type="button" id="asch">change · cambiar</button>`;
+  const ch = $("asch"); if (ch) ch.addEventListener("click", () => { $("asline").hidden = true; $("fname").hidden = false; $("name").focus(); });
+})();
 for (const id of ["tcam", "tmic", "tleo"]) $(id).addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); if (id === "tcam") startPreview(); });
 startPreview();
 
@@ -189,8 +202,8 @@ async function api(body) {
 let ROOMNAME = "", ROLE = "student", leoBusy = false;
 const leoAllowed = () => ROLE === "teacher" || !((CLS && CLS.leo) === "off" || (CLASSID && LEOMODE === "off"));
 const leoHere = () => room && [...room.remoteParticipants.values()].some(p => isAgent(p));
-function leoBtn() { const b = $("bleo"), here = leoHere(); b.hidden = !leoAllowed(); b.classList.toggle("on", here);
-  b.querySelector("span").textContent = leoBusy ? (here ? "Leaving…" : "Calling…") : here ? "Leo, leave" : "Call Leo";
+function leoBtn() { const b = $("bleo"), here = leoHere(), ok = leoAllowed() || here; b.hidden = false; b.classList.toggle("on", here); b.classList.toggle("locked", !ok);
+  b.querySelector("span").textContent = leoBusy ? (here ? "Leaving…" : "Calling…") : here ? "Leo, leave" : ok ? "Leo" : "Leo 🔒";
   b.setAttribute("aria-label", here ? "Ask Leo to leave" : "Call Leo, the AI assistant"); b.disabled = leoBusy; }
 async function callLeo() { if (leoBusy || leoHere()) return; leoBusy = true; leoBtn();
   try { await api(CODE ? { action: "leo", code: CODE } : CLASSID ? { action: "leo", classId: CLASSID, cls: CLS } : { action: "leo", room: ROOMNAME }); setTimeout(() => { if (!leoHere()) { leoBusy = false; leoBtn(); } }, 20000); }
@@ -198,7 +211,14 @@ async function callLeo() { if (leoBusy || leoHere()) return; leoBusy = true; leo
 async function dismissLeo() { if (leoBusy || !leoHere()) return; leoBusy = true; leoBtn();
   try { await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ action: "leave" })), { reliable: true, topic: "td-leo" }); } catch (e) { leoBusy = false; }
   setTimeout(() => { leoBusy = false; leoBtn(); }, 12000); }
-$("bleo").addEventListener("click", () => leoHere() ? dismissLeo() : callLeo());
+/* Leo only if needed: locked until allowed, and a confirmation before he is called. */
+$("bleo").addEventListener("click", () => {
+  if (leoHere()) return dismissLeo();
+  if (!leoAllowed()) { caption("sys-leo", "Leo", CLASSID ? "Leo is not part of this class. · Leo no está en esta clase." : "Leo needs your teacher's OK in this session. · Leo necesita el permiso de tu maestro.", false, true); return; }
+  $("leoask").hidden = false; $("leoyes").focus();
+});
+$("leoyes").addEventListener("click", () => { $("leoask").hidden = true; callLeo(); });
+$("leono").addEventListener("click", () => { $("leoask").hidden = true; });
 
 /* call */
 const isAgent = p => p && (p.isAgent || p.kind === LK.ParticipantKind?.AGENT);
@@ -206,7 +226,8 @@ function tile(p) { const id = "t-" + p.identity; let t = document.getElementById
   if (!t) { t = document.createElement("div"); t.id = id; t.className = "tile" + (p === room.localParticipant ? " me" : "") + (isAgent(p) ? " ai" : "");
     t.innerHTML = `<div class="av">${isAgent(p) ? "🤖" : esc((p.name || p.identity || "?").slice(0, 1).toUpperCase())}</div><span class="nm"></span><span class="st" hidden></span>`;
     isAgent(p) ? $("grid").prepend(t) : $("grid").appendChild(t); }
-  t.querySelector(".nm").textContent = (isAgent(p) ? "Leo · AI" : (p.name || p.identity)) + (p === room.localParticipant ? " (you)" : "");
+  const teacher = (p.attributes || {}).role === "teacher" || (p === room.localParticipant && ROLE === "teacher");
+  t.querySelector(".nm").textContent = (isAgent(p) ? "Leo · AI" : (teacher ? "🧑‍🏫 " : "") + (p.name || p.identity)) + (p === room.localParticipant ? " (you)" : "");
   return t; }
 function renderVideo(p) { const t = tile(p); const pub = [...p.trackPublications.values()].find(x => x.kind === "video" && x.track && !x.isMuted);
   const old = t.querySelector("video"); if (pub) { if (!old || old._sid !== pub.trackSid) { old && old.remove(); const v = pub.track.attach(); v._sid = pub.trackSid; v.muted = true; t.prepend(v); } t.querySelector(".av").hidden = true; }
@@ -229,7 +250,8 @@ async function enterCall(j, name) {
       .on(LK.RoomEvent.LocalTrackPublished, () => renderVideo(room.localParticipant)).on(LK.RoomEvent.LocalTrackUnpublished, () => renderVideo(room.localParticipant))
       .on(LK.RoomEvent.ParticipantConnected, p => { tile(p); renderVideo(p); if (isAgent(p)) { leoBusy = false; leoBtn(); } })
       .on(LK.RoomEvent.ParticipantDisconnected, p => { const t = document.getElementById("t-" + p.identity); t && t.remove(); if (isAgent(p)) { leoBusy = false; leoBtn(); } })
-      .on(LK.RoomEvent.ParticipantAttributesChanged, (ch, p) => isAgent(p) && agentState(p))
+      .on(LK.RoomEvent.ParticipantAttributesChanged, (ch, p) => { tile(p); isAgent(p) && agentState(p); })
+      .on(LK.RoomEvent.RoomMetadataChanged, md => { try { const m = JSON.parse(md || "{}"); if (m.leo) { CLS = Object.assign({}, CLS || {}, { leo: m.leo }); leoBtn(); } } catch (e) { } })
       .on(LK.RoomEvent.ActiveSpeakersChanged, sp => { all().forEach(p => { const t = document.getElementById("t-" + p.identity); t && t.classList.toggle("speaking", sp.includes(p)); }); })
       .on(LK.RoomEvent.DataReceived, (payload, p, kind, topic) => { if (topic !== "td-latency") return; try { const m = JSON.parse(new TextDecoder().decode(payload)); const el = $("clat"); el.hidden = false; el.textContent = `⚡ AI reply ${m.e2e.toFixed(2)} s · median ${m.median.toFixed(2)} s (${m.n})`; } catch (e) { } })
       .on(LK.RoomEvent.Reconnecting, () => $("cstate").textContent = "Reconnecting… · Reconectando…")

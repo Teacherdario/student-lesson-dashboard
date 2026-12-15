@@ -7,6 +7,6 @@ ALLOWED_ORIGINS = "https://teacherdario.github.io"
 FIREBASE_PROJECT = "teacher-dario"
 AGENT_NAME = "teacher-dario"
 TEACHER_EMAILS = "teacher@students.peldano.app"
-STUDENT_LEO = "on"   # "off" = Leo only in classes planned by the teacher
+STUDENT_LEO = "off"  # "on" = students may call Leo in their own sessions without asking the teacher
 # LIVEKIT_URL = "wss://YOUR-PROJECT.livekit.cloud"
 # Secrets (never write them here): wrangler secret put LIVEKIT_API_KEY / LIVEKIT_API_SECRET

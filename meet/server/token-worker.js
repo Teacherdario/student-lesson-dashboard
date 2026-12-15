@@ -22,8 +22,9 @@
  *   { code, name }                          -> { token, url, room, cls }  join a practice session
  *   { action: "sessions" }                  -> { sessions: [...] }     teacher: practice sessions open now
  * Practice sessions are LiveKit rooms "td-s-CODE" whose metadata holds the title/theme/level;
- * they close by themselves 15 minutes after everybody leaves. Set STUDENT_LEO = "off" to keep
- * Leo out of student-made sessions (default: students may call him).
+ * they close by themselves 15 minutes after everybody leaves. Leo is OFF in student sessions
+ * until the teacher allows him ({ action: "leoallow", code, allow }); STUDENT_LEO = "on" allows him
+ * in every student session.
  * Planned classes live in each invited student's roster/{uid}.liveclasses (Firestore). For a
  * student, this server reads that list with the student's own login, so only invited students
  * get in, only inside the class time window, and the level/theme/content come from the
@@ -148,7 +149,7 @@ async function findSession(env, code) {
   const r = (j.rooms || [])[0];
   if (!r) return null;
   let m = {}; try { m = JSON.parse(r.metadata || "{}"); } catch (e) { }
-  return { room, code, title: clean(m.title, 80) || "Practice session", theme: clean(m.theme, 160), level: LEVELS.includes(m.level) ? m.level : "", content: String(m.content || "").slice(0, 1500), by: clean(m.by, 40), at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
+  return { room, code, title: clean(m.title, 80) || "Practice session", theme: clean(m.theme, 160), level: LEVELS.includes(m.level) ? m.level : "", content: String(m.content || "").slice(0, 1500), leo: m.leo === "call" ? "call" : "off", meta: m, by: clean(m.by, 40), at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
 }
 
 const EARLY = 15 * 60e3, LATE = 30 * 60e3;
@@ -188,7 +189,7 @@ export default {
         const ok = allowedLevels(entry);
         if (!level || !ok.includes(level)) return json({ error: `You can only make sessions for your level${ok.length ? " (" + ok.join(", ") + ")" : ""}. · Solo puedes crear sesiones de tu nivel.` }, 403, h);
       }
-      const meta = { title: clean(b.title, 80) || "Practice session", theme: clean(b.theme, 160), level, content: String(b.content || "").slice(0, 1500), by: clean(b.name, 40) || (user.email || "").split("@")[0], uid: user.sub, at: Date.now() };
+      const meta = { title: clean(b.title, 80) || "Practice session", theme: clean(b.theme, 160), level, leo: String(env.STUDENT_LEO || "").toLowerCase() === "on" || isTeacher ? "call" : "off", content: String(b.content || "").slice(0, 1500), by: clean(b.name, 40) || (user.email || "").split("@")[0], uid: user.sub, at: Date.now() };
       for (let i = 0; i < 3; i++) {
         const code = newCode();
         if (await findSession(env, code).catch(() => null)) continue;
@@ -203,9 +204,19 @@ export default {
       const j = await lkApi(env, "RoomService/ListRooms", {}, null).catch(() => ({ rooms: [] }));
       const sessions = (j.rooms || []).filter(r => String(r.name).startsWith("td-s-")).map(r => {
         let m = {}; try { m = JSON.parse(r.metadata || "{}"); } catch (e) { }
-        return { code: String(r.name).slice(5).toUpperCase(), title: m.title || "Practice session", theme: m.theme || "", level: m.level || "", by: m.by || "", at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
+        return { code: String(r.name).slice(5).toUpperCase(), title: m.title || "Practice session", theme: m.theme || "", level: m.level || "", leo: m.leo === "call" ? "call" : "off", by: m.by || "", at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
       });
       return json({ sessions }, 200, h);
+    }
+
+    if (b.action === "leoallow") {  // teacher turns Leo on/off for a student session
+      if (!isTeacher) return json({ error: "Not allowed" }, 403, h);
+      const sx = await findSession(env, cleanCode(b.code)).catch(() => null);
+      if (!sx) return json({ error: "That session is closed. · Esa sesión ya cerró." }, 404, h);
+      const meta = { ...sx.meta, leo: b.allow ? "call" : "off" };
+      try { await lkApi(env, "RoomService/UpdateRoomMetadata", { room: sx.room, metadata: JSON.stringify(meta) }, sx.room); }
+      catch (e) { return json({ error: "Could not update: " + e.message }, 502, h); }
+      return json({ ok: true, leo: meta.leo }, 200, h);
     }
 
     let room, cls = null, sess = null;
@@ -234,18 +245,17 @@ export default {
 
     if (b.action === "leo") {
       if (cls && cls.leo === "off" && !isTeacher) return json({ error: "Leo is not part of this class. · Leo no está en esta clase." }, 403, h);
-      if (sess && String(env.STUDENT_LEO || "on").toLowerCase() === "off" && !isTeacher) return json({ error: "Leo is only available in classes with Teacher Dario. · Leo solo está en las clases con Teacher Dario." }, 403, h);
+      if (sess && sess.leo !== "call" && !isTeacher) return json({ error: "Leo needs your teacher's OK in this session. · Leo necesita el permiso de tu maestro." }, 403, h);
       const meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content } : sess ? { title: sess.title, level: sess.level, theme: sess.theme, content: sess.content } : {};
       try { return json(await callLeo(env, room, meta), 200, h); }
       catch (e) { return json({ error: "Leo could not join: " + e.message }, 502, h); }
     }
-    const name = clean(b.name, 40) || (user.email || "Student").split("@")[0];
+    const name = isTeacher ? (clean(b.name, 40) || "Teacher Dario") : (clean(b.name, 40) || (user.email || "Student").split("@")[0]);
     const level = cls ? cls.level : sess ? sess.level : (LEVELS.includes(b.level) ? b.level : "");
     const theme = cls ? cls.theme : sess ? sess.theme : clean(b.theme, 160);
     const token = await livekitToken(env, { identity: user.sub, name, room, attributes: { level, theme, role } });
-    const studentLeo = String(env.STUDENT_LEO || "on").toLowerCase() === "off" ? "off" : "call";
     const pub = cls ? { id: cls.id, title: cls.title, at: cls.at, dur: cls.dur, level: cls.level, theme: cls.theme, leo: cls.leo }
-      : sess ? { code: sess.code, title: sess.title, level: sess.level, theme: sess.theme, by: sess.by, leo: studentLeo } : null;
+      : sess ? { code: sess.code, title: sess.title, level: sess.level, theme: sess.theme, by: sess.by, leo: sess.leo } : null;
     return json({ token, url: env.LIVEKIT_URL, room, cls: pub, role }, 200, h);
   },
 };
