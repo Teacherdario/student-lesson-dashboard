@@ -209,7 +209,7 @@
       <label class="field"><span class="flabel">Title · Título</span><input id="lc-title" maxlength="80" value="${esc(c.title || "")}" placeholder="Conversation club"></label>
       <div class="lc-g2">
         <label class="field"><span class="flabel">When · Cuándo</span><input id="lc-at" type="datetime-local" value="${localInput(start)}"></label>
-        <label class="field"><span class="flabel">Length · Duración</span><select id="lc-dur">${[30, 45, 60, 90, 120].map(m => `<option value="${m}"${m === (c.dur || 60) ? " selected" : ""}>${m} min</option>`).join("")}</select></label>
+        <label class="field"><span class="flabel">Length · Duración</span><select id="lc-dur">${[10, 15, 20, 30, 45, 60, 90, 120].map(m => `<option value="${m}"${m === (c.dur || 60) ? " selected" : ""}>${m} min</option>`).join("")}</select></label>
         <label class="field"><span class="flabel">Level · Nivel</span><select id="lc-level"><option value="">Mixed · Mixto</option>${LV.map(l => `<option${l === L ? " selected" : ""}>${l}</option>`).join("")}</select></label>
         <label class="field"><span class="flabel">Leo</span><select id="lc-leo">${Object.entries(LEO).map(([k, t]) => `<option value="${k}"${k === (c.leo || "call") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       </div>
