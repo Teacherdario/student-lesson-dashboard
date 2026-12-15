@@ -1,0 +1,11 @@
+name = "td-meet-token"
+main = "token-worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://teacherdario.github.io"
+FIREBASE_PROJECT = "teacher-dario"
+AGENT_NAME = "teacher-dario"
+TEACHER_EMAILS = "teacher@students.peldano.app"
+# LIVEKIT_URL = "wss://YOUR-PROJECT.livekit.cloud"
+# Secrets (never write them here): wrangler secret put LIVEKIT_API_KEY / LIVEKIT_API_SECRET

@@ -1,0 +1,89 @@
+/*
+ * Smart Results · Talk with Power — join-token server for the live meeting room.
+ * Runs as a free Cloudflare Worker. It keeps the LiveKit keys secret: the website
+ * never sees them. It only gives a short-lived join token to people who are signed
+ * in to the dashboard (it checks their Firebase login).
+ *
+ * Settings (Cloudflare → Worker → Settings → Variables and Secrets):
+ *   LIVEKIT_URL         text    wss://YOUR-PROJECT.livekit.cloud
+ *   LIVEKIT_API_KEY     secret  from LiveKit Cloud → Settings → API keys
+ *   LIVEKIT_API_SECRET  secret  from the same place
+ *   ALLOWED_ORIGINS     text    https://teacherdario.github.io   (comma separated)
+ *   FIREBASE_PROJECT    text    teacher-dario
+ *   AGENT_NAME          text    teacher-dario   (must match agent.py)
+ */
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const enc = new TextEncoder();
+const b64url = buf => { let s = ""; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const b64urlJson = o => b64url(enc.encode(JSON.stringify(o)));
+const fromB64url = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+
+/* ---------- Firebase ID token check (RS256, Google's public keys) ---------- */
+let JWKS = null, JWKS_AT = 0;
+async function googleKeys() {
+  if (JWKS && Date.now() - JWKS_AT < 3600e3) return JWKS;
+  const r = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  if (!r.ok) throw new Error("cannot load Google keys");
+  JWKS = (await r.json()).keys; JWKS_AT = Date.now(); return JWKS;
+}
+async function verifyFirebase(idToken, project) {
+  const parts = String(idToken || "").split(".");
+  if (parts.length !== 3) throw new Error("bad token");
+  const head = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
+  const body = JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
+  if (head.alg !== "RS256") throw new Error("bad alg");
+  const jwk = (await googleKeys()).find(k => k.kid === head.kid);
+  if (!jwk) throw new Error("unknown key");
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, fromB64url(parts[2]), enc.encode(parts[0] + "." + parts[1]));
+  const now = Math.floor(Date.now() / 1000);
+  if (!ok) throw new Error("bad signature");
+  if (body.aud !== project || body.iss !== "https://securetoken.google.com/" + project) throw new Error("wrong project");
+  if (!(body.exp > now) || !(body.iat <= now + 60) || !body.sub) throw new Error("expired");
+  return body; // { sub: uid, email, ... }
+}
+
+/* ---------- LiveKit access token (HS256 JWT) ---------- */
+async function livekitToken(env, { identity, name, room, attributes }) {
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    iss: env.LIVEKIT_API_KEY, sub: identity, nbf: now - 10, exp: now + 15 * 60, jti: identity + "-" + now,
+    name, attributes,
+    video: { roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: true },
+    // Ask LiveKit Cloud to send the AI teacher into this room when it is created.
+    roomConfig: { agents: [{ agentName: env.AGENT_NAME || "teacher-dario" }] },
+  };
+  const data = b64urlJson({ alg: "HS256", typ: "JWT" }) + "." + b64urlJson(claims);
+  const key = await crypto.subtle.importKey("raw", enc.encode(env.LIVEKIT_API_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return data + "." + b64url(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
+}
+
+function cors(env, origin) {
+  const allowed = String(env.ALLOWED_ORIGINS || "https://teacherdario.github.io").split(",").map(s => s.trim());
+  const ok = allowed.includes(origin);
+  return { "Access-Control-Allow-Origin": ok ? origin : allowed[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400", Vary: "Origin", ok };
+}
+const json = (o, status, h) => { const { ok, ...headers } = h; return new Response(JSON.stringify(o), { status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } }); };
+const clean = (s, max) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
+
+export default {
+  async fetch(req, env) {
+    const h = cors(env, req.headers.get("Origin") || "");
+    if (req.method === "OPTIONS") return new Response(null, { status: h.ok ? 204 : 403, headers: (({ ok, ...x }) => x)(h) });
+    if (req.method !== "POST" || !h.ok) return json({ error: "Not allowed" }, 403, h);
+    if (!env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET || !env.LIVEKIT_URL) return json({ error: "Server not configured" }, 500, h);
+    let user;
+    try { user = await verifyFirebase((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), env.FIREBASE_PROJECT || "teacher-dario"); }
+    catch (e) { return json({ error: "Please sign in to the dashboard first." }, 401, h); }
+    let b = {}; try { b = await req.json(); } catch (e) { }
+    const room = clean(b.room, 48).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "class";
+    const name = clean(b.name, 40) || (user.email || "Student").split("@")[0];
+    const level = LEVELS.includes(b.level) ? b.level : "";
+    const theme = clean(b.theme, 160);
+    // Role is decided here, never trusted from the page: only emails in TEACHER_EMAILS are teachers.
+    const teachers = String(env.TEACHER_EMAILS || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
+    const role = user.email && teachers.includes(String(user.email).toLowerCase()) ? "teacher" : "student";
+    const token = await livekitToken(env, { identity: user.sub, name, room: "td-" + room, attributes: { level, theme, role } });
+    return json({ token, url: env.LIVEKIT_URL, room: "td-" + room }, 200, h);
+  },
+};

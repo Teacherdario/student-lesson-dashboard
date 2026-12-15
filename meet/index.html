@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Live class · Smart Results · Talk with Power</title>
+<meta name="description" content="Live English class with camera, microphone and Leo, the AI teaching assistant.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../logo-smart.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f8;--surface:#fff;--line:#d5dbe5;--ink:#131a2b;--muted:#5a6479;--brand:#1f4e9c;--brand2:#2a5cc4;--ok:#1f9d55;--bad:#d64545;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:"Manrope",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:#fff;padding:8px 12px;border-radius:8px}
+/* ---- join screen ---- */
+#join{min-height:100%;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--brand)}
+.jcard{width:100%;max-width:920px;display:grid;grid-template-columns:1fr 1fr;background:#f7f9fd;border-radius:24px;overflow:hidden;box-shadow:0 40px 80px rgba(8,22,70,.35)}
+.jside{position:relative;color:#fff;padding:32px;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:16px}
+.jside::before{content:"";position:absolute;z-index:-1;inset:-30% -8% -30% -40%;background:var(--brand2);border-radius:0 50% 50% 0/0 50% 50% 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}.brand img{width:40px;height:40px;border-radius:50%;background:#fff}
+.jside h1{font-size:36px;line-height:40px;margin:24px 0 0;font-weight:700;text-wrap:balance}
+.jside p{margin:0;font-size:14px;line-height:20px;opacity:.9;max-width:320px;text-wrap:pretty}
+.prev{margin-top:auto;aspect-ratio:16/10;border-radius:16px;background:#0f172a66;overflow:hidden;display:grid;place-items:center;font-size:14px}
+.prev video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+form{padding:32px;display:flex;flex-direction:column;gap:12px}
+form h2{margin:0 0 4px;font-size:24px;line-height:32px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16px;font-weight:600;color:var(--muted)}
+.f input,.f select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;color:var(--ink);font-size:16px;font-weight:500}
+.f input:focus,.f select:focus{outline:2px solid var(--brand);border-color:var(--brand)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.tg{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-weight:600;transition:background-color .3s var(--ease)}
+.tg[aria-pressed=true]{background:#eef4ff;border-color:var(--brand);color:var(--brand)}
+.btn{border:0;border-radius:12px;min-height:48px;padding:8px 12px;font-weight:700;font-size:16px;cursor:pointer;background:var(--brand);color:#fff;box-shadow:0 10px 24px rgba(31,78,156,.3);transition:transform .3s var(--ease)}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.6;cursor:wait}
+.err{color:var(--bad);font-size:14px;line-height:20px;min-height:20px;margin:0}
+.hint{font-size:12px;line-height:16px;color:var(--muted);margin:0}
+.hint a{color:var(--brand)}
+/* ---- call screen ---- */
+#call{display:none;min-height:100%;flex-direction:column;background:#0b1220;color:#fff}
+#call.on{display:flex}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.top b{font-size:16px}.pill{font-size:12px;line-height:16px;font-weight:600;background:#ffffff1a;border-radius:99px;padding:4px 10px}
+.pill.lat{background:#1f9d5533;color:#9ff0c0}
+.main{flex:1;display:grid;grid-template-columns:1fr 320px;gap:12px;padding:0 16px 12px;min-height:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-content:start}
+.tile{position:relative;aspect-ratio:16/10;border-radius:16px;background:#16213a;overflow:hidden;display:grid;place-items:center;outline:3px solid transparent;transition:outline-color .3s var(--ease)}
+.tile.speaking{outline-color:#3ddc84}
+.tile video{width:100%;height:100%;object-fit:cover}.tile.me video{transform:scaleX(-1)}
+.av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700;background:var(--brand2)}
+.tile.ai .av{background:linear-gradient(135deg,#ffd54a,#ff9f1c);color:#0b1220}
+.nm{position:absolute;left:8px;bottom:8px;font-size:12px;line-height:16px;font-weight:600;background:#0008;border-radius:8px;padding:4px 8px;display:flex;gap:6px;align-items:center}
+.st{position:absolute;right:8px;top:8px;font-size:12px;font-weight:600;background:#0008;border-radius:8px;padding:4px 8px}
+.caps{background:#111a2e;border-radius:16px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:20px}
+.caps h3{margin:0 0 4px;font-size:14px;color:#9fb3d9}
+.cap b{color:#ffd54a}.cap.me b{color:#9fd0ff}.cap.p{opacity:.7}
+.ctrl{display:flex;justify-content:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.cb{width:56px;height:56px;border-radius:50%;border:0;background:#24304b;color:#fff;font-size:22px;cursor:pointer;transition:transform .2s var(--ease)}
+.cb:active{transform:scale(.96)}.cb[aria-pressed=false]{background:#5b1f2a}.cb.leave{background:var(--bad);width:72px;border-radius:28px}
+.cb:focus-visible,.btn:focus-visible,.tg:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+@media(max-width:760px){.jcard{grid-template-columns:1fr}.jside{padding:24px}.jside h1{font-size:28px;line-height:32px;margin-top:8px}.prev{display:none}form{padding:24px 20px}
+ .main{grid-template-columns:1fr}.caps{max-height:30vh}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#jbtn">Skip to Join</a>
+<main id="join">
+  <div class="jcard">
+    <aside class="jside">
+      <div class="brand"><img src="../logo-smart.svg" alt="" width="40" height="40"><span>Smart Results</span></div>
+      <h1>Live class<br>Clase en vivo</h1>
+      <p>Talk with your classmates, Teacher Dario and Leo, the AI assistant. Leo listens, answers by voice and helps you speak better.</p>
+      <div class="prev" id="prev">Camera preview · Vista previa</div>
+    </aside>
+    <form id="jform" novalidate>
+      <h2>Join the class · Entrar</h2>
+      <label class="f">Room · Sala<input id="room" autocomplete="off" required maxlength="40" placeholder="class-a1"></label>
+      <label class="f">Your name · Tu nombre<input id="name" autocomplete="name" required maxlength="40"></label>
+      <div class="row">
+        <label class="f">Level · Nivel<select id="level"><option value="">Choose · Elige</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+        <label class="f">Theme · Tema<input id="theme" maxlength="140" placeholder="Greetings, verbs…"></label>
+      </div>
+      <div class="row">
+        <button type="button" class="tg" id="tcam" aria-pressed="true">📷 Camera</button>
+        <button type="button" class="tg" id="tmic" aria-pressed="true">🎙️ Microphone</button>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn" id="jbtn" type="submit">Join · Entrar</button>
+      <p class="hint">You must be signed in to the <a href="../">dashboard</a>. Use headphones to avoid echo. · Usa audífonos para evitar eco.</p>
+    </form>
+  </div>
+</main>
+
+<section id="call" aria-label="Live class">
+  <div class="top"><b id="croom">Class</b><span class="pill" id="cstate">Connecting…</span><span class="pill lat" id="clat" hidden></span></div>
+  <div class="main">
+    <div class="grid" id="grid"></div>
+    <div class="caps" id="caps" aria-live="polite"><h3>Live captions · Subtítulos</h3></div>
+  </div>
+  <div class="ctrl">
+    <button class="cb" id="bmic" aria-pressed="true" aria-label="Microphone on/off">🎙️</button>
+    <button class="cb" id="bcam" aria-pressed="true" aria-label="Camera on/off">📷</button>
+    <button class="cb leave" id="bleave" aria-label="Leave the class">📞</button>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script type="module">
+import * as LK from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/+esm";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// Same public Firebase project as the dashboard (these values are public, not secrets).
+const fb = initializeApp({ apiKey: "AIzaSyC3BO7LU1bVlQrGuKla_hB3jI7Ur8_20SE", authDomain: "teacher-dario.firebaseapp.com", projectId: "teacher-dario" });
+const auth = getAuth(fb);
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const q = new URLSearchParams(location.search);
+const CFG = window.TD_MEET || {};
+let USER = null, room = null, preview = null;
+
+$("room").value = q.get("room") || localStorage.getItem("td-meet-room") || "class";
+$("name").value = q.get("name") || localStorage.getItem("td-meet-name") || "";
+$("level").value = q.get("level") || localStorage.getItem("td-meet-level") || "";
+$("theme").value = q.get("theme") || "";
+onAuthStateChanged(auth, u => { USER = u; if (u && !$("name").value) $("name").value = (u.email || "").split("@")[0]; if (!u) $("err").textContent = "Sign in to the dashboard first, then come back. · Inicia sesión en el dashboard primero."; else $("err").textContent = ""; });
+
+/* camera preview + toggles */
+async function startPreview() { stopPreview(); if ($("tcam").getAttribute("aria-pressed") !== "true") return;
+  try { preview = await LK.createLocalVideoTrack({ resolution: LK.VideoPresets.h540.resolution }); const v = preview.attach(); $("prev").innerHTML = ""; $("prev").appendChild(v); }
+  catch (e) { $("prev").textContent = "Camera not available · Cámara no disponible"; } }
+function stopPreview() { if (preview) { preview.stop(); preview = null; } }
+for (const id of ["tcam", "tmic"]) $(id).addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); if (id === "tcam") startPreview(); });
+startPreview();
+
+/* join */
+$("jform").addEventListener("submit", async e => { e.preventDefault(); const err = $("err"); err.textContent = "";
+  if (!CFG.tokenUrl) { err.textContent = "The live room is not set up yet. Ask Teacher Dario. · La sala aún no está configurada."; return; }
+  if (!USER) { err.textContent = "Sign in to the dashboard first. · Inicia sesión primero."; return; }
+  const name = $("name").value.trim(), roomName = $("room").value.trim();
+  if (!name || !roomName) { err.textContent = "Write the room and your name. · Escribe la sala y tu nombre."; return; }
+  localStorage.setItem("td-meet-room", roomName); localStorage.setItem("td-meet-name", name); localStorage.setItem("td-meet-level", $("level").value);
+  const btn = $("jbtn"); btn.disabled = true; btn.textContent = "Joining… · Entrando…";
+  try {
+    const idToken = await USER.getIdToken();
+    const r = await fetch(CFG.tokenUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken }, body: JSON.stringify({ room: roomName, name, level: $("level").value, theme: $("theme").value.trim(), role: q.get("role") || "student" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Could not get a join token.");
+    await enterCall(j, name);
+  } catch (ex) { err.textContent = String(ex.message || ex); btn.disabled = false; btn.textContent = "Join · Entrar"; }
+});
+
+/* call */
+const isAgent = p => p && (p.isAgent || p.kind === LK.ParticipantKind?.AGENT);
+function tile(p) { const id = "t-" + p.identity; let t = document.getElementById(id);
+  if (!t) { t = document.createElement("div"); t.id = id; t.className = "tile" + (p === room.localParticipant ? " me" : "") + (isAgent(p) ? " ai" : "");
+    t.innerHTML = `<div class="av">${isAgent(p) ? "🤖" : esc((p.name || p.identity || "?").slice(0, 1).toUpperCase())}</div><span class="nm"></span><span class="st" hidden></span>`;
+    isAgent(p) ? $("grid").prepend(t) : $("grid").appendChild(t); }
+  t.querySelector(".nm").textContent = (isAgent(p) ? "Leo · AI" : (p.name || p.identity)) + (p === room.localParticipant ? " (you)" : "");
+  return t; }
+function renderVideo(p) { const t = tile(p); const pub = [...p.trackPublications.values()].find(x => x.kind === "video" && x.track && !x.isMuted);
+  const old = t.querySelector("video"); if (pub) { if (!old || old._sid !== pub.trackSid) { old && old.remove(); const v = pub.track.attach(); v._sid = pub.trackSid; v.muted = true; t.prepend(v); } t.querySelector(".av").hidden = true; }
+  else { old && old.remove(); t.querySelector(".av").hidden = false; } }
+function agentState(p) { const s = p.attributes?.["lk.agent.state"]; const el = tile(p).querySelector(".st"); if (!s) return;
+  el.hidden = false; el.textContent = { listening: "👂 Listening", thinking: "💭 Thinking", speaking: "🗣️ Speaking", initializing: "⏳ Starting" }[s] || s; }
+function caption(id, who, text, mine, final) { let c = document.getElementById("c-" + id);
+  if (!c) { c = document.createElement("p"); c.id = "c-" + id; c.className = "cap" + (mine ? " me" : ""); $("caps").appendChild(c); }
+  c.classList.toggle("p", !final); c.innerHTML = `<b>${esc(who)}:</b> ${esc(text)}`; const box = $("caps"); box.scrollTop = box.scrollHeight;
+  while (box.children.length > 60) box.children[1].remove(); }
+
+async function enterCall(j, name) {
+  stopPreview(); $("join").style.display = "none"; $("call").classList.add("on"); $("croom").textContent = j.room.replace(/^td-/, "");
+  room = new LK.Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const all = () => [room.localParticipant, ...room.remoteParticipants.values()];
+  room.on(LK.RoomEvent.TrackSubscribed, (track, pub, p) => { if (track.kind === "audio") { const a = track.attach(); a.hidden = true; document.body.appendChild(a); } renderVideo(p); })
+      .on(LK.RoomEvent.TrackUnsubscribed, (track, pub, p) => { track.detach().forEach(el => el.remove()); renderVideo(p); })
+      .on(LK.RoomEvent.TrackMuted, (pub, p) => renderVideo(p)).on(LK.RoomEvent.TrackUnmuted, (pub, p) => renderVideo(p))
+      .on(LK.RoomEvent.LocalTrackPublished, () => renderVideo(room.localParticipant)).on(LK.RoomEvent.LocalTrackUnpublished, () => renderVideo(room.localParticipant))
+      .on(LK.RoomEvent.ParticipantConnected, p => { tile(p); renderVideo(p); })
+      .on(LK.RoomEvent.ParticipantDisconnected, p => { const t = document.getElementById("t-" + p.identity); t && t.remove(); })
+      .on(LK.RoomEvent.ParticipantAttributesChanged, (ch, p) => isAgent(p) && agentState(p))
+      .on(LK.RoomEvent.ActiveSpeakersChanged, sp => { all().forEach(p => { const t = document.getElementById("t-" + p.identity); t && t.classList.toggle("speaking", sp.includes(p)); }); })
+      .on(LK.RoomEvent.DataReceived, (payload, p, kind, topic) => { if (topic !== "td-latency") return; try { const m = JSON.parse(new TextDecoder().decode(payload)); const el = $("clat"); el.hidden = false; el.textContent = `⚡ AI reply ${m.e2e.toFixed(2)} s · median ${m.median.toFixed(2)} s (${m.n})`; } catch (e) { } })
+      .on(LK.RoomEvent.Reconnecting, () => $("cstate").textContent = "Reconnecting… · Reconectando…")
+      .on(LK.RoomEvent.Reconnected, () => $("cstate").textContent = "Live · En vivo")
+      .on(LK.RoomEvent.Disconnected, () => leave(true));
+  room.registerTextStreamHandler("lk.transcription", async (reader, info) => {
+    const id = reader.info.attributes?.["lk.segment_id"] || reader.info.id, mine = info.identity === room.localParticipant.identity;
+    const p = mine ? room.localParticipant : room.remoteParticipants.get(info.identity); const who = isAgent(p) ? "Leo" : (p?.name || info.identity);
+    let text = ""; for await (const chunk of reader) { text += chunk; caption(id, who, text, mine, false); }
+    caption(id, who, text, mine, reader.info.attributes?.["lk.transcription_final"] !== "false"); });
+  try {
+    await room.connect(j.url, j.token);
+    await room.startAudio();
+    $("cstate").textContent = "Live · En vivo";
+    const cam = $("tcam").getAttribute("aria-pressed") === "true", mic = $("tmic").getAttribute("aria-pressed") === "true";
+    await room.localParticipant.setMicrophoneEnabled(mic).catch(() => {}); await room.localParticipant.setCameraEnabled(cam).catch(() => {});
+    $("bmic").setAttribute("aria-pressed", String(mic)); $("bcam").setAttribute("aria-pressed", String(cam));
+    all().forEach(p => { tile(p); renderVideo(p); isAgent(p) && agentState(p); });
+  } catch (e) { $("cstate").textContent = "Could not connect · No se pudo conectar"; console.error(e); }
+}
+async function leave(fromServer) { if (room && !fromServer) await room.disconnect(); room = null; $("call").classList.remove("on"); $("grid").innerHTML = ""; $("caps").innerHTML = "<h3>Live captions · Subtítulos</h3>"; $("join").style.display = ""; const b = $("jbtn"); b.disabled = false; b.textContent = "Join · Entrar"; startPreview(); }
+$("bmic").addEventListener("click", async e => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; await room?.localParticipant.setMicrophoneEnabled(on); b.setAttribute("aria-pressed", String(on)); });
+$("bcam").addEventListener("click", async e => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; await room?.localParticipant.setCameraEnabled(on); b.setAttribute("aria-pressed", String(on)); renderVideo(room.localParticipant); });
+$("bleave").addEventListener("click", () => leave(false));
+window.TD_MEET_DEBUG = { LK, get room() { return room; } };
+</script>
+</body>
+</html>
