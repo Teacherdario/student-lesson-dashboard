@@ -49,6 +49,7 @@
       <p>3 units · 9 lessons · grammar, vocabulary, reading, listening, speaking and writing — with explanations in English and Spanish.</p>
       <p class="e1-es">3 unidades · 9 lecciones · gramática, vocabulario, lectura, listening, speaking y writing — con explicaciones en inglés y español.</p></div>
       <div class="e1-ring" style="--p:${Math.round(100 * done / Math.max(1, all.length))}"><b>${done}/${all.length}</b><span>lessons</span></div></div>
+      ${isT() ? teacherPanel() : ""}
       <div class="e1-bar-row"><label class="e1-sw"><input type="checkbox" data-e1="es" ${ES() ? "checked" : ""}> 🇪🇸 Show Spanish · Mostrar español</label></div>
       ${U().map(u => `<section class="e1-unit" style="--c:${u.c}"><div class="e1-uh"><span class="e1-uem">${u.em}</span><div><p class="e1-k">Unit ${u.n} · Unidad ${u.n}</p><h3>${esc(u.en)} <small>· ${esc(u.es)}</small></h3>
         <p class="e1-sub">${esc(u.goal[0])}</p>${ES() ? `<p class="e1-es">${esc(u.goal[1])}</p>` : ""}</div></div>
@@ -228,6 +229,65 @@
     return shuf(g.concat(v));
   }
 
+
+  /* ---------- teacher: assign the course and follow every student ---------- */
+  const isT = () => !!window.TD_TEACHER;
+  let T = { rows: null, busy: false, err: "", open: "", msg: "" };
+  const codesOf = r => String(r.level || "").split(",").map(x => x.trim()).filter(Boolean);
+  async function loadT() {
+    const F = window.TD_FB; if (!F || T.busy) return; T.busy = true; T.err = "";
+    try {
+      const [ros, sts] = await Promise.all([F.getDocs(F.collection(F.db, "roster")), F.getDocs(F.collection(F.db, "students"))]);
+      const st = {}; sts.forEach(d => { const v = d.data() || {}; let x = {}; try { x = JSON.parse(v.state || "{}"); } catch (e) { } st[d.id] = { s: x, up: v.updated || 0 }; });
+      const rows = []; ros.forEach(d => { const v = d.data() || {}; if (v.b1hub || v.role === "teacher") return; rows.push({ id: d.id, name: v.name || d.id, level: v.level || "", s: (st[d.id] || {}).s || {}, up: (st[d.id] || {}).up || 0 }); });
+      T.rows = rows.sort((a, b) => a.name.localeCompare(b.name));
+    } catch (e) { T.err = "Could not load the students · No se pudieron cargar los alumnos"; }
+    T.busy = false; if (!V.id && !V.unit) draw();
+  }
+  const stepsOf = (x, id) => { const d = ((x || {}).d || {})[id] || {}; return STEPS.filter(s => d[s[0]] != null && d[s[0]] >= PASS[s[0]]).length; };
+  function teacherPanel() {
+    if (!T.rows && !T.busy && !T.err) setTimeout(loadT, 0);
+    const all = lessons(), head = `<div class="e1-tp-h"><div><p class="e1-k">👩‍🏫 Teacher · Maestro</p><h3>My students in English 1 · Mis alumnos en Inglés 1</h3>
+      <p class="e1-sub">Tap <b>Assign</b> to give the course to a student. Their progress updates when they study. · Toca <b>Asignar</b> para darle el curso a un alumno. Su avance se actualiza cuando estudia.</p></div>
+      <button type="button" class="e1-btn ghost" data-e1="trel">↻ Refresh · Actualizar</button></div>`;
+    if (T.err) return `<section class="e1-tp">${head}<p class="e1-warn">${esc(T.err)}</p></section>`;
+    if (!T.rows) return `<section class="e1-tp">${head}<div class="e1-skel"></div><div class="e1-skel"></div><div class="e1-skel"></div></section>`;
+    if (!T.rows.length) return `<section class="e1-tp">${head}<p class="e1-sub">You don't have students yet. Add them in Administration → Class. · Aún no tienes alumnos. Agrégalos en Administración.</p></section>`;
+    const on = r => { const c = codesOf(r); return !c.length || c.includes("EN1"); };
+    const nOn = T.rows.filter(r => codesOf(r).includes("EN1")).length, nAll = T.rows.filter(r => !codesOf(r).length).length;
+    return `<section class="e1-tp">${head}
+      <div class="e1-qrow"><span class="e1-badge ok">🎓 ${nOn} assigned · asignados</span>${nAll ? `<span class="e1-badge">${nAll} see everything · ven todo</span>` : ""}
+        <button type="button" class="e1-btn" data-e1="tall">➕ Assign to everyone · Asignar a todos</button></div>
+      ${T.msg ? `<p class="e1-sub" role="status">${esc(T.msg)}</p>` : ""}
+      <div class="e1-tblw"><table class="e1-tbl e1-tt"><thead><tr><th>Student · Alumno</th><th>Course · Curso</th>${all.map(l => `<th title="${esc(l.en)}">${l.id}</th>`).join("")}<th>Tests</th><th></th></tr></thead><tbody>
+      ${T.rows.map(r => { const x = r.s.en1 || {}, c = codesOf(r), has = c.includes("EN1"), every = !c.length, done = all.filter(l => stepsOf(x, l.id) === STEPS.length).length;
+        return `<tr><td><b>${esc(r.name)}</b><br><small>${done}/${all.length} lessons${r.up ? " · " + new Date(r.up).toLocaleDateString() : ""}</small></td>
+          <td>${every ? `<span class="e1-chip-s ok" title="No courses ticked: this student sees everything · Sin cursos marcados: ve todo">✓ all · todo</span>` : has ? `<button type="button" class="e1-tg on" data-e1="tset" data-id="${esc(r.id)}" data-v="0" aria-pressed="true">✓ Assigned</button>` : `<button type="button" class="e1-tg" data-e1="tset" data-id="${esc(r.id)}" data-v="1" aria-pressed="false">Assign · Asignar</button>`}</td>
+          ${all.map(l => { const n = stepsOf(x, l.id); return `<td class="e1-cell s${n === 7 ? "f" : n ? "p" : "0"}" title="${esc(l.en)}: ${n}/7">${n ? n + "/7" : "–"}</td>`; }).join("")}
+          <td>${[1, 2, 3].map(n => (x.t || {})[n] != null ? `U${n} ${x.t[n]}%` : "").filter(Boolean).join("<br>") || "–"}</td>
+          <td><button type="button" class="e1-link" data-e1="topen" data-id="${esc(r.id)}">${T.open === r.id ? "Hide · Ocultar" : "Details · Detalles"}</button></td></tr>
+          ${T.open === r.id ? `<tr><td colspan="${all.length + 4}">${detail(r)}</td></tr>` : ""}`; }).join("")}</tbody></table></div>
+      <p class="e1-sub">Each cell = steps done in that lesson (Learn, Vocabulary, Grammar, Reading, Listening, Speaking, Writing). · Cada celda = pasos completados en esa lección.</p></section>`;
+  }
+  function detail(r) {
+    const x = r.s.en1 || {}, d = x.d || {}, all = lessons();
+    const started = all.filter(l => d[l.id] && Object.keys(d[l.id]).length);
+    const rowsH = started.map(l => { const z = d[l.id]; return `<li><b>${l.id} ${esc(l.en)}</b>: ${STEPS.map(s => `${s[1]} ${z[s[0]] == null ? "–" : s[0] === "k" || s[0] === "w" ? (z[s[0]] >= 1 ? "✓" : "…") : s[0] === "s" ? z.s + "/" + l.speak.length : z[s[0]] + "%"}`).join(" · ")}</li>`; }).join("");
+    const sa = Object.keys(x.sa || {}).map(n => { const u = U().find(q => q.n === +n); const v = x.sa[n]; return u ? `<li>Unit ${n}: ${u.can.map((c, i) => v[i] == null ? "" : ["😟", "🙂", "😃"][v[i]] + " " + esc(c[0])).filter(Boolean).join(" · ")}</li>` : ""; }).join("");
+    const ws = all.filter(l => (x.wr || {})[l.id] && x.wr[l.id].trim()).map(l => `<details><summary>✍️ ${l.id} ${esc(l.en)} · ${x.wr[l.id].trim().split(/\s+/).length} words</summary><pre class="e1-model">${esc(x.wr[l.id])}</pre></details>`).join("");
+    return `<div class="e1-det">${started.length ? `<ul>${rowsH}</ul>` : `<p class="e1-sub">No activity yet · Aún no hay actividad.</p>`}${sa ? `<h4>🪞 Self-assessment · Autoevaluación</h4><ul>${sa}</ul>` : ""}${ws ? `<h4>📝 Writing</h4>${ws}` : ""}</div>`;
+  }
+  async function setAssign(ids, on) {
+    const F = window.TD_FB; if (!F) return; let n = 0, skip = [];
+    for (const id of ids) { const r = T.rows.find(x => x.id === id); if (!r) continue; let c = codesOf(r);
+      if (on) { if (!c.length || c.includes("EN1")) continue; c.push("EN1"); }
+      else { c = c.filter(x => x !== "EN1"); if (!c.length) { skip.push(r.name); continue; } }
+      try { await F.setDoc(F.doc(F.db, "roster", id), { level: c.join(",") }, { merge: true }); r.level = c.join(","); n++; } catch (e) { T.msg = "Could not save · No se pudo guardar"; }
+    }
+    T.msg = (on ? "✅ Assigned to " : "Removed from ") + n + (n === 1 ? " student" : " students") + (skip.length ? ` · ${skip.join(", ")}: English 1 is their only course. To remove it, tick another course for them in Administration (with no courses they would see everything). · Es su único curso; márcale otro en Administración.` : "");
+    draw();
+  }
+
   /* ---------- events ---------- */
   function setScore(id, k, sc) { const d = D(id); if (d[k] == null || sc > d[k]) d[k] = sc; store(); if (sc >= PASS[k]) { const l = lessonById(id); log("🎓", `English 1 · ${id} ${l ? l.en : ""} · ${k}`); } }
   document.addEventListener("click", e => {
@@ -268,6 +328,10 @@
       const ok = n >= W.min && W.words.every(w => hasWord(t, w));
       if (ok) setScore(l.id, "w", 1); else { const d = D(l.id); if (d.w == null) d.w = 0; store(); }
       draw(); const m = document.getElementById("e1-wmsg"); if (m) m.textContent = ok ? "✓ Saved and complete · Guardado y completo" : `Saved. To complete it: ${W.min}+ words and all the target words. · Guardado. Para completarlo: ${W.min}+ palabras y todas las palabras clave.`; return; }
+    if (a === "trel") { T.rows = null; T.msg = ""; draw(); return loadT(); }
+    if (a === "topen") { T.open = T.open === b.dataset.id ? "" : b.dataset.id; return draw(); }
+    if (a === "tset") { b.disabled = true; return setAssign([b.dataset.id], b.dataset.v === "1"); }
+    if (a === "tall") { if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to confirm · Toca otra vez para confirmar"; return; } b.disabled = true; return setAssign(T.rows.map(r => r.id), true); }
     if (a === "sa") { const s = ST(), n = V.unit; s.sa[n] = Object.assign({}, s.sa[n] || {}, { [b.dataset.i]: +b.dataset.j }); store(); return draw(); }
   });
   document.addEventListener("change", e => { const box = el(); if (!box || !box.contains(e.target)) return; if (e.target.matches('[data-e1="es"]')) { ST().es = e.target.checked ? 1 : 0; store(); draw(); } });
@@ -346,6 +410,13 @@
 .e1-model{white-space:pre-wrap;font:inherit;background:#f4f6fb;border-radius:12px;padding:12px;margin:8px 0 0}
 .e1-can{list-style:none;padding:0;margin:0;display:grid;gap:8px}.e1-can li{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1.5px solid var(--line,#dfe4ee);border-radius:12px;padding:12px;background:#fff}
 .e1-next{display:flex;justify-content:flex-end}
+.e1-tp{border:2px solid #1f2a44;border-radius:20px;padding:16px;display:grid;gap:12px;background:#fff}.e1-tp-h{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}.e1-tp-h h3{font-size:1.15rem}
+.e1-tt{font-size:.85rem}.e1-tt th,.e1-tt td{text-align:center;white-space:nowrap}.e1-tt td:first-child,.e1-tt th:first-child{text-align:left;white-space:normal;min-width:120px}
+.e1-cell.s0{color:#9aa3b5}.e1-cell.sp{background:#fff4d6;font-weight:700}.e1-cell.sf{background:#e3f7ea;color:#1b7a3d;font-weight:800}
+.e1-tg{border:1.5px solid #3b5bdb;background:#fff;color:#3b5bdb;border-radius:99px;padding:4px 12px;font:inherit;font-weight:700;cursor:pointer}.e1-tg.on{background:#2b8a3e;border-color:#2b8a3e;color:#fff}.e1-tg:disabled{opacity:.5}
+.e1-chip-s{display:inline-block;border-radius:99px;padding:4px 10px;background:#eef2ff;font-weight:700}.e1-chip-s.ok{background:#e3f7ea;color:#1b7a3d}
+.e1-det{text-align:left;white-space:normal;display:grid;gap:6px;position:sticky;left:8px;max-width:min(900px,calc(100vw - 72px))}.e1-det ul{margin:0;padding-left:18px;display:grid;gap:4px}.e1-det h4{margin:4px 0 0}
+.e1-skel{height:32px;border-radius:8px;background:linear-gradient(90deg,#eef1f7,#f7f9fc,#eef1f7);background-size:200% 100%;animation:e1s 1.2s infinite}@keyframes e1s{to{background-position:-200% 0}}
 @media (max-width:560px){.e1-hero{padding:16px}.e1-hero h2{font-size:1.4rem}.e1-ring{width:76px;height:76px}.e1-qp{font-size:1.1rem}.e1-words{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.e1-top h2{font-size:1.15rem}.e1-next .e1-btn{width:100%}}
 @media (prefers-reduced-motion:reduce){.e1-lcard,.e1-btn,.e1-word{transition:none}.e1-mic.rec{animation:none}}`;
   document.head.appendChild(css);
