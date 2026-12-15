@@ -6,9 +6,13 @@ Three parts:
 |---|---|---|---|
 | Meeting page (join screen + call) | `meet/index.html`, `meet/config.js` | GitHub Pages (already live) | **No** |
 | Token server (short-lived join tokens, 15 min) | `meet/server/` | Cloudflare Workers (free) | LiveKit key + secret |
-| AI participant "Leo" (voice) | `meet/agent/` | LiveKit Cloud Agents | Anthropic key |
+| AI participant "Leo" (voice, on demand) | `meet/agent/` | LiveKit Cloud Agents | None (LiveKit's own credits) |
 
-Media: LiveKit Cloud. Voice pipeline: Deepgram Nova‑3 multilingual STT → Claude (streaming) → Cartesia Sonic‑3 streaming TTS. STT and TTS are billed through **LiveKit Inference**, so they need no extra keys.
+Media: LiveKit Cloud. Voice pipeline: Deepgram Nova‑3 multilingual STT → Gemma 4 (streaming) → Cartesia Sonic‑3 streaming TTS, all through **LiveKit Inference**, so no extra accounts or keys.
+
+**Cost: $0.** Everything runs on free plans with no credit card. The free LiveKit plan includes a monthly pool of AI credits (about 50 minutes of Leo talking). When it runs out, Leo simply can't join until next month; nothing is charged. Video and audio between people keep working.
+
+**Leo is on demand:** he joins only when someone presses **🤖 Call Leo** (or turns on "Practice with Leo" before joining), leaves with **Leo, leave**, and leaves by himself after 4 minutes of silence. Every minute he's not in the room saves credits.
 
 **Never** put keys in the GitHub repo or in `config.js`. They live only in Cloudflare (Worker secrets) and LiveKit Cloud (agent secrets).
 
@@ -18,11 +22,7 @@ Media: LiveKit Cloud. Voice pipeline: Deepgram Nova‑3 multilingual STT → Cla
 1. Create a free account at https://cloud.livekit.io and create a project (e.g. `teacher-dario`).
 2. **Settings → Keys → Create key**. Copy three values: **URL** (`wss://….livekit.cloud`), **API key**, and **API secret**. Save them in a password manager.
 
-## 2. Anthropic key
-1. Go to https://console.anthropic.com → **API keys → Create key**, then add a little credit.
-2. Store the key in your password manager. It goes only into LiveKit (step 4).
-
-## 3. Token server (Cloudflare Worker)
+## 2. Token server (Cloudflare Worker)
 1. Create a free account at https://dash.cloudflare.com, then go to **Workers & Pages → Create → Worker** and name it `td-meet-token`.
 2. **Edit code**: paste all of `meet/server/token-worker.js`, then **Deploy**.
 3. **Settings → Variables and secrets**:
@@ -39,26 +39,28 @@ Media: LiveKit Cloud. Voice pipeline: Deepgram Nova‑3 multilingual STT → Cla
 
 (Optional, with the CLI: `cd meet/server && npx wrangler deploy && npx wrangler secret put LIVEKIT_API_KEY && npx wrangler secret put LIVEKIT_API_SECRET`.)
 
-## 4. AI agent (LiveKit Cloud)
+## 3. AI agent (LiveKit Cloud)
 On your computer (Mac/Windows/Linux):
 ```bash
 # install the LiveKit CLI: https://docs.livekit.io/home/cli/  (Mac: brew install livekit-cli)
 lk cloud auth                      # opens the browser; choose your project
 cd meet/agent
-lk agent create --secrets ANTHROPIC_API_KEY=sk-ant-...   # builds + deploys (Dockerfile auto-created)
+lk agent create                    # builds + deploys (Dockerfile auto-created); no keys needed
 ```
 To update after changes: `lk agent deploy`. To see logs, including the latency summary: `lk agent logs`.
 
-Optional settings (with `--secrets` or `lk agent update-secrets`):
-- `CLAUDE_MODEL` (default `claude-haiku-5-5`)
+Optional settings (with `lk agent update-secrets`):
+- `LLM_MODEL` (default `google/gemma-4-31b-it`)
 - `TTS_VOICE` (Cartesia voice ID; default "Blake", a friendly US male)
+- `IDLE_MINUTES` (default 4)
+- Only if you ever decide to pay for Claude: `ANTHROPIC_API_KEY` (+ `CLAUDE_MODEL`). Without it, Claude is never used.
 
-## 5. Connect the page
+## 4. Connect the page
 Put the Worker address in `meet/config.js` → `tokenUrl: "https://td-meet-token….workers.dev"` and push it, or send it to Claude to upload.
 
-## 6. Test and measure
+## 5. Test and measure
 1. Dashboard → **Live class** → Join. Use headphones.
-2. Leo greets you. Speak; the green pill on top shows **AI reply X s** = time from when you stop speaking until Leo's first audio. It also shows the median.
+2. Press **🤖 Call Leo**. Leo greets you. Speak; the green pill on top shows **AI reply X s** = time from when you stop speaking until Leo's first audio. It also shows the median.
 3. When the call ends, the agent log prints `LATENCY SUMMARY median … p90 …`.
 
 ## How level and theme reach Leo

@@ -15,7 +15,7 @@
     const lv = lvl(), th = themeNow(localStorage.getItem("td-last-view") || "course"), room = localStorage.getItem("td-meet-room") || (lv ? "class-" + lv.toLowerCase() : "class");
     return `<div class="card" style="max-width:720px">
       <h1 style="margin:0 0 8px">🎥 Live class · Clase en vivo</h1>
-      <p class="sub">Join a video call with your classmates, Teacher Dario and <b>Leo</b>, the AI assistant who talks with you, asks questions and helps you correct mistakes. · Entra a una videollamada con tus compañeros, Teacher Dario y Leo, el asistente con IA.</p>
+      <p class="sub">Join a video call with your classmates and Teacher Dario. Whenever you want, press <b>🤖 Call Leo</b>, the AI assistant who talks with you and helps you correct mistakes. · Entra a una videollamada y llama a Leo, el asistente con IA, solo cuando quieras practicar.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0">
         <label class="field"><span>Room · Sala</span><input id="lc-room" value="${esc(room)}" maxlength="40"></label>
         <label class="field"><span>Level · Nivel</span><select id="lc-level"><option value="">Choose · Elige</option>${LV.map(l => `<option${l === lv ? " selected" : ""}>${l}</option>`).join("")}</select></label>

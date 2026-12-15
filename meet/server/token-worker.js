@@ -11,6 +11,13 @@
  *   ALLOWED_ORIGINS     text    https://teacherdario.github.io   (comma separated)
  *   FIREBASE_PROJECT    text    teacher-dario
  *   AGENT_NAME          text    teacher-dario   (must match agent.py)
+ *   TEACHER_EMAILS      text    emails that join as teacher (comma separated)
+ *
+ * Requests (POST, Authorization: Bearer <Firebase ID token>):
+ *   { room, name, level, theme }            -> { token, url, room }   join token (15 min)
+ *   { action: "leo", room }                 -> { ok, already }        send Leo into the room
+ * Leo is NOT sent automatically: students call him only when they want him, so the
+ * free LiveKit credits are used only while he is in the class.
  */
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const enc = new TextEncoder();
@@ -43,6 +50,26 @@ async function verifyFirebase(idToken, project) {
   return body; // { sub: uid, email, ... }
 }
 
+/* ---------- Call Leo: explicit agent dispatch (LiveKit server API) ---------- */
+async function lkApi(env, method, body, room) {
+  const now = Math.floor(Date.now() / 1000);
+  const admin = await sign(env, { iss: env.LIVEKIT_API_KEY, sub: "td-token-server", nbf: now - 10, exp: now + 60, video: { roomAdmin: true, room } });
+  const host = String(env.LIVEKIT_URL).replace(/^ws/, "http").replace(/\/+$/, "");
+  const r = await fetch(host + "/twirp/livekit." + method, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + admin }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j && j.msg) || ("LiveKit " + r.status));
+  return j;
+}
+async function callLeo(env, room) {
+  const agentName = env.AGENT_NAME || "teacher-dario";
+  // Already in the room (two students pressed at once)? Then do nothing.
+  const list = await lkApi(env, "RoomService/ListParticipants", { room }, room).catch(() => ({ participants: [] }));
+  const here = (list.participants || []).some(p => p.kind === "AGENT" || p.kind === 4);
+  if (here) return { ok: true, already: true };
+  await lkApi(env, "AgentDispatchService/CreateDispatch", { room, agentName }, room);
+  return { ok: true, already: false };
+}
+
 /* ---------- LiveKit access token (HS256 JWT) ---------- */
 async function livekitToken(env, { identity, name, room, attributes }) {
   const now = Math.floor(Date.now() / 1000);
@@ -50,9 +77,10 @@ async function livekitToken(env, { identity, name, room, attributes }) {
     iss: env.LIVEKIT_API_KEY, sub: identity, nbf: now - 10, exp: now + 15 * 60, jti: identity + "-" + now,
     name, attributes,
     video: { roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: true },
-    // Ask LiveKit Cloud to send the AI teacher into this room when it is created.
-    roomConfig: { agents: [{ agentName: env.AGENT_NAME || "teacher-dario" }] },
   };
+  return sign(env, claims);
+}
+async function sign(env, claims) {
   const data = b64urlJson({ alg: "HS256", typ: "JWT" }) + "." + b64urlJson(claims);
   const key = await crypto.subtle.importKey("raw", enc.encode(env.LIVEKIT_API_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return data + "." + b64url(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
@@ -77,6 +105,10 @@ export default {
     catch (e) { return json({ error: "Please sign in to the dashboard first." }, 401, h); }
     let b = {}; try { b = await req.json(); } catch (e) { }
     const room = clean(b.room, 48).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "class";
+    if (b.action === "leo") {
+      try { return json(await callLeo(env, "td-" + room), 200, h); }
+      catch (e) { return json({ error: "Leo could not join: " + e.message }, 502, h); }
+    }
     const name = clean(b.name, 40) || (user.email || "Student").split("@")[0];
     const level = LEVELS.includes(b.level) ? b.level : "";
     const theme = clean(b.theme, 160);

@@ -4,18 +4,24 @@ Smart Results · Talk with Power — AI teacher for the live meeting room (/meet
 Pipeline (all streaming):
   student mic ─► Deepgram Nova-3 STT (multilingual, streaming, via LiveKit Inference)
               ─► LiveKit multimodal turn detector (decides when the student finished)
-              ─► Claude (Anthropic API, tokens streamed)
+              ─► LLM, tokens streamed (default: Gemma via LiveKit Inference = free credits;
+                 Claude is used only if ANTHROPIC_API_KEY is set)
               ─► Cartesia Sonic-3 TTS (streaming: starts speaking on the first phrase)
               ─► room audio
 Barge-in: interruptions are on, so the agent stops as soon as a student starts talking.
 Latency: every reply's end-to-end latency (student stops talking → agent starts talking)
 is logged and sent to the room on the data topic "td-latency"; the page shows it live.
 
-Secrets (set in LiveKit Cloud, never in the website):
-  ANTHROPIC_API_KEY   your Claude key
+On demand: Leo joins only when someone presses "Call Leo" (the token server dispatches him),
+leaves when someone presses "Leo, leave" (data topic "td-leo"), and leaves by himself after
+IDLE_MINUTES with nobody talking. So free LiveKit credits are spent only while he is used.
+
 LiveKit Cloud injects LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET for you.
 Optional settings:
-  CLAUDE_MODEL  default "claude-haiku-5-5" (fastest Claude for live voice)
+  LLM_MODEL     LiveKit Inference model, default "google/gemma-4-31b-it" (no extra key, no cost
+                beyond the free monthly credits)
+  ANTHROPIC_API_KEY + CLAUDE_MODEL  only if you ever want to pay for Claude instead
+  IDLE_MINUTES  default 4
   TTS_VOICE     Cartesia voice ID, default Blake (American male)
   AGENT_NAME    default "teacher-dario" (must match the token server)
 """
@@ -42,7 +48,7 @@ from livekit.agents import (
     room_io,
 )
 from livekit.agents.llm import ChatMessage
-from livekit.plugins import anthropic, silero
+from livekit.plugins import silero
 
 try:  # local testing only; in LiveKit Cloud the secrets come from `lk agent create --secrets`
     from dotenv import load_dotenv
@@ -55,6 +61,16 @@ logger.setLevel(logging.INFO)
 
 AGENT_NAME = os.getenv("AGENT_NAME", "teacher-dario")
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-haiku-5-5")
+LLM_MODEL = os.getenv("LLM_MODEL", "google/gemma-4-31b-it")
+IDLE_MINUTES = float(os.getenv("IDLE_MINUTES", "4"))
+
+
+def make_llm():
+    """Free by default (LiveKit Inference credits). Claude only when its key is configured."""
+    if os.getenv("ANTHROPIC_API_KEY"):
+        from livekit.plugins import anthropic
+        return anthropic.LLM(model=CLAUDE_MODEL, temperature=0.7)
+    return inference.LLM(model=LLM_MODEL)
 # Blake: "Energetic American adult male" (Cartesia, listed in the LiveKit docs).
 # For "Adrian — friendly, casual American male", copy its ID from the LiveKit voice list
 # and set TTS_VOICE in the agent's secrets.
@@ -195,8 +211,8 @@ async def entrypoint(ctx: JobContext) -> None:
         vad=ctx.proc.userdata["vad"],
         # Streaming speech-to-text; "multi" understands English and Spanish in the same sentence.
         stt=inference.STT(model="deepgram/nova-3", language="multi"),
-        # Claude streams its reply token by token.
-        llm=anthropic.LLM(model=CLAUDE_MODEL, temperature=0.7),
+        # The LLM streams its reply token by token.
+        llm=make_llm(),
         # Streaming TTS: Cartesia Sonic-3 starts speaking on the first phrase (~100 ms to first audio).
         tts=inference.TTS(model="cartesia/sonic-3", voice=TTS_VOICE, language="en"),
         turn_handling=TurnHandlingOptions(
@@ -284,6 +300,47 @@ async def entrypoint(ctx: JobContext) -> None:
             instructions=f"{p.name or p.identity} just joined the class. Welcome them warmly by name in one "
             "short sentence, tell them in a few words what we are doing, and include them with an easy question."
         )
+
+    # ---- on demand: "Leo, leave" button + leave when nobody talks for a while ----
+    last_activity = {"t": asyncio.get_event_loop().time()}
+    leaving = {"v": False}
+
+    def _touch(*_a) -> None:
+        last_activity["t"] = asyncio.get_event_loop().time()
+
+    session.on("user_input_transcribed", _touch)
+    session.on("agent_state_changed", _touch)
+
+    async def _leave(reason: str, goodbye: str) -> None:
+        if leaving["v"]:
+            return
+        leaving["v"] = True
+        try:
+            await session.say(goodbye, allow_interruptions=False)
+        except Exception:  # pragma: no cover
+            pass
+        ctx.shutdown(reason=reason)
+
+    @ctx.room.on("data_received")
+    def _on_data(pkt: rtc.DataPacket) -> None:
+        if pkt.topic != "td-leo":
+            return
+        try:
+            msg = json.loads(pkt.data.decode())
+        except Exception:
+            return
+        if msg.get("action") == "leave":
+            asyncio.ensure_future(_leave("dismissed", "Okay, see you later! Press Call Leo when you need me."))
+
+    async def _idle_watch() -> None:
+        while not leaving["v"]:
+            await asyncio.sleep(20)
+            if session.agent_state == "speaking":
+                _touch()
+            if asyncio.get_event_loop().time() - last_activity["t"] > IDLE_MINUTES * 60:
+                await _leave("idle", "It's quiet, so I'll step out. Press Call Leo when you want to practice again!")
+
+    asyncio.ensure_future(_idle_watch())
 
     @ctx.room.on("participant_disconnected")
     def _on_leave(p: rtc.RemoteParticipant) -> None:
