@@ -14,8 +14,8 @@
   function remember() { try { const id = curView(); if (id && id !== "liveclass") localStorage.setItem("td-last-view", id); } catch (e) { } }
   const fmt = t => new Date(t).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const endOf = c => c.at + (c.dur || 60) * 60e3;
-  function status(c, now = Date.now()) {
-    if (now < c.at - EARLY) { const m = Math.round((c.at - now) / 60e3); return { open: false, txt: m < 90 ? `Starts in ${m} min · Empieza en ${m} min` : "Upcoming · Próxima" }; }
+  function status(c, now = Date.now(), early = EARLY) {
+    if (now < c.at - early) { const m = Math.round((c.at - now) / 60e3); return { open: false, txt: m < 90 ? `Starts in ${m} min · Empieza en ${m} min` : "Upcoming · Próxima" }; }
     if (now <= endOf(c) + LATE) return { open: true, txt: now < c.at ? "Open · Abierta" : "🔴 Live · En vivo" };
     return { open: false, txt: "Ended · Terminó", ended: true };
   }
@@ -39,7 +39,11 @@
 #v-liveclass .lc-more>summary{cursor:pointer;color:var(--muted);font-weight:600;padding:4px 0}
 #v-liveclass .lc-code{font-size:1.5rem;letter-spacing:.25em;font-weight:700;margin:4px 0}
 #v-liveclass .lc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#v-liveclass .lc-hd h2{margin:0;font-size:1.1rem}`;
+#v-liveclass .lc-hd h2{margin:0;font-size:1.1rem}
+#v-liveclass .lc-who{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 12px;max-height:260px;overflow-y:auto;overflow-x:hidden;padding:6px 0}
+#v-liveclass .lc-who label{display:flex;align-items:center;gap:8px;min-width:0;min-height:36px}
+#v-liveclass .lc-who .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-liveclass .lc-who .lv{flex:none;font-size:12px;color:var(--muted);white-space:nowrap}`;
   document.head.appendChild(css);
 
   /* ---------------- token server (address in meet/config.js) ---------------- */
@@ -66,14 +70,44 @@
   }
   const grTitle = l => (l && l.gr && (l.gr.t || (typeof l.gr === "string" ? l.gr : ""))) || "";
   const wordsOf = l => l && l.g ? Object.keys(l.g).slice(0, 12) : [];
-  const unitOpts = (L, sel) => `<option value="">💬 Free conversation · Conversación libre</option>` + unitsOf(L).map((x, i) => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>Unit ${i + 1} · ${esc(x.title)}</option>`).join("");
-  // A short plan for Leo from a unit: theme, grammar and words (all editable under "More options").
-  function unitPlan(L, uid) {
-    const us = unitsOf(L), u = us.find(x => x.id === uid);
-    if (!u) return { theme: "", grammar: "", words: "", title: "" };
-    return { theme: `${u.topic}: ${u.title}`, grammar: grTitle(u), words: wordsOf(u).join(", "), title: u.title, unit: `Unit ${us.indexOf(u) + 1}` };
+  const unitOpts = (L, sel) => `<option value="">💬 Free conversation · Conversación libre</option>` + unitsOf(L).map((x, i) => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>Unit ${i + 1} · ${esc(x.topic)} — ${esc(x.title)}</option>`).join("");
+  function grammarOptions(L, unit) {
+    const seen = new Set(), out = [];
+    const add = t => { t = String(t || "").trim(); if (t && !seen.has(t)) { seen.add(t); out.push(t); } };
+    add(grTitle(unit)); (window.GR_TOPICS || []).filter(g => g.lv === L).forEach(g => add(g.t));
+    return out;
   }
-  const planText = (L, unit, theme, grammar, words) => [unit ? `Course unit: ${L} ${unit}.` : "", theme ? `Theme: ${theme}.` : "Free conversation.", grammar ? `Grammar to practise: ${grammar}.` : "", words ? `Vocabulary to use: ${words}.` : ""].filter(Boolean).join("\n");
+  const vocTopics = L => ((window.PICDICT && PICDICT.data && PICDICT.data[L]) || []);
+  function grOpts(L, uid, sel) {
+    const u = unitsOf(L).find(x => x.id === uid), list = grammarOptions(L, u), pick = sel != null ? sel : grTitle(u);
+    return `<option value="">— Any · Cualquiera —</option>` + list.map(t => `<option${t === pick ? " selected" : ""}>${esc(t)}</option>`).join("");
+  }
+  function vocOpts(L, uid, sel) {
+    const u = unitsOf(L).find(x => x.id === uid), pick = sel != null ? sel : (u ? "unit" : "");
+    return `<option value="">— Free · Libre —</option>` + (u ? `<option value="unit"${pick === "unit" ? " selected" : ""}>📘 Words of the unit · Palabras de la unidad</option>` : "")
+      + vocTopics(L).map(t => `<option value="pd:${esc(t.id)}"${pick === "pd:" + t.id ? " selected" : ""}>${esc(t.em || "")} ${esc(t.en)} · ${esc(t.es)}</option>`).join("");
+  }
+  // Level → Theme (course units) → Grammar and Vocabulary of that level, as dropdowns.
+  function pickerHtml(P, L) {
+    return `<label class="field"><span class="flabel">Theme · Tema</span><select id="${P}unit">${unitOpts(L, "")}</select></label>
+      <label class="field"><span class="flabel">Grammar · Gramática</span><select id="${P}gr">${grOpts(L, "")}</select></label>
+      <label class="field"><span class="flabel">Vocabulary · Vocabulario</span><select id="${P}voc">${vocOpts(L, "")}</select></label>`;
+  }
+  function refreshPicker(P, L, keepUnit) {
+    const uid = keepUnit ? $(P + "unit").value : "";
+    if (!keepUnit) $(P + "unit").innerHTML = unitOpts(L, "");
+    $(P + "gr").innerHTML = grOpts(L, uid); $(P + "voc").innerHTML = vocOpts(L, uid);
+  }
+  function readPicker(P, L) {
+    const us = unitsOf(L), u = us.find(x => x.id === $(P + "unit").value), v = $(P + "voc").value, gr = $(P + "gr").value;
+    let words = [];
+    if (v === "unit") words = wordsOf(u);
+    else if (v.startsWith("pd:")) { const t = vocTopics(L).find(x => x.id === v.slice(3)); words = t ? t.items.slice(0, 12).map(i => i.w) : []; }
+    const vt = v.startsWith("pd:") ? (vocTopics(L).find(x => x.id === v.slice(3)) || {}).en : "";
+    const theme = u ? `${u.topic}: ${u.title}` : (vt || "");
+    const content = [u ? `Course unit: ${L} Unit ${us.indexOf(u) + 1} — ${u.topic}: "${u.title}".` : "Free conversation.", vt ? `Vocabulary topic: ${vt}.` : "", gr ? `Grammar to practise: ${gr}.` : "", words.length ? `Vocabulary to use: ${words.join(", ")}.` : ""].filter(Boolean).join("\n");
+    return { theme, content, title: u ? u.title : (vt || "") };
+  }
 
   /* ---------------- data ---------------- */
   let ROSTER = [], MYCLASSES = [], unsub = null, loadedFor = "", editing = null, TAB = "classes", SESS = null;
@@ -103,10 +137,10 @@
 
   /* ================= STUDENT ================= */
   function classCards(list) {
-    return list.map(c => { const s = status(c);
+    return list.map(c => { const s = status(c, Date.now(), c.wait !== false ? 60 * 60e3 : EARLY);
       return `<div class="card"><div class="lc-hd"><b>${esc(c.title)}</b><span class="sub">${esc(s.txt)}</span></div>
         <p class="sub" style="margin:6px 0">📅 ${esc(fmt(c.at))}${c.level ? " · " + esc(c.level) : ""}${c.theme ? " · 📚 " + esc(c.theme) : ""}</p>
-        ${s.open ? `<a class="btn primary" href="${esc(joinUrl(c))}" target="_blank" rel="noopener">🎥 Join · Entrar</a>` : s.ended ? "" : `<span class="sub">Opens 15 min before · Se abre 15 min antes</span>`}</div>`; }).join("");
+        ${s.open ? `<a class="btn primary" href="${esc(joinUrl(c))}" target="_blank" rel="noopener">🎥 Join · Entrar</a>` : s.ended ? "" : `<span class="sub">${c.wait !== false ? "You can enter when Teacher Dario starts · Entras cuando el maestro inicie" : "Opens 15 min before · Se abre 15 min antes"}</span>`}</div>`; }).join("");
   }
   function madeHtml(x) {
     return `<div class="card" style="background:#eef4ff;border-color:#c9d9f5"><b>${esc(x.title)}</b>${x.level ? ` <span class="sub">· ${esc(x.level)}</span>` : ""}
@@ -120,11 +154,7 @@
     if (!lvs.length) return `<p class="sub">Your teacher hasn't given you a level yet. You can still join with a code. · Tu maestro aún no te asigna un nivel.</p>`;
     return `<div id="ls-form" style="display:grid;gap:12px">
       ${lvs.length > 1 ? `<label class="field"><span class="flabel">Level · Nivel</span><select id="ls-level">${lvs.map(l => `<option${l === cur ? " selected" : ""}>${l}</option>`).join("")}</select></label>` : `<input type="hidden" id="ls-level" value="${cur}"><span class="sub">Level · Nivel: <b>${cur}</b></span>`}
-      <label class="field"><span class="flabel">Unit · Unidad</span><select id="ls-unit">${unitOpts(cur, "")}</select></label>
-      <details class="lc-more"><summary>More options · Más opciones</summary><div style="display:grid;gap:12px;margin-top:8px">
-        <label class="field"><span class="flabel">Theme · Tema</span><input id="ls-theme" maxlength="160" placeholder="My weekend, travel…"></label>
-        <label class="field"><span class="flabel">Grammar · Gramática</span><input id="ls-gr" maxlength="120"></label>
-        <label class="field"><span class="flabel">Words · Palabras</span><input id="ls-words" maxlength="300" placeholder="word, word, word"></label></div></details>
+      ${pickerHtml("ls-", cur)}
       <div class="row"><button type="button" class="btn primary" id="ls-new">➕ Create · Crear</button></div>
       <p id="ls-st" class="sub" role="status" style="min-height:20px;margin:0"></p></div>`;
   }
@@ -169,12 +199,13 @@
   }
   function pad(n) { return String(n).padStart(2, "0"); }
   function localInput(t) { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+  const cefrOf = lv => String(lv || "").split(",").map(x => x.trim()).filter(x => LV.includes(x));
   function formHtml(c, whoIds) {
     c = c || {}; whoIds = whoIds || [];
     const st = students(), start = c.at || Math.ceil((Date.now() + 60 * 60e3) / (15 * 60e3)) * 15 * 60e3, L = c.level || "";
-    const lvs = [...new Set(st.map(s => s.level).filter(Boolean))].sort();
+    const lvs = LV.filter(l => st.some(s => cefrOf(s.level).includes(l)));
     return `<form id="lc-form" class="card" style="display:grid;gap:12px" novalidate>
-      <div class="lc-hd"><h2>${c.id ? "✏️ Edit class · Editar" : "➕ New class · Nueva clase"}</h2><button type="button" class="btn" id="lc-cancel">✕</button></div>
+      <div class="lc-hd"><h2>${c.id ? "✏️ Edit class · Editar" : "➕ New class · Nueva clase"}</h2><button type="button" class="btn" id="lc-cancel" aria-label="Close">✕</button></div>
       <label class="field"><span class="flabel">Title · Título</span><input id="lc-title" maxlength="80" value="${esc(c.title || "")}" placeholder="Conversation club"></label>
       <div class="lc-g2">
         <label class="field"><span class="flabel">When · Cuándo</span><input id="lc-at" type="datetime-local" value="${localInput(start)}"></label>
@@ -182,15 +213,15 @@
         <label class="field"><span class="flabel">Level · Nivel</span><select id="lc-level"><option value="">Mixed · Mixto</option>${LV.map(l => `<option${l === L ? " selected" : ""}>${l}</option>`).join("")}</select></label>
         <label class="field"><span class="flabel">Leo</span><select id="lc-leo">${Object.entries(LEO).map(([k, t]) => `<option value="${k}"${k === (c.leo || "call") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       </div>
-      <label class="field" id="lc-unitwrap"${L ? "" : " hidden"}><span class="flabel">Unit · Unidad</span><select id="lc-unit">${L ? unitOpts(L, "") : ""}</select></label>
-      <details class="lc-more"${c.theme || c.content ? " open" : ""}><summary>Theme and content for Leo · Tema y contenido</summary><div style="display:grid;gap:12px;margin-top:8px">
+      <div id="lc-pick" class="lc-g2"${L ? "" : " hidden"}>${L ? pickerHtml("lc-", L) : ""}</div>
+      <label class="row" style="gap:8px"><input type="checkbox" id="lc-wait"${c.wait === false ? "" : " checked"}> 🧑‍🏫 Students enter only after I start · Los alumnos entran cuando yo inicie</label>
+      <details class="lc-more"${c.content ? " open" : ""}><summary>Content for Leo · Contenido para Leo</summary><div style="display:grid;gap:12px;margin-top:8px">
         <label class="field"><span class="flabel">Theme · Tema</span><input id="lc-theme" maxlength="160" value="${esc(c.theme || "")}"></label>
-        <label class="field"><span class="flabel">Content for Leo · Contenido para Leo</span><textarea id="lc-content" maxlength="3000" placeholder="Grammar, words, questions, role-play…">${esc(c.content || "")}</textarea></label></div></details>
+        <textarea id="lc-content" maxlength="3000" aria-label="Content for Leo" placeholder="Grammar, words, questions, role-play…">${esc(c.content || "")}</textarea></div></details>
       <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="flabel">Invite · Invitar <span class="sub" id="lc-nwho">(${whoIds.length})</span></legend>
-        <div class="seg sm"><button type="button" class="chip" data-lc-pick="all">All · Todos</button>${lvs.map(l => `<button type="button" class="chip" data-lc-pick="${esc(l)}">${esc(l)}</button>`).join("")}<button type="button" class="chip" data-lc-pick="none">None · Nadie</button></div>
+        <div class="seg sm"><button type="button" class="chip" data-lc-pick="all">All · Todos</button>${lvs.map(l => `<button type="button" class="chip" data-lc-pick="${l}">${l}</button>`).join("")}<button type="button" class="chip" data-lc-pick="none">None · Nadie</button></div>
         <details class="lc-more"><summary>Choose students · Elegir alumnos</summary>
-        <div id="lc-who" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;max-height:240px;overflow:auto;padding:6px 0">
-          ${st.map(s => `<label class="row"><input type="checkbox" value="${esc(s.id)}" data-lv="${esc(s.level)}"${whoIds.includes(s.id) ? " checked" : ""}> ${esc(s.name)} <span class="sub">${esc(s.level)}</span></label>`).join("") || `<span class="sub">No students on the class list yet.</span>`}</div></details></fieldset>
+        <div id="lc-who" class="lc-who">${st.map(s => { const cf = cefrOf(s.level); return `<label title="${esc(s.name)} · ${esc(s.level)}"><input type="checkbox" value="${esc(s.id)}" data-lv="${esc(cf.join(","))}"${whoIds.includes(s.id) ? " checked" : ""}><span class="nm">${esc(s.name)}</span><span class="lv">${esc(cf.length ? (cf.length > 2 ? cf[0] + "–" + cf[cf.length - 1] : cf.join(", ")) : "—")}</span></label>`; }).join("") || `<span class="sub">No students on the class list yet.</span>`}</div></details></fieldset>
       <p id="lc-st" class="sub" role="status" style="margin:0;min-height:20px"></p>
       <div class="row"><button type="submit" class="btn primary" id="lc-save">💾 Save & invite · Guardar e invitar</button></div></form>`;
   }
@@ -235,14 +266,15 @@
   /* ---------------- events ---------------- */
   document.addEventListener("change", e => {
     const t = e.target;
-    if (t.id === "ls-level") { $("ls-unit").innerHTML = unitOpts(t.value, ""); fillSessPlan(); return; }
-    if (t.id === "ls-unit") { fillSessPlan(); return; }
-    if (t.id === "lc-level") { const w = $("lc-unitwrap"); w.hidden = !t.value; $("lc-unit").innerHTML = t.value ? unitOpts(t.value, "") : ""; return; }
-    if (t.id === "lc-unit") { const L = $("lc-level").value, p = unitPlan(L, t.value);
-      if (p.theme) { $("lc-theme").value = p.theme; $("lc-content").value = planText(L, p.unit, p.theme, p.grammar, p.words); if (!$("lc-title").value) $("lc-title").value = p.title; t.closest("form").querySelector(".lc-more").open = true; } return; }
+    if (t.id === "ls-level") { refreshPicker("ls-", t.value, false); return; }
+    if (t.id === "ls-unit") { refreshPicker("ls-", $("ls-level").value, true); return; }
+    if (t.id === "lc-level") { const w = $("lc-pick"); w.hidden = !t.value; w.innerHTML = t.value ? pickerHtml("lc-", t.value) : ""; teacherPlan(); return; }
+    if (t.id === "lc-unit") refreshPicker("lc-", $("lc-level").value, true);
+    if (t.id === "lc-unit" || t.id === "lc-gr" || t.id === "lc-voc") { teacherPlan(); return; }
     if (t.closest && t.closest("#lc-who")) countWho();
   });
-  function fillSessPlan() { const p = unitPlan($("ls-level").value, $("ls-unit").value); $("ls-theme").value = p.theme; $("ls-gr").value = p.grammar; $("ls-words").value = p.words; }
+  function teacherPlan() { const L = $("lc-level").value; if (!L || !$("lc-unit")) return; const p = readPicker("lc-", L);
+    $("lc-theme").value = p.theme; $("lc-content").value = p.content; if (!$("lc-title").value && p.title) $("lc-title").value = p.title; }
 
   document.addEventListener("click", async e => {
     const t = e.target.closest && e.target.closest("button,a"); if (!t || !t.closest("#v-liveclass")) return;
@@ -256,10 +288,9 @@
     if (t.dataset.lsCopy) { const x = recent().find(r => r.code === t.dataset.lsCopy); if (!x) return;
       try { await navigator.clipboard.writeText(shareText(x)); t.textContent = "✓ Copied · Copiado"; } catch (err) { t.textContent = x.code; } setTimeout(() => { if (t.isConnected) t.textContent = "📋 Copy · Copiar"; }, 2500); return; }
     if (t.id === "ls-new") {
-      const st = $("ls-st"), L = $("ls-level").value, p = unitPlan(L, $("ls-unit").value);
-      const theme = $("ls-theme").value.trim(), gr = $("ls-gr").value.trim(), words = $("ls-words").value.trim();
+      const st = $("ls-st"), L = $("ls-level").value, p = readPicker("ls-", L);
       t.disabled = true; st.textContent = "Creating… · Creando…";
-      try { const x = await api({ action: "create", title: p.title ? "Practice: " + p.title : "Practice with friends", theme, level: L, content: planText(L, p.unit, theme, gr, words), name: window.TD_ME || "" });
+      try { const x = await api({ action: "create", title: p.title ? "Practice: " + p.title : "Practice with friends", theme: p.theme, level: L, content: p.content, name: window.TD_ME || "" });
         const item = { code: x.code, title: x.title, theme: x.theme, level: x.level, at: Date.now() }; const all = [item].concat(recent()).slice(0, 3);
         try { localStorage.setItem("td-my-sessions", JSON.stringify(all)); } catch (e) { }
         $("ls-made").innerHTML = all.map(madeHtml).join(""); $("ls-pane").innerHTML = ""; $("ls-t-new").setAttribute("aria-pressed", "false");
@@ -275,7 +306,7 @@
     if (t.id === "lc-qgo") { window.open("meet/?" + new URLSearchParams({ room: "teacher-test", name: window.TD_ME || "Teacher Dario", role: "teacher" }), "_blank", "noopener"); return; }
     if (t.id === "lc-newcls") { editing = null; $("lc-formbox").innerHTML = formHtml(); $("lc-title").focus(); return; }
     if (t.id === "lc-cancel") { editing = null; $("lc-formbox").innerHTML = ""; return; }
-    if (t.dataset.lcPick) { const k = t.dataset.lcPick; document.querySelectorAll("#lc-who input").forEach(x => { x.checked = k === "all" ? true : k === "none" ? false : (x.dataset.lv.split(",").map(s => s.trim()).includes(k) ? true : x.checked); }); countWho(); return; }
+    if (t.dataset.lcPick) { const k = t.dataset.lcPick; document.querySelectorAll("#lc-who input").forEach(x => { x.checked = k === "all" ? true : k === "none" ? false : (x.dataset.lv.split(",").includes(k) ? true : x.checked); }); countWho(); return; }
     if (t.dataset.lcEdit) { const e2 = teacherClasses().find(x => x.c.id === t.dataset.lcEdit); if (!e2) return; editing = e2.c; $("lc-formbox").innerHTML = formHtml(e2.c, e2.who.map(w => w.id)); $("lc-formbox").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (t.dataset.lcDel) {
       if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = "Sure? · ¿Seguro?"; setTimeout(() => { if (t.isConnected) { t.dataset.sure = ""; t.textContent = "🗑️ Delete"; } }, 4000); return; }
@@ -295,7 +326,7 @@
     if (!at) { st.textContent = "Choose the date and time. · Elige fecha y hora."; return; }
     if (!who.length) { st.textContent = "Invite at least one student. · Invita al menos a un alumno."; return; }
     const cls = { id: editing ? editing.id : newId(), v: (editing ? (editing.v || 1) : 0) + 1, title, at, dur: +$("lc-dur").value || 60,
-      level: $("lc-level").value, theme: $("lc-theme").value.trim(), content: $("lc-content").value.trim().slice(0, 3000), leo: $("lc-leo").value || "call", by: window.TD_ME || "Teacher Dario" };
+      level: $("lc-level").value, theme: $("lc-theme").value.trim(), content: $("lc-content").value.trim().slice(0, 3000), leo: $("lc-leo").value || "call", wait: $("lc-wait").checked, by: window.TD_ME || "Teacher Dario" };
     const btn = $("lc-save"); btn.disabled = true; st.textContent = "Saving… · Guardando…";
     try { await writeClass(cls, who); editing = null; $("lc-formbox").innerHTML = ""; $("lc-list").innerHTML = teacherListHtml(); }
     catch (err) { st.textContent = "Could not save. Check your connection and try again. · No se pudo guardar."; btn.disabled = false; }

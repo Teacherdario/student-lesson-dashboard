@@ -155,8 +155,14 @@ async function findSession(env, code) {
 const EARLY = 15 * 60e3, LATE = 30 * 60e3;
 function cleanClass(c) {
   return { id: clean(c.id, 40), title: clean(c.title, 80), at: Number(c.at) || 0, dur: Math.max(10, Math.min(240, Number(c.dur) || 60)),
-    level: LEVELS.includes(c.level) ? c.level : "", theme: clean(c.theme, 160), content: String(c.content || "").slice(0, 3000), leo: ["call", "auto", "off"].includes(c.leo) ? c.leo : "call" };
+    level: LEVELS.includes(c.level) ? c.level : "", theme: clean(c.theme, 160), content: String(c.content || "").slice(0, 3000), leo: ["call", "auto", "off"].includes(c.leo) ? c.leo : "call", wait: c.wait !== false };
 }
+// Is a teacher in the room right now? (classes where students wait for the teacher to start)
+async function teacherIn(env, room) {
+  const j = await lkApi(env, "RoomService/ListParticipants", { room }, room).catch(() => null);
+  return !!(j && (j.participants || []).some(p => (p.attributes || {}).role === "teacher"));
+}
+const WAIT_EARLY = 60 * 60e3;
 const classRoom = id => "td-c-" + String(id).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
 
 const clean = (s, max) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
@@ -235,9 +241,15 @@ export default {
       else { const c = await invitedClass(env, idToken, user.sub, classId).catch(() => null); cls = c ? cleanClass(c) : null; }
       if (!cls) return json({ error: isTeacher ? "Open this class from your Live class page." : "You are not invited to this class. · No estás invitado a esta clase." }, 403, h);
       const now = Date.now();
-      if (!isTeacher && (now < cls.at - EARLY || now > cls.at + cls.dur * 60e3 + LATE))
-        return json({ error: now < cls.at ? "This class opens 15 minutes before it starts. · La clase se abre 15 minutos antes." : "This class has ended. · Esta clase ya terminó." }, 403, h);
       room = classRoom(cls.id);
+      if (!isTeacher) {
+        const early = cls.wait ? WAIT_EARLY : EARLY;
+        if (now > cls.at + cls.dur * 60e3 + LATE) return json({ error: "This class has ended. · Esta clase ya terminó." }, 403, h);
+        if (now < cls.at - early) return json({ error: cls.wait ? "This class hasn't started yet. · La clase aún no empieza." : "This class opens 15 minutes before it starts. · La clase se abre 15 minutos antes." }, 403, h);
+        // "Students enter when I start": only once the teacher is in the room.
+        if (cls.wait && b.action !== "leo" && !(await teacherIn(env, room)))
+          return json({ error: "Waiting for Teacher Dario to start the class… · Esperando a que el maestro inicie la clase…", waiting: true }, 409, h);
+      }
     } else {
       if (!isTeacher) return json({ error: "Join from your Live class page, where your teacher's invitations appear. · Entra desde tu página de clases en vivo." }, 403, h);
       room = "td-" + (clean(b.room, 48).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "class");
