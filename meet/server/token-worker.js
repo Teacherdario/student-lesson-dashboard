@@ -16,7 +16,14 @@
  * Requests (POST, Authorization: Bearer <Firebase ID token>):
  *   { classId, name, cls? }                 -> { token, url, room, cls }  join a planned class
  *   { room, name, level, theme }            -> { token, url, room }   quick room (teacher only)
- *   { action: "leo", classId | room, cls? } -> { ok, already }        send Leo into the room
+ *   { action: "leo", classId | code | room, cls? } -> { ok, already }  send Leo into the room
+ *   { action: "create", title, theme, level } -> { code }             a student (or teacher) opens a
+ *                                             practice session; classmates join with the code
+ *   { code, name }                          -> { token, url, room, cls }  join a practice session
+ *   { action: "sessions" }                  -> { sessions: [...] }     teacher: practice sessions open now
+ * Practice sessions are LiveKit rooms "td-s-CODE" whose metadata holds the title/theme/level;
+ * they close by themselves 15 minutes after everybody leaves. Set STUDENT_LEO = "off" to keep
+ * Leo out of student-made sessions (default: students may call him).
  * Planned classes live in each invited student's roster/{uid}.liveclasses (Firestore). For a
  * student, this server reads that list with the student's own login, so only invited students
  * get in, only inside the class time window, and the level/theme/content come from the
@@ -58,7 +65,8 @@ async function verifyFirebase(idToken, project) {
 /* ---------- Call Leo: explicit agent dispatch (LiveKit server API) ---------- */
 async function lkApi(env, method, body, room) {
   const now = Math.floor(Date.now() / 1000);
-  const admin = await sign(env, { iss: env.LIVEKIT_API_KEY, sub: "td-token-server", nbf: now - 10, exp: now + 60, video: { roomAdmin: true, room } });
+  const video = room ? { roomAdmin: true, room, roomCreate: true, roomList: true } : { roomCreate: true, roomList: true };
+  const admin = await sign(env, { iss: env.LIVEKIT_API_KEY, sub: "td-token-server", nbf: now - 10, exp: now + 60, video });
   const host = String(env.LIVEKIT_URL).replace(/^ws/, "http").replace(/\/+$/, "");
   const r = await fetch(host + "/twirp/livekit." + method, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + admin }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -117,6 +125,20 @@ async function invitedClass(env, idToken, uid, classId) {
   const list = fsVal((d.fields || {}).liveclasses) || [];
   return list.find(c => c && c.id === classId) || null;
 }
+/* ---------- practice sessions made by students ---------- */
+const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newCode = () => { const b = crypto.getRandomValues(new Uint8Array(6)); return [...b].map(x => CODE_ABC[x % CODE_ABC.length]).join(""); };
+const cleanCode = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+const sessionRoom = code => "td-s-" + code.toLowerCase();
+async function findSession(env, code) {
+  const room = sessionRoom(code);
+  const j = await lkApi(env, "RoomService/ListRooms", { names: [room] }, null);
+  const r = (j.rooms || [])[0];
+  if (!r) return null;
+  let m = {}; try { m = JSON.parse(r.metadata || "{}"); } catch (e) { }
+  return { room, code, title: clean(m.title, 80) || "Practice session", theme: clean(m.theme, 160), level: LEVELS.includes(m.level) ? m.level : "", by: clean(m.by, 40), at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
+}
+
 const EARLY = 15 * 60e3, LATE = 30 * 60e3;
 function cleanClass(c) {
   return { id: clean(c.id, 40), title: clean(c.title, 80), at: Number(c.at) || 0, dur: Math.max(10, Math.min(240, Number(c.dur) || 60)),
@@ -143,8 +165,35 @@ export default {
     const role = isTeacher ? "teacher" : "student";
 
     // ---- which room, and with which plan ----
-    let room, cls = null;
-    if (b.classId) {
+    // ---- practice sessions ----
+    if (b.action === "create") {
+      const meta = { title: clean(b.title, 80) || "Practice session", theme: clean(b.theme, 160), level: LEVELS.includes(b.level) ? b.level : "", by: clean(b.name, 40) || (user.email || "").split("@")[0], uid: user.sub, at: Date.now() };
+      for (let i = 0; i < 3; i++) {
+        const code = newCode();
+        if (await findSession(env, code).catch(() => null)) continue;
+        try { await lkApi(env, "RoomService/CreateRoom", { name: sessionRoom(code), emptyTimeout: 900, departureTimeout: 300, maxParticipants: 10, metadata: JSON.stringify(meta) }, sessionRoom(code)); }
+        catch (e) { return json({ error: "Could not create the session: " + e.message }, 502, h); }
+        return json({ code, ...meta, uid: undefined }, 200, h);
+      }
+      return json({ error: "Try again." }, 503, h);
+    }
+    if (b.action === "sessions") {
+      if (!isTeacher) return json({ error: "Not allowed" }, 403, h);
+      const j = await lkApi(env, "RoomService/ListRooms", {}, null).catch(() => ({ rooms: [] }));
+      const sessions = (j.rooms || []).filter(r => String(r.name).startsWith("td-s-")).map(r => {
+        let m = {}; try { m = JSON.parse(r.metadata || "{}"); } catch (e) { }
+        return { code: String(r.name).slice(5).toUpperCase(), title: m.title || "Practice session", theme: m.theme || "", level: m.level || "", by: m.by || "", at: Number(m.at) || 0, people: Number(r.numParticipants ?? r.num_participants ?? 0) };
+      });
+      return json({ sessions }, 200, h);
+    }
+
+    let room, cls = null, sess = null;
+    if (b.code) {
+      const code = cleanCode(b.code);
+      sess = code.length >= 4 ? await findSession(env, code).catch(() => null) : null;
+      if (!sess) return json({ error: "No open session with that code. It closes 15 minutes after everybody leaves. · No hay una sesión abierta con ese código." }, 404, h);
+      room = sess.room;
+    } else if (b.classId) {
       const classId = clean(b.classId, 40);
       if (isTeacher) cls = b.cls && b.cls.id === classId ? cleanClass(b.cls) : null;
       else { const c = await invitedClass(env, idToken, user.sub, classId).catch(() => null); cls = c ? cleanClass(c) : null; }
@@ -160,15 +209,18 @@ export default {
 
     if (b.action === "leo") {
       if (cls && cls.leo === "off" && !isTeacher) return json({ error: "Leo is not part of this class. · Leo no está en esta clase." }, 403, h);
-      const meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content } : {};
+      if (sess && String(env.STUDENT_LEO || "on").toLowerCase() === "off" && !isTeacher) return json({ error: "Leo is only available in classes with Teacher Dario. · Leo solo está en las clases con Teacher Dario." }, 403, h);
+      const meta = cls ? { title: cls.title, level: cls.level, theme: cls.theme, content: cls.content } : sess ? { title: sess.title, level: sess.level, theme: sess.theme, content: "" } : {};
       try { return json(await callLeo(env, room, meta), 200, h); }
       catch (e) { return json({ error: "Leo could not join: " + e.message }, 502, h); }
     }
     const name = clean(b.name, 40) || (user.email || "Student").split("@")[0];
-    const level = cls ? cls.level : (LEVELS.includes(b.level) ? b.level : "");
-    const theme = cls ? cls.theme : clean(b.theme, 160);
+    const level = cls ? cls.level : sess ? sess.level : (LEVELS.includes(b.level) ? b.level : "");
+    const theme = cls ? cls.theme : sess ? sess.theme : clean(b.theme, 160);
     const token = await livekitToken(env, { identity: user.sub, name, room, attributes: { level, theme, role } });
-    const pub = cls ? { id: cls.id, title: cls.title, at: cls.at, dur: cls.dur, level: cls.level, theme: cls.theme, leo: cls.leo } : null;
+    const studentLeo = String(env.STUDENT_LEO || "on").toLowerCase() === "off" ? "off" : "call";
+    const pub = cls ? { id: cls.id, title: cls.title, at: cls.at, dur: cls.dur, level: cls.level, theme: cls.theme, leo: cls.leo }
+      : sess ? { code: sess.code, title: sess.title, level: sess.level, theme: sess.theme, by: sess.by, leo: studentLeo } : null;
     return json({ token, url: env.LIVEKIT_URL, room, cls: pub, role }, 200, h);
   },
 };

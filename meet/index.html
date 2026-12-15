@@ -44,7 +44,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
 #call.on{display:flex}
 .top{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
 .top b{font-size:16px}.pill{font-size:12px;line-height:16px;font-weight:600;background:#ffffff1a;border-radius:99px;padding:4px 10px}
-.pill.lat{background:#1f9d5533;color:#9ff0c0}
+.pill.inv{border:0;cursor:pointer;background:#ffb21c;color:#0b1220;font-family:inherit}.pill.lat{background:#1f9d5533;color:#9ff0c0}
 .main{flex:1;display:grid;grid-template-columns:1fr 320px;gap:12px;padding:0 16px 12px;min-height:0}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-content:start}
 .tile{position:relative;aspect-ratio:16/10;border-radius:16px;background:#16213a;overflow:hidden;display:grid;place-items:center;outline:3px solid transparent;transition:outline-color .3s var(--ease)}
@@ -98,7 +98,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16
 </main>
 
 <section id="call" aria-label="Live class">
-  <div class="top"><b id="croom">Class</b><span class="pill" id="cstate">Connecting…</span><span class="pill lat" id="clat" hidden></span></div>
+  <div class="top"><b id="croom">Class</b><span class="pill" id="cstate">Connecting…</span><span class="pill lat" id="clat" hidden></span><button type="button" class="pill inv" id="cinv" hidden>🔗 Invite · Invitar</button></div>
   <div class="main">
     <div class="grid" id="grid"></div>
     <div class="caps" id="caps" aria-live="polite"><h3>Live captions · Subtítulos</h3></div>
@@ -129,6 +129,7 @@ let USER = null, room = null, preview = null;
 /* Planned class (from the dashboard): the token server checks the invitation and uses the
    teacher's plan, so here the room, level and theme are only shown, not editable. */
 const CLASSID = q.get("class") || "";
+const CODE = (q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 let CLS = null; try { const c = JSON.parse(localStorage.getItem("td-meet-cls") || "null"); if (c && c.id === CLASSID) CLS = c; } catch (e) { }
 const LEOMODE = (CLS && CLS.leo) || q.get("leo") || "call";
 if (CLASSID) {
@@ -137,6 +138,11 @@ if (CLASSID) {
   $("cinfo").innerHTML = `<b>${esc(title)}</b>${at ? "📅 " + esc(new Date(at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "<br>" : ""}${theme ? "📚 " + esc(theme) + "<br>" : ""}${lv ? "Level " + esc(lv) : ""}`;
   if (LEOMODE === "off" && q.get("role") !== "teacher") $("tleo").hidden = true;
   if (LEOMODE === "auto") { $("tleo").hidden = true; $("tleo").setAttribute("aria-pressed", "true"); }
+}
+if (CODE) {
+  const title = q.get("title") || "Practice session", theme = q.get("theme") || "";
+  $("cinfo").hidden = false; $("froom").hidden = true; $("fplan").hidden = true;
+  $("cinfo").innerHTML = `<b>${esc(title)}</b>🔑 Code · Código: <strong>${esc(CODE)}</strong><br>${theme ? "📚 " + esc(theme) : ""}`;
 }
 $("room").value = q.get("room") || localStorage.getItem("td-meet-room") || "class";
 $("name").value = q.get("name") || localStorage.getItem("td-meet-name") || "";
@@ -158,12 +164,12 @@ $("jform").addEventListener("submit", async e => { e.preventDefault(); const err
   if (!CFG.tokenUrl) { err.textContent = "The live room is not set up yet. Ask Teacher Dario. · La sala aún no está configurada."; return; }
   if (!USER) { err.textContent = "Sign in to the dashboard first. · Inicia sesión primero."; return; }
   const name = $("name").value.trim(), roomName = $("room").value.trim();
-  if (!name || (!roomName && !CLASSID)) { err.textContent = "Write the room and your name. · Escribe la sala y tu nombre."; return; }
-  if (!CLASSID) localStorage.setItem("td-meet-room", roomName); localStorage.setItem("td-meet-leo", $("tleo").getAttribute("aria-pressed") === "true" ? "1" : "0"); localStorage.setItem("td-meet-name", name); localStorage.setItem("td-meet-level", $("level").value);
+  if (!name || (!roomName && !CLASSID && !CODE)) { err.textContent = "Write the room and your name. · Escribe la sala y tu nombre."; return; }
+  if (!CLASSID && !CODE) localStorage.setItem("td-meet-room", roomName); localStorage.setItem("td-meet-leo", $("tleo").getAttribute("aria-pressed") === "true" ? "1" : "0"); localStorage.setItem("td-meet-name", name); localStorage.setItem("td-meet-level", $("level").value);
   const btn = $("jbtn"); btn.disabled = true; btn.textContent = "Joining… · Entrando…";
   try {
     const idToken = await USER.getIdToken();
-    const r = await fetch(CFG.tokenUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken }, body: JSON.stringify(CLASSID ? { classId: CLASSID, cls: CLS, name } : { room: roomName, name, level: $("level").value, theme: $("theme").value.trim() }) });
+    const r = await fetch(CFG.tokenUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken }, body: JSON.stringify(CODE ? { code: CODE, name } : CLASSID ? { classId: CLASSID, cls: CLS, name } : { room: roomName, name, level: $("level").value, theme: $("theme").value.trim() }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Could not get a join token.");
     ROOMNAME = roomName; ROLE = j.role || "student"; if (j.cls) { CLS = Object.assign({}, CLS || {}, j.cls); }
@@ -181,13 +187,13 @@ async function api(body) {
 }
 /* Leo on demand: he only joins when someone calls him, so the free AI minutes last longer. */
 let ROOMNAME = "", ROLE = "student", leoBusy = false;
-const leoAllowed = () => ROLE === "teacher" || !(CLASSID && ((CLS && CLS.leo) || LEOMODE) === "off");
+const leoAllowed = () => ROLE === "teacher" || !((CLS && CLS.leo) === "off" || (CLASSID && LEOMODE === "off"));
 const leoHere = () => room && [...room.remoteParticipants.values()].some(p => isAgent(p));
 function leoBtn() { const b = $("bleo"), here = leoHere(); b.hidden = !leoAllowed(); b.classList.toggle("on", here);
   b.querySelector("span").textContent = leoBusy ? (here ? "Leaving…" : "Calling…") : here ? "Leo, leave" : "Call Leo";
   b.setAttribute("aria-label", here ? "Ask Leo to leave" : "Call Leo, the AI assistant"); b.disabled = leoBusy; }
 async function callLeo() { if (leoBusy || leoHere()) return; leoBusy = true; leoBtn();
-  try { await api(CLASSID ? { action: "leo", classId: CLASSID, cls: CLS } : { action: "leo", room: ROOMNAME }); setTimeout(() => { if (!leoHere()) { leoBusy = false; leoBtn(); } }, 20000); }
+  try { await api(CODE ? { action: "leo", code: CODE } : CLASSID ? { action: "leo", classId: CLASSID, cls: CLS } : { action: "leo", room: ROOMNAME }); setTimeout(() => { if (!leoHere()) { leoBusy = false; leoBtn(); } }, 20000); }
   catch (e) { leoBusy = false; leoBtn(); caption("sys-" + Date.now(), "System", String(e.message || e), false, true); } }
 async function dismissLeo() { if (leoBusy || !leoHere()) return; leoBusy = true; leoBtn();
   try { await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ action: "leave" })), { reliable: true, topic: "td-leo" }); } catch (e) { leoBusy = false; }
@@ -214,6 +220,7 @@ function caption(id, who, text, mine, final) { let c = document.getElementById("
 
 async function enterCall(j, name) {
   stopPreview(); $("join").style.display = "none"; $("call").classList.add("on"); $("croom").textContent = (j.cls && j.cls.title) || j.room.replace(/^td-/, "");
+  if (CODE) { $("cinv").hidden = false; $("cinv").textContent = "🔗 " + CODE + " · Invite"; }
   room = new LK.Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const all = () => [room.localParticipant, ...room.remoteParticipants.values()];
   room.on(LK.RoomEvent.TrackSubscribed, (track, pub, p) => { if (track.kind === "audio") { const a = track.attach(); a.hidden = true; document.body.appendChild(a); } renderVideo(p); })
@@ -247,6 +254,12 @@ async function enterCall(j, name) {
 async function leave(fromServer) { if (room && !fromServer) await room.disconnect(); room = null; leoBusy = false; $("call").classList.remove("on"); $("grid").innerHTML = ""; $("caps").innerHTML = "<h3>Live captions · Subtítulos</h3>"; $("join").style.display = ""; const b = $("jbtn"); b.disabled = false; b.textContent = "Join · Entrar"; startPreview(); }
 $("bmic").addEventListener("click", async e => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; await room?.localParticipant.setMicrophoneEnabled(on); b.setAttribute("aria-pressed", String(on)); });
 $("bcam").addEventListener("click", async e => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; await room?.localParticipant.setCameraEnabled(on); b.setAttribute("aria-pressed", String(on)); renderVideo(room.localParticipant); });
+$("cinv").addEventListener("click", async () => {
+  const link = location.origin + location.pathname + "?code=" + CODE + "&title=" + encodeURIComponent((CLS && CLS.title) || q.get("title") || "") + "&theme=" + encodeURIComponent((CLS && CLS.theme) || q.get("theme") || "");
+  const text = "Join my English practice session · Únete a mi sesión de práctica: code " + CODE + "\n" + link;
+  try { if (navigator.share) { await navigator.share({ title: "Practice session " + CODE, text }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(text); $("cinv").textContent = "✓ Link copied · Copiado"; setTimeout(() => $("cinv").textContent = "🔗 " + CODE + " · Invite", 2500); } catch (e) { caption("sys-inv", "Code", CODE, false, true); }
+});
 $("bleave").addEventListener("click", () => leave(false));
 window.TD_MEET_DEBUG = { LK, get room() { return room; } };
 </script>

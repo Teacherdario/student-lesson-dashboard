@@ -42,6 +42,55 @@
 #v-liveclass summary{cursor:pointer}`;
   document.head.appendChild(css);
 
+  /* ---------------- token server (address in meet/config.js) ---------------- */
+  let cfgP = null;
+  function cfg() {
+    if (window.TD_MEET) return Promise.resolve(window.TD_MEET);
+    return cfgP || (cfgP = new Promise(res => { const sc = document.createElement("script"); sc.src = "meet/config.js?t=" + Date.now(); sc.onload = () => res(window.TD_MEET || {}); sc.onerror = () => res({}); document.head.appendChild(sc); }));
+  }
+  async function api(body) {
+    const c = await cfg(); if (!c.tokenUrl) throw new Error("Live sessions are not set up yet. · Las sesiones aún no están configuradas.");
+    const idToken = await FB().auth.currentUser.getIdToken();
+    const r = await fetch(c.tokenUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Request failed"); return j;
+  }
+  const sessUrl = x => "meet/?" + new URLSearchParams({ code: x.code, title: x.title || "", theme: x.theme || "", name: window.TD_ME || "" }).toString();
+  const shareText = x => `Join my English practice session · Únete a mi sesión de práctica 🎥\n${x.title || ""}\nCode · Código: ${x.code}\n${new URL(sessUrl({ code: x.code, title: x.title, theme: x.theme }), location.href).href.replace(/&name=[^&]*/, "")}`;
+  const recent = () => { try { return (JSON.parse(localStorage.getItem("td-my-sessions") || "[]") || []).filter(x => Date.now() - x.at < 6 * 3600e3); } catch (e) { return []; } };
+  function sessionCardHtml() {
+    const lv = lvl(), th = themeNow(localStorage.getItem("td-last-view") || "course"), mine = recent();
+    return `<div class="card" id="lc-sess"><h2 style="margin:0 0 6px">👥 Practice session · Sesión de práctica</h2>
+      <p class="sub" style="margin:0 0 10px">Make your own video session, send the code to classmates and practice together. You can call Leo to help. · Crea tu sesión, comparte el código y practiquen juntos.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
+        <label class="field"><span class="flabel">Title · Título</span><input id="ls-title" maxlength="80" value="Practice with friends"></label>
+        <label class="field"><span class="flabel">Level · Nivel</span><select id="ls-level"><option value="">Mixed · Mixto</option>${LV.map(l => `<option${l === lv ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
+      <label class="field" style="margin-top:12px"><span class="flabel">Theme · Tema</span><input id="ls-theme" list="lc-themes2" maxlength="160" value="${esc(th)}"><datalist id="lc-themes2">${themeOptions()}</datalist></label>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn primary" id="ls-new">➕ Create session · Crear sesión</button></div>
+      <p id="ls-st" class="sub" role="status" style="min-height:20px;margin:8px 0 0"></p>
+      <div id="ls-made">${mine.map(madeHtml).join("")}</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+      <form id="ls-join" class="row" novalidate><label class="field" style="flex:1;min-width:160px"><span class="flabel">Have a code? · ¿Tienes un código?</span><input id="ls-code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="K7P2QX" style="text-transform:uppercase;letter-spacing:.15em"></label>
+        <button type="submit" class="btn primary" style="align-self:flex-end">🎥 Join · Entrar</button></form>
+      <p id="ls-jst" class="sub" role="status" style="min-height:20px;margin:6px 0 0"></p></div>`;
+  }
+  function madeHtml(x) {
+    return `<div class="card" style="margin-top:10px;background:#eef4ff;border-color:#c9d9f5"><b>${esc(x.title)}</b>
+      <p style="margin:4px 0;font-size:1.4rem;letter-spacing:.2em;font-weight:700">🔑 ${esc(x.code)}</p>
+      <div class="row"><a class="btn primary" href="${esc(sessUrl(x))}" target="_blank" rel="noopener">🎥 Join · Entrar</a>
+        <a class="btn" href="https://wa.me/?text=${encodeURIComponent(shareText(x))}" target="_blank" rel="noopener">💬 WhatsApp</a>
+        <button type="button" class="btn" data-ls-copy="${esc(x.code)}">📋 Copy link · Copiar</button></div>
+      <p class="sub" style="margin:6px 0 0">The session closes 15 minutes after everybody leaves. · Se cierra 15 min después de que todos salen.</p></div>`;
+  }
+  function teacherSessHtml(list, err) {
+    const rows = (list || []).map(x => `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
+      <span><b>${esc(x.title)}</b> · 🔑 ${esc(x.code)} · ${esc(x.by || "?")} · ${x.people} online${x.theme ? `<br><span class="sub">📚 ${esc(x.theme)}</span>` : ""}</span>
+      <a class="btn" href="${esc(sessUrl(x))}" target="_blank" rel="noopener">👀 Join</a></div>`).join("");
+    return `<div class="card" id="lc-tsess"><div class="row" style="justify-content:space-between"><h2 style="margin:0">👥 Student sessions now · Sesiones de alumnos</h2><button type="button" class="btn" id="lc-tsess-r">🔄 Refresh</button></div>
+      <p class="sub" style="margin:6px 0">Practice sessions your students opened. You can drop in.</p>${err ? `<p class="sub">${esc(err)}</p>` : rows || `<p class="sub">No student sessions open right now.</p>`}</div>`;
+  }
+  async function loadTeacherSess() { const el = $("lc-tsess"); if (!el) return;
+    try { const j = await api({ action: "sessions" }); el.outerHTML = teacherSessHtml(j.sessions); } catch (e) { el.outerHTML = teacherSessHtml([], e.message); } }
+
   /* ---------------- data ---------------- */
   let ROSTER = [];      // teacher: [{id,name,level,role,liveclasses}]
   let MYCLASSES = [];   // student
@@ -83,7 +132,8 @@
         ${s.open ? "" : `<span class="sub">${s.ended ? "" : "Opens 15 min before · Se abre 15 min antes"}</span>`}</div></div>`; }).join("");
     return `<div class="card" style="max-width:760px"><h1 style="margin:0 0 8px">🎥 Live class · Clase en vivo</h1>
       <p class="sub">Video classes with Teacher Dario. In some classes you can press <b>🤖 Call Leo</b>, the AI assistant, to practice speaking. · Clases en video con Teacher Dario.</p></div>
-      <div id="lc-list" style="display:grid;gap:12px;max-width:760px;margin-top:12px">${cards || `<div class="card"><b>No classes yet · Aún no tienes clases</b><p class="sub" style="margin:6px 0 0">When Teacher Dario invites you to a live class, it will appear here with the day and time. · Cuando Teacher Dario te invite, aparecerá aquí.</p></div>`}</div>`;
+      <div id="lc-list" style="display:grid;gap:12px;max-width:760px;margin-top:12px">${cards || `<div class="card"><b>No classes yet · Aún no tienes clases</b><p class="sub" style="margin:6px 0 0">When Teacher Dario invites you to a live class, it will appear here with the day and time. · Cuando Teacher Dario te invite, aparecerá aquí.</p></div>`}</div>
+      <div style="max-width:760px;margin-top:12px">${sessionCardHtml()}</div>`;
   }
 
   /* ---------------- teacher view ---------------- */
@@ -151,6 +201,7 @@
         <p class="sub" style="margin:0">Plan a class, choose the theme and content Leo will use, and invite students. Only invited students can enter, from 15 minutes before the start until 30 minutes after the end.</p></div>
       <h2 style="margin:8px 0 0">📅 Your classes · Tus clases</h2>
       <div id="lc-list" style="display:grid;gap:12px">${teacherListHtml()}</div>
+      ${teacherSessHtml([], "Loading… · Cargando…")}
       ${formHtml()}${quickHtml()}</div>`;
   }
 
@@ -163,16 +214,17 @@
     loadedFor = key;
     if (window.TD_TEACHER) {
       el.innerHTML = `<div class="card">Loading… · Cargando…</div>`;
-      loadRoster().then(() => { if (curView() === "liveclass") el.innerHTML = teacherHtml(); }).catch(() => { el.innerHTML = `<div class="card">Could not load the class list. Check your connection.</div>`; });
+      loadRoster().then(() => { if (curView() === "liveclass") { el.innerHTML = teacherHtml(); loadTeacherSess(); } }).catch(() => { el.innerHTML = `<div class="card">Could not load the class list. Check your connection.</div>`; });
     } else {
       el.innerHTML = studentHtml();
       if (unsub) unsub();
+      const listOnly = () => { const l = $("lc-list"); if (!l) { el.innerHTML = studentHtml(); return; } const tmp = document.createElement("div"); tmp.innerHTML = studentHtml(); l.replaceWith(tmp.querySelector("#lc-list")); };
       const { db, doc, onSnapshot } = FB(); const uid = FB().auth.currentUser.uid;
-      unsub = onSnapshot(doc(db, "roster", uid), s => { const v = s.exists() ? s.data() : {}; MYCLASSES = Array.isArray(v.liveclasses) ? v.liveclasses : []; if (curView() === "liveclass") el.innerHTML = studentHtml(); }, () => { });
+      unsub = onSnapshot(doc(db, "roster", uid), s => { const v = s.exists() ? s.data() : {}; MYCLASSES = Array.isArray(v.liveclasses) ? v.liveclasses : []; if (curView() === "liveclass") listOnly(); }, () => { });
     }
   }
   const refreshList = () => { const l = $("lc-list"); if (l) l.innerHTML = window.TD_TEACHER ? teacherListHtml() : studentHtml(); };
-  setInterval(() => { if (curView() === "liveclass" && !window.TD_TEACHER) { const el = $("v-liveclass"); if (el && MYCLASSES.length) el.innerHTML = studentHtml(); } else if (curView() === "liveclass") { const l = $("lc-list"); if (l && !document.activeElement?.closest?.("#lc-list")) l.innerHTML = teacherListHtml(); } }, 60e3);
+  setInterval(() => { if (curView() === "liveclass" && !window.TD_TEACHER) { const l = $("lc-list"); if (l && MYCLASSES.length) { const tmp = document.createElement("div"); tmp.innerHTML = studentHtml(); l.replaceWith(tmp.querySelector("#lc-list")); } } else if (curView() === "liveclass") { const l = $("lc-list"); if (l && !document.activeElement?.closest?.("#lc-list")) l.innerHTML = teacherListHtml(); } }, 60e3);
 
   function fillForm(c, whoIds) {
     $("lc-title").value = c.title || ""; $("lc-at").value = localInput(c.at); $("lc-dur").value = c.dur || 60; $("lc-level").value = c.level || "";
@@ -186,6 +238,18 @@
 
   document.addEventListener("click", async e => {
     const t = e.target.closest && e.target.closest("button,a"); if (!t) return;
+    if (t.id === "lc-tsess-r") { loadTeacherSess(); return; }
+    if (t.dataset.lsCopy) { const x = recent().find(r => r.code === t.dataset.lsCopy); if (!x) return;
+      try { await navigator.clipboard.writeText(shareText(x)); t.textContent = "✓ Copied · Copiado"; } catch (err) { t.textContent = x.code; } setTimeout(() => { if (t.isConnected) t.textContent = "📋 Copy link · Copiar"; }, 2500); return; }
+    if (t.id === "ls-new") {
+      const st = $("ls-st"); t.disabled = true; st.textContent = "Creating… · Creando…";
+      try { const x = await api({ action: "create", title: $("ls-title").value.trim() || "Practice session", theme: $("ls-theme").value.trim(), level: $("ls-level").value, name: window.TD_ME || "" });
+        const item = { code: x.code, title: x.title, theme: x.theme, at: Date.now() }; const all = [item].concat(recent()).slice(0, 5);
+        try { localStorage.setItem("td-my-sessions", JSON.stringify(all)); } catch (e) { }
+        $("ls-made").innerHTML = all.map(madeHtml).join(""); st.textContent = "✓ Session ready. Send the code to your classmates, then join. · Sesión lista.";
+      } catch (err) { st.textContent = String(err.message || err); }
+      t.disabled = false; return;
+    }
     if (t.id === "lc-qgo") {
       const p = new URLSearchParams({ room: $("lc-qroom").value.trim() || "teacher-test", level: $("lc-qlevel").value, theme: $("lc-qtheme").value.trim(), name: window.TD_ME || "", role: "teacher" });
       window.open("meet/?" + p.toString(), "_blank", "noopener"); return;
@@ -201,6 +265,10 @@
     }
   });
   document.addEventListener("submit", async e => {
+    if (e.target.id === "ls-join") { e.preventDefault();
+      const code = $("ls-code").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); const st = $("ls-jst");
+      if (code.length < 4) { st.textContent = "Write the code your classmate sent you. · Escribe el código."; $("ls-code").focus(); return; }
+      window.open(sessUrl({ code }), "_blank", "noopener"); st.textContent = ""; return; }
     if (e.target.id !== "lc-form") return; e.preventDefault();
     const st = $("lc-st"), title = $("lc-title").value.trim(), at = new Date($("lc-at").value).getTime();
     const who = [...document.querySelectorAll("#lc-who input:checked")].map(x => x.value);

@@ -32,6 +32,7 @@ Media: LiveKit Cloud. Voice pipeline: Deepgram Nova‑3 multilingual STT → Gem
      - `FIREBASE_PROJECT` = `teacher-dario`
      - `AGENT_NAME` = `teacher-dario`
      - `TEACHER_EMAILS` = `teacher@students.peldano.app` (comma-separated; only these accounts join as teacher)
+     - optional `STUDENT_LEO` = `off` (Leo only in your classes)
    - **Secrets** (type: Secret):
      - `LIVEKIT_API_KEY`
      - `LIVEKIT_API_SECRET`
@@ -69,6 +70,12 @@ Put the Worker address in `meet/config.js` → `tokenUrl: "https://td-meet-token
 - Students see their invitations in **Live class** and the **Join** button opens 15 minutes before the start and closes 30 minutes after the end.
 - The token server checks every join. A student must be on that class's list (it reads the student's own `roster/{uid}.liveclasses` with the student's login), the time must be inside the window, and the level, theme and content come from your plan, not from the page.
 - Students can't open free rooms. The teacher's **Quick room** is for testing.
+
+## Practice sessions made by students
+- In **Live class**, a student can create a practice session (title, level, theme) and gets a 6-letter code. They share it on WhatsApp or by link, and classmates join with the code.
+- The session is a LiveKit room that closes by itself 15 minutes after everyone leaves. Up to 10 people can join.
+- Your **Live class** page shows **Student sessions now**, so you can drop in.
+- Leo can be called in student sessions, and he uses the same free monthly credits. To keep him only for your classes, add the variable `STUDENT_LEO` = `off` to the Worker.
 
 ## How level and theme reach Leo
 - Dashboard → `meet/?level=TD_LEVEL&theme=<last section>`. The teacher can change both on the join screen.
