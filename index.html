@@ -1353,6 +1353,20 @@ body.onelevel .fl[aria-label="Filter by CEFR level"]{display:none}
 .secb{display:grid;grid-template-columns:9rem 1fr 4.5rem;gap:8px;align-items:center;margin:4px 0;font-size:.9rem}.secb .mbar{margin:0}
 .gate-logo{display:block;width:150px;height:150px;margin:0 auto 6px;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 #gate h1{text-align:center}
+.gx-seg{align-items:center}.gx-rocket{flex:0 0 auto;display:inline-flex;animation:gxBob 2.4s ease-in-out infinite;transform-origin:50% 70%}
+.gx-rocket .gx-fl,.gx-rocket .gx-fl2{transform-origin:50% 0;transform:scaleY(.25);opacity:.85;animation:gxFl .25s ease-in-out infinite alternate}
+@keyframes gxBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+@keyframes gxFl{to{transform:scaleY(.4)}}
+.gx-fly{position:fixed;z-index:9999;pointer-events:none;will-change:transform}
+.gx-fly svg{overflow:visible}
+.gx-fly .gx-fl,.gx-fly .gx-fl2{animation:gxFlB .12s ease-in-out infinite alternate}
+@keyframes gxFlB{from{transform:scaleY(1)}to{transform:scaleY(1.35)}}
+.gx-fly.go{animation:gxShake .35s linear,gxUp 1.05s cubic-bezier(.55,0,.85,.35) .35s forwards}
+@keyframes gxShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-2px)}40%{transform:translateX(2px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+@keyframes gxUp{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-120vh) scale(1.4)}}
+.gx-puff{position:fixed;z-index:9998;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.85);pointer-events:none;animation:gxPuff .9s ease-out forwards}
+@keyframes gxPuff{from{transform:translate(0,0) scale(.4);opacity:.9}to{transform:translate(var(--dx),var(--dy)) scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gx-rocket,.gx-rocket .gx-fl,.gx-rocket .gx-fl2{animation:none}.gx-fly.go{animation:gxFade .5s forwards}@keyframes gxFade{to{opacity:0}}}
 </style>
 <div id="gate"><div class="gx-bg" aria-hidden="true"><i class="gx-orb o1"></i><i class="gx-orb o2"></i><i class="gx-orb o3"></i></div>
 <div class="gx-card">
@@ -1363,7 +1377,7 @@ body.onelevel .fl[aria-label="Filter by CEFR level"]{display:none}
  </aside>
  <form id="gate-form" novalidate>
   <div class="gx-row"><h1>Sign in <span>· Entrar</span></h1></div>
-  <div class="gx-row"><div class="seg sm gx-seg" role="group" aria-label="Who is signing in"><button class="chip" type="button" id="g-st" aria-pressed="true">🎓 Student</button><button class="chip" type="button" id="g-te" aria-pressed="false">👩‍🏫 Teacher</button></div></div>
+  <div class="gx-row"><div class="seg sm gx-seg" role="group" aria-label="Who is signing in"><button class="chip" type="button" id="g-st" aria-pressed="true">🎓 Student</button><span class="gx-rocket" id="g-rocket" aria-hidden="true"><svg viewBox="0 0 40 64" width="30" height="48"><path d="M20 2C29 10 32 22 31 36H9C8 22 11 10 20 2Z" fill="#fff" stroke="#1f4e9c" stroke-width="2"/><circle cx="20" cy="22" r="5" fill="#7ec3ff" stroke="#1f4e9c" stroke-width="2"/><path d="M9 30L2 42L9 40Z" fill="#e8453c" stroke="#1f4e9c" stroke-width="2" stroke-linejoin="round"/><path d="M31 30L38 42L31 40Z" fill="#e8453c" stroke="#1f4e9c" stroke-width="2" stroke-linejoin="round"/><rect x="14" y="36" width="12" height="5" rx="2" fill="#1f4e9c"/><path class="gx-fl" d="M14 42Q20 62 26 42Z" fill="#ffb020"/><path class="gx-fl2" d="M17 42Q20 54 23 42Z" fill="#ff6a00"/></svg></span><button class="chip" type="button" id="g-te" aria-pressed="false">👩‍🏫 Teacher</button></div></div>
   <div class="gx-row"><p class="sub" id="g-hint">Use the username and password your teacher gave you.</p></div>
   <div class="gx-row field gx-f" id="g-userwrap"><span class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></span><label for="g-user">Username · Usuario</label><input id="g-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
   <div class="gx-row field gx-f"><span class="gx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><label for="g-pass">Password · Contraseña</label><div class="pwrap"><input id="g-pass" name="password" type="password" autocomplete="current-password"><button type="button" id="g-eye" aria-label="Show password">SHOW</button></div></div>
@@ -1477,6 +1491,12 @@ const localSave=window.save;
 async function push(){if(!uid||!ready||window.TD_DEMO)return;try{await setDoc(doc(db,"students",uid),{name:auth.currentUser.email.split("@")[0],updated:Date.now(),seen:Date.now(),state:JSON.stringify(S)},{merge:true});}catch(e){console.warn("Could not save to the cloud",e);}}
 window.save=function(){localSave();if(!uid||!ready)return;clearTimeout(timer);timer=setTimeout(push,1500);};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearTimeout(timer);push();}});
+function gxLaunch(){return new Promise(res=>{const r=$id("g-rocket");if(!r||r.offsetParent===null){res();return;}
+  const b=r.getBoundingClientRect(),f=r.cloneNode(true);f.removeAttribute("id");f.className="gx-fly";f.style.left=b.left+"px";f.style.top=b.top+"px";document.body.appendChild(f);r.style.visibility="hidden";
+  const red=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!red)for(let i=0;i<9;i++){const p=document.createElement("i");p.className="gx-puff";p.style.left=(b.left+b.width/2-9)+"px";p.style.top=(b.bottom-6)+"px";p.style.setProperty("--dx",(Math.random()*60-30)+"px");p.style.setProperty("--dy",(Math.random()*18+4)+"px");p.style.animationDelay=(0.2+i*0.04)+"s";document.body.appendChild(p);setTimeout(()=>p.remove(),1600);}
+  requestAnimationFrame(()=>f.classList.add("go"));
+  setTimeout(()=>{res();setTimeout(()=>{f.remove();r.style.visibility="";},400);},red?500:1300);});}
 function who(t){asTeacher=t;$id("g-st").setAttribute("aria-pressed",String(!t));$id("g-te").setAttribute("aria-pressed",String(t));$id("g-userwrap").hidden=t;$id("g-hint").textContent=t?"Teacher: type your teacher password.":"Use the username and password your teacher gave you.";$id("g-err").textContent="";}
 $id("g-st").addEventListener("click",()=>who(false));$id("g-te").addEventListener("click",()=>who(true));
 $id("gate-form").addEventListener("submit",async e=>{
@@ -1486,11 +1506,13 @@ $id("gate-form").addEventListener("submit",async e=>{
   $id("g-btn").disabled=true;$id("g-err").textContent="";
   const rem=$id("g-rem").checked;
   try{await setPersistence(auth,rem?browserLocalPersistence:browserSessionPersistence);}catch(e){}
+  let gwRel;window.__TD_GW=new Promise(r=>gwRel=r);
   try{await signInWithEmailAndPassword(auth,name.includes("@")?name:name+DOMAIN,pass);
+    await gxLaunch();gwRel();
     try{if(rem){localStorage.setItem("td-user",asTeacher?"":name);localStorage.setItem("td-who",asTeacher?"t":"s");localStorage.setItem("td-rem","1");}else{localStorage.removeItem("td-user");localStorage.setItem("td-rem","0");}}catch(e){}
     try{if(rem&&window.PasswordCredential&&navigator.credentials){await navigator.credentials.store(new PasswordCredential({id:name,password:pass,name:asTeacher?"Smart Results":name}));}}catch(e){}
     $id("g-pass").value="";}
-  catch(err){const c=err&&err.code||"";$id("g-err").textContent=c.includes("network")?"No connection. Check your internet and try again.":c.includes("too-many")?"Too many tries. Wait a few minutes and try again.":asTeacher?"That password is not correct. Are you a student? Tap Student first.":"That username or password is not correct.";}
+  catch(err){const c=err&&err.code||"";$id("g-err").textContent=c.includes("network")?"No connection. Check your internet and try again.":c.includes("too-many")?"Too many tries. Wait a few minutes and try again.":asTeacher?"That password is not correct. Are you a student? Tap Student first.":"That username or password is not correct.";gwRel();window.__TD_GW=null;}
   $id("g-btn").disabled=false;
 });
 $id("acct-out").addEventListener("click",async()=>{clearTimeout(timer);await push();try{sessionStorage.setItem("td-out","1");if(navigator.credentials&&navigator.credentials.preventSilentAccess)navigator.credentials.preventSilentAccess();}catch(e){}if(uid&&!window.TD_TEACHER&&!window.TD_DEMO){try{await setDoc(doc(db,"presence",uid),{on:false,act:null},{merge:true});}catch(e){}}ready=false;uid=null;try{localStorage.removeItem(KEY);}catch(e){}await signOut(auth);});
@@ -1511,6 +1533,7 @@ onAuthStateChanged(auth,async u=>{
   ready=true;if(ONLY&&!ONLY.includes(location.hash.slice(1)))location.hash=ONLY[0];localSave();render();
   const nm=main?"Smart Results":u.email.split("@")[0]+(role==="demo"?" · Demo":role==="teacher"?" · Teacher":"");startLive(isT);if(!isT)setTimeout(()=>actAlert("start"),1500);if(window.TRACK)TRACK.reset();$id("acct-mon").hidden=!isT;$id("acct-name").textContent=nm;$id("acct").hidden=false;$id("acct-class").hidden=!isT;$id("viewas").hidden=!isT;if(isT)fillViewAs();
   const w=document.querySelector(".rail .who");if(w){w.innerHTML="<b></b><span></span>";w.firstChild.textContent=nm;w.lastChild.textContent=isT?"Teacher":role==="demo"?"Demo account · nothing is saved":lvLabel(parseLv(level));}
+  if(window.__TD_GW){try{await window.__TD_GW;}catch(e){}window.__TD_GW=null;}
   $id("gate").hidden=true;
 });
 $id("klass-close").addEventListener("click",()=>{$id("klass").hidden=true;});
