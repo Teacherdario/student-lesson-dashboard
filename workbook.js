@@ -34,6 +34,8 @@
     return { voc, vopts, gap: W.g || [], err: W.e || [], ord, rd: W.r, dic, wr: W.w, wmin: [30, 50, 80, 120, 150, 180][k] || 50 };
   }
   const SECS = [["voc", "📚", "Vocabulary", "Vocabulario"], ["gap", "✍️", "Grammar in practice", "Gramática en práctica"], ["err", "🔍", "Find the mistake", "Encuentra el error"], ["ord", "🧩", "Put the words in order", "Ordena las palabras"], ["rd", "📖", "Extra reading", "Lectura extra"], ["dic", "🎧", "Listen and write", "Escucha y escribe"], ["wr", "📝", "Writing", "Escritura"]];
+  /* photo of the lesson, the same one the library shows */
+  const photo = (l, cls, lazy) => typeof PHOTOS !== "undefined" && PHOTOS[l.id] ? `<img class="${cls}" src="${PHOTOS[l.id].src}" alt="" width="600" height="400"${lazy ? ' loading="lazy"' : ""}>` : "";
   const total = (B, s) => s === "voc" ? B.voc.length : s === "gap" ? B.gap.length : s === "err" ? B.err.length : s === "ord" ? B.ord.length : s === "rd" ? (B.rd ? B.rd[2].length : 0) : s === "dic" ? B.dic.length : s === "wr" ? (B.wr ? 1 : 0) : 0;
   function score(l, ext) { const B = build(l), u = ext ? (ext[l.id] || {}) : U(l.id); let ok = 0, n = 0; SECS.forEach(([s]) => { const t = total(B, s); n += t; ok += Math.min(t, (u[s] && u[s].ok) || 0); }); return { ok, n, pct: n ? Math.round(ok / n * 100) : 0 }; }
 
@@ -55,7 +57,8 @@
   function unitHtml(l) {
     const B = build(l), u = U(l.id), sc = score(l), Ls = ALLL().filter(x => x.level === l.level), i = Ls.indexOf(l);
     return `<div class="row wb-nav"><button class="btn ghost" data-wb="lv" data-v="${l.level}">← Workbook ${l.level}</button><span class="sub">Unit ${i + 1} / ${Ls.length}</span><button class="btn ghost" data-wb="print">🖨️ Print · Imprimir</button></div>
-    <div class="wb-head lv-${l.level}"><span class="wb-kick">Workbook ${l.level} · Unit ${i + 1} · ${E(l.topic)}</span><h1>${E(l.title)}</h1><p>📐 ${E(l.gr.t)}</p><div class="wb-bar"><i style="width:${sc.pct}%"></i></div><p class="wb-sc">${sc.ok} / ${sc.n} · ${sc.pct}%</p></div>
+    <div class="wb-head lv-${l.level}"><span class="wb-kick">Workbook ${l.level} · Unit ${i + 1} · ${E(l.topic)}</span><h1>${E(l.title)}</h1><p>📐 ${E(l.gr.t)}</p><div class="wb-bar"><i style="width:${sc.pct}%"></i></div><p class="wb-sc">${sc.ok} / ${sc.n} · ${sc.pct}%</p>${photo(l, "wb-hph")}</div>
+    ${window.WBSTUDY ? WBSTUDY.html(l) : ""}
     ${SECS.map(([s, ic, en, es]) => { const t = total(B, s); if (!t) return ""; const d = u[s] || {}; const ok = Math.min(t, d.ok || 0); const open = V.open[l.id + s] != null ? V.open[l.id + s] : s === "voc"; return `<details class="card wb-sec" data-wb-sec="${s}" ${open ? "open" : ""}><summary><span class="wb-ic">${ic}</span><span><b>${en}</b><small>${es}</small></span><span class="wb-pill ${d.done || ok === t ? "done" : ""}">${ok}/${t}</span></summary><div class="wb-body">${secHtml(l, B, s)}
       ${needsCheck(s) ? `<div class="row"><button class="btn primary" data-wb="check" data-v="${s}">${s === "wr" ? "Save · Guardar" : "Check · Revisar"}</button>${d.done && s !== "wr" ? `<button class="btn ghost" data-wb="again" data-v="${s}">↺ Try again · Otra vez</button>` : ""}</div>` : (d.a && Object.keys(d.a).length ? `<div class="row"><button class="btn ghost" data-wb="again" data-v="${s}">↺ Try again · Otra vez</button></div>` : "")}</div></details>`; }).join("")}
     <div class="row wb-nav">${i > 0 ? `<button class="btn ghost" data-wb="unit" data-v="${Ls[i - 1].id}">← Unit ${i}</button>` : "<span></span>"}${i < Ls.length - 1 ? `<button class="btn primary" data-wb="unit" data-v="${Ls[i + 1].id}">Unit ${i + 2} →</button>` : ""}</div>`;
@@ -66,8 +69,8 @@
     return `<div class="head"><div><h1>📒 Workbook</h1><p class="sub">Cuaderno de trabajo digital · Extra practice for every unit · Smart Results</p></div></div>
     ${lvs.length > 1 ? `<div class="seg wb-lvs" role="group" aria-label="Level">${lvs.map(x => `<button class="chip" data-wb="lv" data-v="${x}" aria-pressed="${x === lv}">${x}</button>`).join("")}</div>` : ""}
     <div class="wb-head lv-${lv}"><span class="wb-kick">${lv} · ${NAME[lv]}</span><h1>Workbook ${lv}</h1><p>${Ls.length} units · ${n} exercises · Vocabulary, grammar, reading, listening and writing</p><div class="wb-bar"><i style="width:${pct}%"></i></div><p class="wb-sc">${pct}% complete · completado</p></div>
-    <div class="wb-units">${Ls.map((l, i) => `<button class="wb-ucard" type="button" data-wb="unit" data-v="${l.id}"><span class="wb-un">Unit ${i + 1}</span><b>${E(l.title)}</b><small>${E(l.gr.t)}</small><span class="wb-bar sm"><i style="width:${scs[i].pct}%"></i></span><span class="sub">${scs[i].pct}%</span></button>`).join("")}</div>
-    <p class="sub">💡 Each unit goes with the reading lesson of the same name. Do the lesson first, then the workbook. · Cada unidad acompaña a la lectura con el mismo nombre: primero la lección, luego el cuaderno.</p>`;
+    <div class="wb-units">${Ls.map((l, i) => `<button class="wb-ucard" type="button" data-wb="unit" data-v="${l.id}">${photo(l, "wb-uph", 1)}<span class="wb-un">Unit ${i + 1}</span><b>${E(l.title)}</b><small>${E(l.gr.t)}</small><span class="wb-bar sm"><i style="width:${scs[i].pct}%"></i></span><span class="sub">${scs[i].pct}%</span></button>`).join("")}</div>
+    <p class="sub">💡 Each unit goes with the reading lesson of the same name. Do the lesson first, then the workbook. · Cada unidad acompaña a la lectura con el mismo nombre: primero la lección, luego el cuaderno.</p>${lv === "A1" && window.WBSTUDY ? WBSTUDY.credits() : ""}`;
   }
   function draw() {
     const el = document.getElementById("v-workbook"); if (!el) return;
@@ -81,6 +84,7 @@
   /* ---------- events ---------- */
   function collect(sec) { const out = {}; sec.querySelectorAll("[data-wb-in]").forEach(x => out[x.dataset.wbIn] = x.value); return out; }
   document.addEventListener("click", e => {
+    if (e.target.closest("[data-wv]")) return;   // the picture study form has its own events (wb-study.js)
     const root = document.getElementById("v-workbook"); if (!root || !root.contains(e.target)) return;
     const l = V.id && ALLL().find(x => x.id === V.id); const b = e.target.closest("button"); if (!b) return;
     const a = b.dataset.wb;
